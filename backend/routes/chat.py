@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
-from database import get_db
+from db import get_db
 from models import Conversation
 from schemas import ChatRequest
 from services.ai_service import get_ai_response
@@ -60,7 +60,7 @@ async def chat(request: ChatRequest, db: Session = Depends(get_db)):
         for i, word in enumerate(words):
             separator = "" if i == len(words) - 1 else " "
             yield f"data: {json.dumps({'type': 'text', 'content': word + separator})}\n\n"
-            await asyncio.sleep(0.03)  # Small delay for streaming effect
+            await asyncio.sleep(0.01)  # Faster streaming effect
 
         yield f"data: {json.dumps({'type': 'done'})}\n\n"
 
@@ -86,3 +86,10 @@ def get_chat_history(limit: int = 50, db: Session = Depends(get_db)):
         }
         for msg in reversed(messages)
     ]
+
+@router.delete("/history")
+def clear_chat_history(db: Session = Depends(get_db)):
+    """Clear all chat history for the current user."""
+    db.query(Conversation).filter(Conversation.user_id == 1).delete()
+    db.commit()
+    return {"success": True, "message": "Chat history cleared"}

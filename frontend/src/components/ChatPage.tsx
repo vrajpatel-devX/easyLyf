@@ -2,6 +2,8 @@
 
 import { useState, useRef, useEffect } from "react";
 import TaskWidget from "./TaskWidget";
+import ReminderWidget from "./ReminderWidget";
+import CalendarWidget from "./CalendarWidget";
 
 const API_BASE = "http://localhost:8000";
 
@@ -16,15 +18,15 @@ interface Message {
 
 const SUGGESTIONS = [
   "Add a task to buy groceries 🛒",
-  "Show me my pending tasks 📋",
+  "Remind me to call mom at 6 PM ⏰",
+  "Show me my upcoming reminders 🔔",
   "I need to prepare a presentation by Friday",
-  "Mark buy groceries as done ✅",
 ];
 
 export default function ChatPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
-  const [selectedModel, setSelectedModel] = useState("gemini-2.0-flash");
+  const [selectedModel, setSelectedModel] = useState("gemini-2.5-flash-lite");
   const [isLoading, setIsLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -147,8 +149,13 @@ export default function ChatPage() {
     }
   };
 
-  const clearChat = () => {
-    setMessages([]);
+  const clearChat = async () => {
+    try {
+      await fetch(`${API_BASE}/api/chat/history`, { method: "DELETE" });
+      setMessages([]);
+    } catch (error) {
+      console.error("Failed to clear chat:", error);
+    }
   };
 
   return (
@@ -168,11 +175,10 @@ export default function ChatPage() {
               value={selectedModel}
               onChange={(e) => setSelectedModel(e.target.value)}
             >
+              <option value="gemini-3.1-flash-lite-preview">Gemini 3.1 Flash Lite 🚀</option>
               <option value="gemini-2.5-flash">Gemini 2.5 Flash ⚡</option>
               <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash Lite</option>
-              <option value="gemini-2.0-flash">Gemini 2.0 Flash</option>
               <option value="gemini-flash-latest">Gemini 1.5 Flash (Latest)</option>
-              <option value="gemini-pro-latest">Gemini 1.5 Pro</option>
             </select>
           </div>
           <button className="new-chat-btn" onClick={clearChat}>
@@ -220,6 +226,24 @@ export default function ChatPage() {
                   {msg.toolUsed === "create_task" &&
                     msg.toolResult?.task && (
                       <TaskWidget tasks={[msg.toolResult.task]} />
+                    )}
+                  
+                  {/* Render ReminderWidget if AI returned reminders */}
+                  {msg.toolUsed === "get_reminders" && msg.toolResult?.reminders && (
+                    <ReminderWidget reminders={msg.toolResult.reminders} />
+                  )}
+                  {msg.toolUsed === "create_reminder" &&
+                    msg.toolResult?.reminder && (
+                      <ReminderWidget reminders={[msg.toolResult.reminder]} />
+                    )}
+
+                  {/* Render CalendarWidget if AI returned events */}
+                  {msg.toolUsed === "get_calendar_events" && msg.toolResult?.events && (
+                    <CalendarWidget events={msg.toolResult.events} />
+                  )}
+                  {msg.toolUsed === "create_calendar_event" &&
+                    msg.toolResult?.event && (
+                      <CalendarWidget events={[msg.toolResult.event]} />
                     )}
                 </div>
                 {msg.time && <div className="message-time">{msg.time}</div>}

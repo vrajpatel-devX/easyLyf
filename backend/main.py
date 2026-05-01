@@ -1,9 +1,16 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from database import engine, Base
+from db import engine, Base
+import models  # Ensure all models are loaded for table creation
 from routes.tasks import router as tasks_router
 from routes.chat import router as chat_router
+from routes.reminders import router as reminders_router
+from routes.calendar import router as calendar_router
+
+# ──────────────────────── Start Scheduler ────────────────────────
+from scheduler import start_scheduler
+start_scheduler()
 
 # ──────────────────────── Create Tables ────────────────────────
 Base.metadata.create_all(bind=engine)
@@ -27,6 +34,8 @@ app.add_middleware(
 # ──────────────────────── Register Routes ────────────────────────
 app.include_router(tasks_router)
 app.include_router(chat_router)
+app.include_router(reminders_router)
+app.include_router(calendar_router)
 
 
 @app.get("/")

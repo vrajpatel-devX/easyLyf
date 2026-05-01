@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from typing import List
 
-from database import get_db
+from db import get_db
 from models import Task
 from schemas import TaskCreate, TaskUpdate, TaskResponse
 
