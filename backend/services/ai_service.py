@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from google.api_core import exceptions
 from datetime import datetime
 
-from models import Task, Reminder, Event
+from models import Task, Reminder, Event, Category
 
 load_dotenv()
 
@@ -26,6 +26,7 @@ STRICT FORMATTING RULES:
 
 SERVICE KNOWLEDGE:
 - You can manage Tasks, Reminders, and Calendar events.
+- Categories (Labels): You can fetch existing labels for calendar events. ALWAYS check for existing labels using `get_categories` before creating a new event or a new category to avoid duplicates. Match user intent to existing categories when possible (e.g., if user says 'work' and 'Work' exists, use 'Work').
 - Capabilities: Create, List, Update, Complete, and Delete (for events).
 
 TIME AWARENESS:
@@ -106,7 +107,7 @@ def get_current_time():
     """
     pass
 
-def create_calendar_event(title: str, start_time: str, end_time: str, location: str = None, description: str = None):
+def create_calendar_event(title: str, start_time: str, end_time: str, category: str = None, location: str = None, description: str = None):
     """
     Schedule a new event on the user's calendar.
     
@@ -114,8 +115,15 @@ def create_calendar_event(title: str, start_time: str, end_time: str, location: 
         title: Title of the event
         start_time: ISO 8601 start time (e.g., 2026-05-01T10:00:00)
         end_time: ISO 8601 end time
+        category: Optional category name (e.g., 'Work', 'Personal', 'Casual')
         location: Optional location
         description: Optional details
+    """
+    pass
+
+def get_categories():
+    """
+    Fetch all available calendar categories (labels) and their IDs.
     """
     pass
 
@@ -152,7 +160,7 @@ def delete_calendar_event(event_id: int):
     """
     pass
 
-TOOLS = [create_task, get_tasks, complete_task, update_task, create_reminder, get_reminders, get_current_time, create_calendar_event, get_calendar_events, update_calendar_event, delete_calendar_event]
+TOOLS = [create_task, get_tasks, complete_task, update_task, create_reminder, get_reminders, get_current_time, create_calendar_event, get_calendar_events, update_calendar_event, delete_calendar_event, get_categories]
 
 # ──────────────────────── Tool Executors ────────────────────────
 
@@ -319,28 +327,73 @@ def execute_get_current_time(args: dict, db: Session) -> dict:
 def execute_create_calendar_event(args: dict, db: Session) -> dict:
     """Execute the create_calendar_event tool."""
     try:
+        print(f"[DEBUG] Executing create_calendar_event with args: {args}")
+        # Handle Category
+        category_name = args.get("category", "Casual")
+        category = db.query(Category).filter(Category.name.ilike(category_name), Category.user_id == 1).first()
+        
+        if not category:
+            print(f"[DEBUG] Category '{category_name}' not found, creating it.")
+            colors = ['#93c5fd', '#86efac', '#fda4af', '#d8b4fe', '#fcd34d']
+            import random
+            category = Category(
+                name=category_name,
+                color=random.choice(colors) if category_name != "Casual" else "#3b82f6",
+                user_id=1
+            )
+            db.add(category)
+            db.commit()
+            db.refresh(category)
+
+        start_time_str = args["start_time"]
+        start_time = datetime.fromisoformat(start_time_str.replace("Z", "+00:00"))
+        
+        # Handle end_time (default to 1 hour after start if missing)
+        end_time_str = args.get("end_time")
+        if end_time_str:
+            end_time = datetime.fromisoformat(end_time_str.replace("Z", "+00:00"))
+        else:
+            from datetime import timedelta
+            end_time = start_time + timedelta(hours=1)
+
         event = Event(
             title=args["title"],
             description=args.get("description"),
             location=args.get("location"),
-            start_time=datetime.fromisoformat(args["start_time"].replace("Z", "+00:00")),
-            end_time=datetime.fromisoformat(args["end_time"].replace("Z", "+00:00")),
+            start_time=start_time,
+            end_time=end_time,
+            category_id=category.id,
             user_id=1
         )
         db.add(event)
         db.commit()
         db.refresh(event)
+        print(f"[DEBUG] Event created successfully: ID {event.id}")
         return {
             "success": True,
             "event": {
                 "id": event.id,
                 "title": event.title,
+                "category": category.name,
                 "start_time": event.start_time.isoformat(),
                 "end_time": event.end_time.isoformat(),
             }
         }
     except Exception as e:
+        print(f"[ERROR] execute_create_calendar_event failed: {e}")
+        db.rollback()
         return {"success": False, "error": str(e)}
+
+def execute_get_categories(args: dict, db: Session) -> dict:
+    """Execute the get_categories tool."""
+    categories = db.query(Category).filter(Category.user_id == 1).all()
+    return {
+        "success": True,
+        "categories": [
+            {"id": c.id, "name": c.name, "color": c.color}
+            for c in categories
+        ]
+    }
 
 def execute_get_calendar_events(args: dict, db: Session) -> dict:
     """Execute the get_calendar_events tool."""
@@ -404,6 +457,7 @@ TOOL_EXECUTORS = {
     "get_calendar_events": execute_get_calendar_events,
     "update_calendar_event": execute_update_calendar_event,
     "delete_calendar_event": execute_delete_calendar_event,
+    "get_categories": execute_get_categories,
 }
 
 # ──────────────────────── Main AI Function ────────────────────────
@@ -462,62 +516,76 @@ async def get_ai_response(history: list[dict], db: Session, model_name: str = "g
         
         chat = model.start_chat(history=chat_history)
         
-        # Send message and handle tool calls
+        # Send message and handle tool calls (loop to support multiple sequential tool calls)
         # We prepend the current time to the user's message so Gemini is ALWAYS aware of it.
         enhanced_last_message = f"(Current Context: {current_time_str})\n{last_message}"
         response = await chat.send_message_async(enhanced_last_message)
         
-        # Check for tool calls
-        if hasattr(response, 'candidates') and response.candidates:
+        max_iterations = 5
+        iterations = 0
+        last_tool_used = None
+        last_tool_result = None
+
+        while iterations < max_iterations:
+            iterations += 1
+            
+            # Check for tool calls in the response
+            if not (hasattr(response, 'candidates') and response.candidates):
+                break
+                
             candidate = response.candidates[0]
             parts = candidate.content.parts
             
-            if parts and parts[0].function_call:
-                tool_call = parts[0].function_call
-                tool_name = tool_call.name
-                tool_args = dict(tool_call.args)
-                
-                print(f"[AI] Gemini Tool Call: {tool_name}({tool_args})")
-                
-                # Execute the tool
-                executor = TOOL_EXECUTORS.get(tool_name)
-                if not executor:
-                    return {
-                        "reply": "Sorry, I couldn't process that action because the tool was not found.",
-                        "tool_used": tool_name,
-                        "tool_result": {"error": "Unknown tool"},
-                    }
-                
+            # Find the first function call in parts
+            tool_call = next((p.function_call for p in parts if p.function_call), None)
+            
+            if not tool_call:
+                break  # No more tool calls, return final response
+
+            tool_name = tool_call.name
+            tool_args = dict(tool_call.args)
+            
+            print(f"[AI] Iteration {iterations}: Gemini Tool Call: {tool_name}({tool_args})")
+            
+            # Execute the tool
+            executor = TOOL_EXECUTORS.get(tool_name)
+            if not executor:
+                tool_result = {"success": False, "error": f"Tool '{tool_name}' not found"}
+            else:
                 tool_result = executor(tool_args, db)
-                
-                # Send tool result back to Gemini to get final response
-                response = await chat.send_message_async(
-                    {
-                        "parts": [
-                            {
-                                "function_response": {
-                                    "name": tool_name,
-                                    "response": tool_result
-                                }
+            
+            last_tool_used = tool_name
+            last_tool_result = tool_result
+            
+            # Send tool result back to Gemini to get next response
+            response = await chat.send_message_async(
+                {
+                    "parts": [
+                        {
+                            "function_response": {
+                                "name": tool_name,
+                                "response": tool_result
                             }
-                        ]
-                    }
-                )
-                
-                # Final reply after tool execution
-                reply_text = get_safe_text(response)
-                return {
-                    "reply": reply_text if reply_text else "Action completed successfully.",
-                    "tool_used": tool_name,
-                    "tool_result": tool_result,
+                        }
+                    ]
                 }
-        
-        # If no tool call, return the text reply
+            )
+
+        # Final reply
         reply_text = get_safe_text(response)
+        if not reply_text:
+            if last_tool_used:
+                if last_tool_result.get("success"):
+                    reply_text = f"I've successfully processed the {last_tool_used} action."
+                else:
+                    reply_text = f"I tried to use the {last_tool_used} tool, but it failed: {last_tool_result.get('error', 'Unknown error')}"
+            else:
+                reply_text = "I'm here to help!"
+
         return {
-            "reply": reply_text if reply_text else "I'm here to help!",
-            "tool_used": None,
-            "tool_result": None,
+            "reply": reply_text,
+            "tool_used": last_tool_used,
+            "tool_result": last_tool_result,
         }
 
     except exceptions.ResourceExhausted as e:

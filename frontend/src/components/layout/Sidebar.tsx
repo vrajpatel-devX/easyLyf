@@ -1,8 +1,8 @@
 "use client";
 
 interface SidebarProps {
-  activePage: "chat" | "tasks" | "reminders" | "calendar";
-  onNavigate: (page: "chat" | "tasks" | "reminders" | "calendar") => void;
+  activePage: "chat" | "tasks" | "reminders" | "calendar" | "finance";
+  onNavigate: (page: "chat" | "tasks" | "reminders" | "calendar" | "finance") => void;
 }
 
 export default function Sidebar({ activePage, onNavigate }: SidebarProps) {
@@ -55,10 +55,13 @@ export default function Sidebar({ activePage, onNavigate }: SidebarProps) {
       {/* Coming Soon Items */}
       <div className="sidebar-section-title">Coming Soon</div>
 
-      <div className="nav-item" style={{ opacity: 0.4, cursor: "not-allowed" }}>
+      <button
+        className={`nav-item ${activePage === "finance" ? "active" : ""}`}
+        onClick={() => onNavigate("finance")}
+      >
         <span className="nav-icon">💰</span>
         Finance
-      </div>
+      </button>
       <div className="nav-item" style={{ opacity: 0.4, cursor: "not-allowed" }}>
         <span className="nav-icon">📝</span>
         Notes

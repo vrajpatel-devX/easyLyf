@@ -1,17 +1,17 @@
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from typing import List
 from datetime import datetime
 
 from db import get_db
-from models import Event
+from models import Event, Category
 from schemas import EventCreate, EventUpdate, EventResponse
 
 router = APIRouter(prefix="/api/calendar", tags=["Calendar"])
 
 @router.get("/events", response_model=List[EventResponse])
 def get_events(start_date: datetime = None, end_date: datetime = None, db: Session = Depends(get_db)):
-    query = db.query(Event).filter(Event.user_id == 1)
+    query = db.query(Event).options(joinedload(Event.category)).filter(Event.user_id == 1)
     if start_date:
         query = query.filter(Event.start_time >= start_date)
     if end_date:
@@ -24,7 +24,8 @@ def create_event(event: EventCreate, db: Session = Depends(get_db)):
     db.add(db_event)
     db.commit()
     db.refresh(db_event)
-    return db_event
+    # Re-fetch with joined category
+    return db.query(Event).options(joinedload(Event.category)).filter(Event.id == db_event.id).first()
 
 @router.put("/events/{event_id}", response_model=EventResponse)
 def update_event(event_id: int, event_update: EventUpdate, db: Session = Depends(get_db)):
@@ -37,7 +38,7 @@ def update_event(event_id: int, event_update: EventUpdate, db: Session = Depends
     
     db.commit()
     db.refresh(db_event)
-    return db_event
+    return db.query(Event).options(joinedload(Event.category)).filter(Event.id == event_id).first()
 
 @router.delete("/events/{event_id}")
 def delete_event(event_id: int, db: Session = Depends(get_db)):

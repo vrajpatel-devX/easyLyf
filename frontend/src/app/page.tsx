@@ -1,14 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import ChatPage from "@/components/ChatPage";
-import TasksPage from "@/components/TasksPage";
-import RemindersPage from "@/components/RemindersPage";
-import CalendarPage from "@/components/CalendarPage";
-import Sidebar from "@/components/Sidebar";
+import ChatPage from "@/components/chat/ChatPage";
+import TasksPage from "@/components/tasks/TasksPage";
+import RemindersPage from "@/components/reminders/RemindersPage";
+import CalendarPage from "@/components/calendar/CalendarPage";
+import FinancePage from "@/components/finance/FinancePage";
+import Sidebar from "@/components/layout/Sidebar";
 
 export default function Home() {
-  const [activePage, setActivePage] = useState<"chat" | "tasks" | "reminders" | "calendar">("chat");
+  const [activePage, setActivePage] = useState<"chat" | "tasks" | "reminders" | "calendar" | "finance">("chat");
 
   return (
     <div className="app-layout">
@@ -18,6 +19,7 @@ export default function Home() {
         {activePage === "tasks" && <TasksPage />}
         {activePage === "reminders" && <RemindersPage />}
         {activePage === "calendar" && <CalendarPage />}
+        {activePage === "finance" && <FinancePage />}
       </main>
     </div>
   );

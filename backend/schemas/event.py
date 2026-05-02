@@ -2,6 +2,14 @@ from pydantic import BaseModel
 from typing import Optional
 from datetime import datetime
 
+class CategoryInfo(BaseModel):
+    id: int
+    name: str
+    color: str
+
+    class Config:
+        from_attributes = True
+
 class EventCreate(BaseModel):
     title: str
     description: Optional[str] = None
@@ -9,6 +17,7 @@ class EventCreate(BaseModel):
     start_time: datetime
     end_time: datetime
     is_all_day: Optional[bool] = False
+    category_id: Optional[int] = None
 
 class EventUpdate(BaseModel):
     title: Optional[str] = None
@@ -17,6 +26,7 @@ class EventUpdate(BaseModel):
     start_time: Optional[datetime] = None
     end_time: Optional[datetime] = None
     is_all_day: Optional[bool] = None
+    category_id: Optional[int] = None
 
 class EventResponse(BaseModel):
     id: int
@@ -26,6 +36,8 @@ class EventResponse(BaseModel):
     start_time: datetime
     end_time: datetime
     is_all_day: bool
+    category_id: Optional[int]
+    category: Optional[CategoryInfo] = None
     provider: str
     created_at: datetime
 

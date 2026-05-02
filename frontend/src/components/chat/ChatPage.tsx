@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import TaskWidget from "./TaskWidget";
-import ReminderWidget from "./ReminderWidget";
-import CalendarWidget from "./CalendarWidget";
+import TaskWidget from "../tasks/TaskWidget";
+import ReminderWidget from "../reminders/ReminderWidget";
+import CalendarWidget from "../calendar/CalendarWidget";
 
 const API_BASE = "http://localhost:8000";
 
