@@ -19,6 +19,7 @@ export interface CalendarEvent {
     name: string;
     color: string;
   };
+  priority: string;
 }
 
 export interface Category {
@@ -45,6 +46,7 @@ export default function CalendarPage() {
     location: "",
     start_time: "",
     end_time: "",
+    priority: "Medium",
     category_id: undefined as number | undefined,
   });
 
@@ -65,7 +67,7 @@ export default function CalendarPage() {
 
   const fetchCategories = useCallback(async () => {
     try {
-      const res = await fetch(`${API_BASE}/api/categories/with-counts`);
+      const res = await fetch(`${API_BASE}/api/categories/with-counts?module=calendar`);
       if (res.ok) {
         const data = await res.json();
         setCategories(data);
@@ -84,7 +86,7 @@ export default function CalendarPage() {
           await fetch(`${API_BASE}/api/categories/`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name: "Casual", color: "#3b82f6" })
+            body: JSON.stringify({ name: "Casual", color: "#3b82f6", module: "calendar" })
           });
           fetchCategories();
         } catch (err) {

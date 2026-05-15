@@ -133,7 +133,10 @@ export default function CalendarMonthView({
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', overflow: 'hidden' }}>
-                {dayEvents.slice(0, 2).map(e => (
+                {[...dayEvents].sort((a, b) => {
+                  const priorityMap: any = { 'High': 3, 'Medium': 2, 'Low': 1 };
+                  return (priorityMap[b.priority] || 0) - (priorityMap[a.priority] || 0);
+                }).slice(0, 2).map(e => (
                   <div
                     key={e.id}
                     style={{

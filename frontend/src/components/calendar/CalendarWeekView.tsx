@@ -112,7 +112,10 @@ export default function CalendarWeekView({
                 const dayEvents = getEventsForDayAndHour(date, hour);
                 return (
                   <div key={hour} style={{ height: '80px', borderBottom: '1px solid rgba(255,255,255,0.02)', padding: '2px', position: 'relative' }}>
-                    {dayEvents.map(event => (
+                    {[...dayEvents].sort((a, b) => {
+                      const priorityMap: any = { 'High': 3, 'Medium': 2, 'Low': 1 };
+                      return (priorityMap[b.priority] || 0) - (priorityMap[a.priority] || 0);
+                    }).map(event => (
                       <div 
                         key={event.id}
                         style={{

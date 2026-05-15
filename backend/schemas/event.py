@@ -17,6 +17,7 @@ class EventCreate(BaseModel):
     start_time: datetime
     end_time: datetime
     is_all_day: Optional[bool] = False
+    priority: Optional[str] = "Medium"
     category_id: Optional[int] = None
 
 class EventUpdate(BaseModel):
@@ -26,6 +27,7 @@ class EventUpdate(BaseModel):
     start_time: Optional[datetime] = None
     end_time: Optional[datetime] = None
     is_all_day: Optional[bool] = None
+    priority: Optional[str] = None
     category_id: Optional[int] = None
 
 class EventResponse(BaseModel):
@@ -36,6 +38,7 @@ class EventResponse(BaseModel):
     start_time: datetime
     end_time: datetime
     is_all_day: bool
+    priority: str
     category_id: Optional[int]
     category: Optional[CategoryInfo] = None
     provider: str

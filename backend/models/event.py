@@ -13,6 +13,7 @@ class Event(Base):
     start_time = Column(DateTime, nullable=False)
     end_time = Column(DateTime, nullable=False)
     is_all_day = Column(Boolean, default=False)
+    priority = Column(String, default="Medium") # High, Medium, Low
     category_id = Column(Integer, ForeignKey("categories.id"), nullable=True)
     external_id = Column(String, nullable=True)
     provider = Column(String, default="internal")

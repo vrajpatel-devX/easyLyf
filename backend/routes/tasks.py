@@ -62,3 +62,10 @@ def delete_task(task_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Task not found")
     db.delete(db_task)
     db.commit()
+
+
+@router.delete("/", status_code=204)
+def delete_all_tasks(db: Session = Depends(get_db)):
+    """Delete all tasks."""
+    db.query(Task).filter(Task.user_id == 1).delete(synchronize_session=False)
+    db.commit()

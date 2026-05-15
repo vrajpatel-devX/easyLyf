@@ -1,8 +1,8 @@
 "use client";
 
 interface SidebarProps {
-  activePage: "chat" | "tasks" | "reminders" | "calendar" | "finance";
-  onNavigate: (page: "chat" | "tasks" | "reminders" | "calendar" | "finance") => void;
+  activePage: "chat" | "tasks" | "reminders" | "calendar" | "finance" | "notes" | "habits" | "goals";
+  onNavigate: (page: "chat" | "tasks" | "reminders" | "calendar" | "finance" | "notes" | "habits" | "goals") => void;
 }
 
 export default function Sidebar({ activePage, onNavigate }: SidebarProps) {
@@ -52,8 +52,13 @@ export default function Sidebar({ activePage, onNavigate }: SidebarProps) {
         Calendar
       </button>
 
-      {/* Coming Soon Items */}
-      <div className="sidebar-section-title">Coming Soon</div>
+      <button
+        className={`nav-item ${activePage === "notes" ? "active" : ""}`}
+        onClick={() => onNavigate("notes")}
+      >
+        <span className="nav-icon">📝</span>
+        Notes
+      </button>
 
       <button
         className={`nav-item ${activePage === "finance" ? "active" : ""}`}
@@ -62,13 +67,29 @@ export default function Sidebar({ activePage, onNavigate }: SidebarProps) {
         <span className="nav-icon">💰</span>
         Finance
       </button>
-      <div className="nav-item" style={{ opacity: 0.4, cursor: "not-allowed" }}>
-        <span className="nav-icon">📝</span>
-        Notes
-      </div>
-      <div className="nav-item" style={{ opacity: 0.4, cursor: "not-allowed" }}>
+
+      <button
+        className={`nav-item ${activePage === "habits" ? "active" : ""}`}
+        onClick={() => onNavigate("habits")}
+      >
+        <span className="nav-icon">📈</span>
+        Habits
+      </button>
+
+      <button
+        className={`nav-item ${activePage === "goals" ? "active" : ""}`}
+        onClick={() => onNavigate("goals")}
+      >
         <span className="nav-icon">🎯</span>
         Goals
+      </button>
+
+      {/* Coming Soon Items */}
+      <div className="sidebar-section-title">Coming Soon</div>
+
+      <div className="nav-item" style={{ opacity: 0.4, cursor: "not-allowed" }}>
+        <span className="nav-icon">📊</span>
+        Analytics
       </div>
 
       {/* Footer */}

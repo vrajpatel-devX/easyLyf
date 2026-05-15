@@ -1,6 +1,9 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, CSSProperties } from "react";
+import TaskCard from "./TaskCard";
+import TaskSidebar from "./TaskSidebar";
+import TaskModal from "./TaskModal";
 
 const API_BASE = "http://localhost:8000";
 
@@ -17,11 +20,6 @@ export default function TasksPage() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [filter, setFilter] = useState<"all" | "pending" | "completed">("all");
   const [showModal, setShowModal] = useState(false);
-  const [newTask, setNewTask] = useState({
-    title: "",
-    description: "",
-    priority: "medium",
-  });
 
   const fetchTasks = useCallback(async () => {
     try {
@@ -43,16 +41,14 @@ export default function TasksPage() {
     fetchTasks();
   }, [fetchTasks]);
 
-  const handleCreateTask = async () => {
-    if (!newTask.title.trim()) return;
+  const handleCreateTask = async (taskData: any) => {
     try {
       const res = await fetch(`${API_BASE}/api/tasks/`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(newTask),
+        body: JSON.stringify(taskData),
       });
       if (res.ok) {
-        setNewTask({ title: "", description: "", priority: "medium" });
         setShowModal(false);
         fetchTasks();
       }
@@ -84,142 +80,167 @@ export default function TasksPage() {
     }
   };
 
+  const clearAllTasks = async () => {
+    if (!window.confirm("Are you sure you want to delete all tasks? This action cannot be undone.")) {
+      return;
+    }
+    try {
+      await fetch(`${API_BASE}/api/tasks/`, { method: "DELETE" });
+      fetchTasks();
+    } catch (err) {
+      console.error("Failed to clear tasks:", err);
+    }
+  };
+
+  const styles: { [key: string]: CSSProperties } = {
+    page: {
+      display: "flex",
+      height: "100vh",
+      background: "#000000",
+      color: "white",
+      overflow: "hidden",
+      fontFamily: "system-ui, -apple-system, sans-serif",
+    },
+    mainContent: {
+      flex: 1,
+      padding: "40px",
+      overflowY: "auto",
+      display: "flex",
+      flexDirection: "column",
+      gap: "32px",
+    },
+    header: {
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "center",
+    },
+    titleWrapper: {
+      display: "flex",
+      flexDirection: "column",
+      gap: "4px",
+    },
+    title: {
+      fontSize: "32px",
+      fontWeight: 800,
+      background: "linear-gradient(135deg, #fff 0%, #94a3b8 100%)",
+      WebkitBackgroundClip: "text",
+      WebkitTextFillColor: "transparent",
+      margin: 0,
+    },
+    subtitle: {
+      fontSize: "14px",
+      color: "#94a3b8",
+    },
+    addBtn: {
+      padding: "12px 24px",
+      borderRadius: "99px",
+      background: "linear-gradient(135deg, #6366f1 0%, #a855f7 100%)",
+      color: "white",
+      border: "none",
+      fontWeight: 700,
+      fontSize: "14px",
+      cursor: "pointer",
+      boxShadow: "0 4px 12px rgba(99, 102, 241, 0.3)",
+      display: "flex",
+      alignItems: "center",
+      gap: "8px",
+    },
+    clearBtn: {
+      padding: "12px 24px",
+      borderRadius: "99px",
+      background: "rgba(239, 68, 68, 0.1)",
+      color: "#ef4444",
+      border: "1px solid rgba(239, 68, 68, 0.2)",
+      fontWeight: 600,
+      fontSize: "14px",
+      cursor: "pointer",
+      display: "flex",
+      alignItems: "center",
+      gap: "8px",
+      transition: "all 0.2s ease",
+    },
+    taskList: {
+      display: "flex",
+      flexDirection: "column",
+      gap: "16px",
+    }
+  };
+
+  const pendingCount = tasks.filter(t => t.status === "pending").length;
+  const completedCount = tasks.filter(t => t.status === "completed").length;
+
   return (
-    <>
-      {/* Header */}
-      <div className="chat-header">
-        <div>
-          <h1>My Tasks</h1>
-          <div className="greeting">
-            {tasks.length} task{tasks.length !== 1 ? "s" : ""} total
+    <div style={styles.page}>
+      <TaskSidebar 
+        filter={filter} 
+        setFilter={setFilter} 
+        totalTasks={tasks.length}
+        pendingCount={pendingCount}
+        completedCount={completedCount}
+      />
+
+      <main style={styles.mainContent} className="custom-scrollbar">
+        <header style={styles.header}>
+          <div style={styles.titleWrapper}>
+            <h1 style={styles.title}>My Tasks</h1>
+            <p style={styles.subtitle}>Stay organized and boost your productivity.</p>
           </div>
-        </div>
-        <button className="add-task-btn" onClick={() => setShowModal(true)}>
-          ➕ Add Task
-        </button>
-      </div>
-
-      {/* Task List */}
-      <div className="tasks-page">
-        {/* Filters */}
-        <div className="tasks-filter-bar">
-          {(["all", "pending", "completed"] as const).map((f) => (
-            <button
-              key={f}
-              className={`filter-btn ${filter === f ? "active" : ""}`}
-              onClick={() => setFilter(f)}
-            >
-              {f.charAt(0).toUpperCase() + f.slice(1)}
+          <div style={{ display: "flex", gap: "12px" }}>
+            {tasks.length > 0 && (
+              <button 
+                style={styles.clearBtn} 
+                onClick={clearAllTasks}
+                onMouseOver={(e) => {
+                  e.currentTarget.style.background = "rgba(239, 68, 68, 0.2)";
+                  e.currentTarget.style.borderColor = "rgba(239, 68, 68, 0.4)";
+                }}
+                onMouseOut={(e) => {
+                  e.currentTarget.style.background = "rgba(239, 68, 68, 0.1)";
+                  e.currentTarget.style.borderColor = "rgba(239, 68, 68, 0.2)";
+                }}
+              >
+                <span>🗑️</span> Clear All
+              </button>
+            )}
+            <button style={styles.addBtn} onClick={() => setShowModal(true)}>
+              <span>+</span> New Task
             </button>
-          ))}
-        </div>
+          </div>
+        </header>
 
-        {/* Task Cards */}
         {tasks.length === 0 ? (
-          <div className="empty-state">
-            <div className="empty-icon">📝</div>
-            <h3>No tasks yet</h3>
-            <p>
-              Create your first task by clicking the &quot;Add Task&quot; button
-              or just tell the AI in the chat!
-            </p>
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "400px", color: "#94a3b8", gap: "16px" }}>
+            <div style={{ fontSize: "48px" }}>📝</div>
+            <h3 style={{ margin: 0, color: "white" }}>No tasks found</h3>
+            <p style={{ margin: 0 }}>Create your first task to get started!</p>
           </div>
         ) : (
-          <div className="task-list">
+          <div style={styles.taskList}>
             {tasks.map((task) => (
-              <div key={task.id} className="task-card">
-                <button
-                  className={`task-checkbox ${
-                    task.status === "completed" ? "checked" : ""
-                  }`}
-                  onClick={() => toggleTaskStatus(task)}
-                >
-                  {task.status === "completed" && "✓"}
-                </button>
-                <div className="task-info">
-                  <div
-                    className={`task-title ${
-                      task.status === "completed" ? "completed" : ""
-                    }`}
-                  >
-                    {task.title}
-                  </div>
-                  {task.description && (
-                    <div className="task-desc">{task.description}</div>
-                  )}
-                </div>
-                <div className="task-meta">
-                  <span className={`task-priority ${task.priority}`}>
-                    {task.priority}
-                  </span>
-                  <button
-                    className="task-delete-btn"
-                    onClick={() => deleteTask(task.id)}
-                    title="Delete task"
-                  >
-                    🗑️
-                  </button>
-                </div>
-              </div>
+              <TaskCard 
+                key={task.id} 
+                task={task} 
+                onToggle={toggleTaskStatus} 
+                onDelete={deleteTask} 
+              />
             ))}
           </div>
         )}
-      </div>
+      </main>
 
-      {/* Add Task Modal */}
-      {showModal && (
-        <div className="modal-overlay" onClick={() => setShowModal(false)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <h2>✨ New Task</h2>
-            <div className="form-group">
-              <label>Title</label>
-              <input
-                className="form-input"
-                placeholder="What needs to be done?"
-                value={newTask.title}
-                onChange={(e) =>
-                  setNewTask({ ...newTask, title: e.target.value })
-                }
-                autoFocus
-              />
-            </div>
-            <div className="form-group">
-              <label>Description (optional)</label>
-              <input
-                className="form-input"
-                placeholder="Add some details..."
-                value={newTask.description}
-                onChange={(e) =>
-                  setNewTask({ ...newTask, description: e.target.value })
-                }
-              />
-            </div>
-            <div className="form-group">
-              <label>Priority</label>
-              <select
-                className="form-select"
-                value={newTask.priority}
-                onChange={(e) =>
-                  setNewTask({ ...newTask, priority: e.target.value })
-                }
-              >
-                <option value="low">🟢 Low</option>
-                <option value="medium">🟡 Medium</option>
-                <option value="high">🔴 High</option>
-                <option value="urgent">🔥 Urgent</option>
-              </select>
-            </div>
-            <div className="modal-actions">
-              <button className="btn-cancel" onClick={() => setShowModal(false)}>
-                Cancel
-              </button>
-              <button className="btn-primary" onClick={handleCreateTask}>
-                Create Task
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </>
+      <TaskModal 
+        isOpen={showModal} 
+        onClose={() => setShowModal(false)} 
+        onCreate={handleCreateTask} 
+      />
+
+      <style>{`
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.05); border-radius: 10px; }
+        .hover-scale:hover { transform: translateY(-2px); background: rgba(255, 255, 255, 0.04); }
+        .hover-danger:hover { color: #ef4444 !important; }
+      `}</style>
+    </div>
   );
 }

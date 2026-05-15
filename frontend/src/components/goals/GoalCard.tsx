@@ -1,0 +1,155 @@
+"use client";
+
+import { CSSProperties } from "react";
+
+interface Milestone {
+  text: string;
+  completed: boolean;
+}
+
+interface Goal {
+  id: number;
+  title: string;
+  category: string;
+  progress: number;
+  dueDate: string;
+  priority: "High" | "Medium" | "Low";
+  color: string;
+  milestones: Milestone[];
+}
+
+interface GoalCardProps {
+  goal: Goal;
+  onClick?: () => void;
+}
+
+export default function GoalCard({ goal, onClick }: GoalCardProps) {
+  const styles: { [key: string]: CSSProperties } = {
+    card: {
+      background: "var(--bg-secondary)",
+      border: "1px solid var(--border-glass)",
+      borderRadius: "28px",
+      padding: "24px",
+      display: "flex",
+      flexDirection: "column",
+      gap: "20px",
+      transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
+      position: "relative",
+      overflow: "hidden",
+    },
+    header: {
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "flex-start",
+    },
+    progressCircle: {
+      position: "relative",
+      width: "60px",
+      height: "60px",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    svg: {
+      transform: "rotate(-90deg)",
+      width: "60px",
+      height: "60px",
+    },
+    circleBg: {
+      fill: "none",
+      stroke: "rgba(255, 255, 255, 0.05)",
+      strokeWidth: "4",
+    },
+    circleFg: {
+      fill: "none",
+      stroke: goal.color,
+      strokeWidth: "4",
+      strokeDasharray: "175.9", // 2 * PI * 28
+      strokeDashoffset: (175.9 * (100 - goal.progress)) / 100,
+      strokeLinecap: "round",
+      transition: "stroke-dashoffset 1s ease-in-out",
+    },
+    percentText: {
+      position: "absolute",
+      fontSize: "12px",
+      fontWeight: 700,
+      color: "white",
+    },
+    priority: {
+      padding: "4px 10px",
+      borderRadius: "8px",
+      fontSize: "10px",
+      fontWeight: 700,
+      textTransform: "uppercase",
+      letterSpacing: "0.5px",
+      background: goal.priority === "High" ? "rgba(239, 68, 68, 0.1)" : "rgba(245, 158, 11, 0.1)",
+      color: goal.priority === "High" ? "#ef4444" : "#f59e0b",
+    },
+    milestones: {
+      display: "flex",
+      flexDirection: "column",
+      gap: "10px",
+    },
+    milestone: {
+      display: "flex",
+      alignItems: "center",
+      gap: "10px",
+      fontSize: "13px",
+      color: "var(--text-secondary)",
+    },
+    footer: {
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "center",
+      marginTop: "auto",
+      paddingTop: "16px",
+      borderTop: "1px solid var(--border-glass)",
+    }
+  };
+
+  return (
+    <div style={{ ...styles.card, cursor: "pointer" }} className="goal-card-hover" onClick={onClick}>
+      <div style={styles.header}>
+        <div>
+          <span style={{ fontSize: "10px", fontWeight: 700, color: goal.color, textTransform: "uppercase", letterSpacing: "1px" }}>{goal.category}</span>
+          <h3 style={{ fontSize: "18px", fontWeight: 600, color: "white", margin: "4px 0" }}>{goal.title}</h3>
+        </div>
+        <div style={styles.progressCircle}>
+          <svg style={styles.svg}>
+            <circle cx="30" cy="30" r="28" style={styles.circleBg} />
+            <circle cx="30" cy="30" r="28" style={styles.circleFg} />
+          </svg>
+          <span style={styles.percentText}>{goal.progress}%</span>
+        </div>
+      </div>
+
+      <div style={styles.milestones}>
+        {goal.milestones.slice(0, 3).map((m, i) => (
+          <div key={i} style={styles.milestone}>
+            <div style={{ 
+              width: "16px", 
+              height: "16px", 
+              borderRadius: "4px", 
+              border: `1px solid ${m.completed ? goal.color : "rgba(255, 255, 255, 0.2)"}`,
+              background: m.completed ? goal.color : "transparent",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center"
+            }}>
+              {m.completed && <span style={{ color: "white", fontSize: "10px" }}>✓</span>}
+            </div>
+            <span style={{ textDecoration: m.completed ? "line-through" : "none", opacity: m.completed ? 0.5 : 1 }}>{m.text}</span>
+          </div>
+        ))}
+      </div>
+
+      <div style={styles.footer}>
+        <div style={{ display: "flex", flexDirection: "column" }}>
+          <span style={{ fontSize: "10px", color: "var(--text-muted)", textTransform: "uppercase" }}>Deadline</span>
+          <span style={{ fontSize: "13px", color: "white", fontWeight: 500 }}>{goal.dueDate}</span>
+        </div>
+        <span style={styles.priority}>{goal.priority}</span>
+      </div>
+    </div>
+  );
+}

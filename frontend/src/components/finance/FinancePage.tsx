@@ -1,6 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useCallback, CSSProperties } from "react";
+import { FinanceSummary } from "./FinanceSummary";
+import { CategoryBreakdown } from "./CategoryBreakdown";
+import { TransactionsList } from "./TransactionsList";
+import { TransactionModal } from "./TransactionModal";
+import { MetaModal } from "./MetaModal";
+
+const API_BASE = "http://localhost:8000";
 
 interface Transaction {
   id: number;
@@ -8,212 +15,334 @@ interface Transaction {
   amount: number;
   type: "income" | "expense";
   category: string;
-  date: string;
-  paymentMethod: string;
+  transaction_date: string;
+  payment_method?: string;
+  notes?: string;
 }
 
-const MOCK_TRANSACTIONS: Transaction[] = [
-  { id: 1, title: "Salary", amount: 50000, type: "income", category: "Salary", date: "2024-05-01", paymentMethod: "Bank Transfer" },
-  { id: 2, title: "Groceries", amount: 450, type: "expense", category: "Food", date: "2024-05-02", paymentMethod: "UPI" },
-  { id: 3, title: "Internet Bill", amount: 999, type: "expense", category: "Bills", date: "2024-05-02", paymentMethod: "Card" },
-  { id: 4, title: "Freelance Project", amount: 15000, type: "income", category: "Other", date: "2024-05-03", paymentMethod: "Bank Transfer" },
-  { id: 5, title: "Bus Fare", amount: 20, type: "expense", category: "Transport", date: "2024-05-03", paymentMethod: "Cash" },
-  { id: 6, title: "Dinner at Taj", amount: 2500, type: "expense", category: "Food", date: "2024-05-04", paymentMethod: "Card" },
-];
+interface Summary {
+  income: number;
+  expense: number;
+  balance: number;
+  count: number;
+  expense_by_category: { name: string, amount: number }[];
+  income_by_category: { name: string, amount: number }[];
+}
+
+interface MetaItem {
+  id: number;
+  name: string;
+}
 
 export default function FinancePage() {
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [summary, setSummary] = useState<Summary>({ 
+    income: 0, 
+    expense: 0, 
+    balance: 0, 
+    count: 0, 
+    expense_by_category: [],
+    income_by_category: [] 
+  });
+  const [categories, setCategories] = useState<MetaItem[]>([]);
+  const [paymentMethods, setPaymentMethods] = useState<MetaItem[]>([]);
+  
   const [filter, setFilter] = useState<"all" | "income" | "expense">("all");
-
-  const filteredTransactions = MOCK_TRANSACTIONS.filter(t => 
-    filter === "all" ? true : t.type === filter
-  );
-
-  const totalIncome = MOCK_TRANSACTIONS.filter(t => t.type === "income").reduce((acc, t) => acc + t.amount, 0);
-  const totalExpense = MOCK_TRANSACTIONS.filter(t => t.type === "expense").reduce((acc, t) => acc + t.amount, 0);
-  const balance = totalIncome - totalExpense;
-
   const [showModal, setShowModal] = useState(false);
+  const [showMetaModal, setShowMetaModal] = useState<"category" | "payment_method" | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [hiddenCategories, setHiddenCategories] = useState<string[]>([]);
+  
+  const [newTransaction, setNewTransaction] = useState({
+    title: "",
+    amount: 0,
+    type: "expense" as "income" | "expense",
+    category: "",
+    payment_method: "",
+    transaction_date: new Date().toISOString().split('T')[0],
+    notes: ""
+  });
+
+  const [newMetaName, setNewMetaName] = useState("");
+
+  const fetchData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const transUrl = filter === "all" 
+        ? `${API_BASE}/api/transactions/` 
+        : `${API_BASE}/api/transactions/?type=${filter}`;
+      
+      const [transRes, summaryRes, catsRes, pmsRes] = await Promise.all([
+        fetch(transUrl),
+        fetch(`${API_BASE}/api/transactions/summary/month`),
+        fetch(`${API_BASE}/api/finance/meta/categories`),
+        fetch(`${API_BASE}/api/finance/meta/payment-methods`)
+      ]);
+
+      if (transRes.ok) setTransactions(await transRes.json());
+      if (summaryRes.ok) setSummary(await summaryRes.json());
+      if (catsRes.ok) {
+        const cats = await catsRes.json();
+        setCategories(cats);
+        if (cats.length > 0 && !newTransaction.category) {
+          setNewTransaction(prev => ({ ...prev, category: cats[0].name }));
+        }
+      }
+      if (pmsRes.ok) {
+        const pms = await pmsRes.json();
+        setPaymentMethods(pms);
+        if (pms.length > 0 && !newTransaction.payment_method) {
+          setNewTransaction(prev => ({ ...prev, payment_method: pms[0].name }));
+        }
+      }
+    } catch (err) {
+      console.error("Failed to fetch finance data:", err);
+    } finally {
+      setLoading(false);
+    }
+  }, [filter, newTransaction.category, newTransaction.payment_method]);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  const handleCreateTransaction = async () => {
+    if (!newTransaction.title || newTransaction.amount <= 0) return;
+    
+    try {
+      const res = await fetch(`${API_BASE}/api/transactions/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(newTransaction),
+      });
+      
+      if (res.ok) {
+        setNewTransaction({
+          title: "",
+          amount: 0,
+          type: "expense",
+          category: categories[0]?.name || "",
+          payment_method: paymentMethods[0]?.name || "",
+          transaction_date: new Date().toISOString().split('T')[0],
+          notes: ""
+        });
+        setShowModal(false);
+        fetchData();
+      }
+    } catch (err) {
+      console.error("Failed to create transaction:", err);
+    }
+  };
+
+  const deleteTransaction = async (id: number) => {
+    if (!confirm("Are you sure you want to delete this transaction?")) return;
+    try {
+      const res = await fetch(`${API_BASE}/api/transactions/${id}`, {
+        method: "DELETE",
+      });
+      if (res.ok) fetchData();
+    } catch (err) {
+      console.error("Failed to delete transaction:", err);
+    }
+  };
+
+  const handleAddMeta = async () => {
+    if (!newMetaName.trim() || !showMetaModal) return;
+    const endpoint = showMetaModal === "category" ? "categories" : "payment-methods";
+    try {
+      const res = await fetch(`${API_BASE}/api/finance/meta/${endpoint}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: newMetaName }),
+      });
+      if (res.ok) {
+        setNewMetaName("");
+        fetchData();
+      }
+    } catch (err) {
+      console.error("Failed to add meta item:", err);
+    }
+  };
+
+  const handleDeleteMeta = async (id: number) => {
+    if (!showMetaModal) return;
+    const endpoint = showMetaModal === "category" ? "categories" : "payment-methods";
+    try {
+      const res = await fetch(`${API_BASE}/api/finance/meta/${endpoint}/${id}`, {
+        method: "DELETE",
+      });
+      if (res.ok) {
+        fetchData();
+      } else {
+        const data = await res.json();
+        alert(data.detail || "Failed to delete item");
+      }
+    } catch (err) {
+      console.error("Failed to delete meta item:", err);
+    }
+  };
+
+  const toggleCategoryVisibility = (name: string) => {
+    setHiddenCategories(prev => 
+      prev.includes(name) ? prev.filter(c => c !== name) : [...prev, name]
+    );
+  };
+
+  const filteredTransactions = transactions.filter(t => !hiddenCategories.includes(t.category));
+
+  const styles: { [key: string]: CSSProperties } = {
+    page: {
+      padding: "40px",
+      height: "100%",
+      background: "#000000",
+      color: "white",
+      display: "flex",
+      flexDirection: "column",
+      gap: "32px",
+      overflowY: "auto",
+      fontFamily: "system-ui, -apple-system, sans-serif",
+    },
+    header: {
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "flex-start",
+    },
+    titleWrapper: {
+      display: "flex",
+      flexDirection: "column",
+      gap: "4px",
+    },
+    title: {
+      fontSize: "32px",
+      fontWeight: 800,
+      background: "linear-gradient(135deg, #fff 0%, #94a3b8 100%)",
+      WebkitBackgroundClip: "text",
+      WebkitTextFillColor: "transparent",
+      margin: 0,
+    },
+    subtitle: {
+      fontSize: "14px",
+      color: "#94a3b8",
+    },
+    actions: {
+      display: "flex",
+      gap: "12px",
+    },
+    btn: {
+      padding: "12px 24px",
+      borderRadius: "99px",
+      fontWeight: 700,
+      fontSize: "14px",
+      cursor: "pointer",
+      border: "none",
+      display: "flex",
+      alignItems: "center",
+      gap: "8px",
+      transition: "all 0.2s ease",
+    },
+    primaryBtn: {
+      background: "linear-gradient(135deg, #10b981 0%, #059669 100%)",
+      color: "white",
+      boxShadow: "0 4px 12px rgba(16, 185, 129, 0.3)",
+    },
+    secondaryBtn: {
+      background: "rgba(255, 255, 255, 0.05)",
+      color: "white",
+      border: "1px solid rgba(255, 255, 255, 0.1)",
+    },
+    grid: {
+      display: "grid",
+      gridTemplateColumns: "340px 1fr",
+      gap: "32px",
+      flex: 1,
+    },
+    mainSection: {
+      display: "flex",
+      flexDirection: "column",
+      gap: "16px",
+    },
+    sidebarSection: {
+      display: "flex",
+      flexDirection: "column",
+      gap: "32px",
+    }
+  };
 
   return (
-    <div className="finance-page">
-      <div className="finance-header">
-        <div>
-          <h1>Finance</h1>
-          <p className="subtitle">Manage your money and tracking spending</p>
+    <div style={styles.page} className="custom-scrollbar">
+      <div style={styles.header}>
+        <div style={styles.titleWrapper}>
+          <h1 style={styles.title}>Finance Center</h1>
         </div>
-        <div className="finance-actions">
-          <button className="scan-receipt-btn">
-            <span className="icon">📷</span> Scan Receipt
+        <div style={styles.actions}>
+          <button style={{ ...styles.btn, ...styles.secondaryBtn }} onClick={() => alert("Vision feature coming soon!")}>
+            <span>📷</span> Scan Receipt
           </button>
-          <button className="add-transaction-btn" onClick={() => setShowModal(true)}>
-            <span className="icon">➕</span> Add Record
+          <button style={{ ...styles.btn, ...styles.primaryBtn }} onClick={() => setShowModal(true)}>
+            <span>➕</span> Add Record
           </button>
         </div>
       </div>
 
-      <div className="finance-grid">
-        {/* ... existing grid content ... */}
-        <div className="summary-cards">
-          <div className="stat-card balance">
-            <div className="stat-info">
-              <span className="stat-label">Total Balance</span>
-              <h2 className="stat-value">₹{balance.toLocaleString()}</h2>
-              <span className="stat-trend positive">↑ 12% from last month</span>
-            </div>
-            <div className="stat-icon">💰</div>
-          </div>
-
-          <div className="stat-card income">
-            <div className="stat-info">
-              <span className="stat-label">Monthly Income</span>
-              <h2 className="stat-value">₹{totalIncome.toLocaleString()}</h2>
-              <span className="stat-trend positive">↑ 5% from last month</span>
-            </div>
-            <div className="stat-icon">📈</div>
-          </div>
-
-          <div className="stat-card expense">
-            <div className="stat-info">
-              <span className="stat-label">Monthly Expense</span>
-              <h2 className="stat-value">₹{totalExpense.toLocaleString()}</h2>
-              <span className="stat-trend negative">↓ 3% from last month</span>
-            </div>
-            <div className="stat-icon">📉</div>
-          </div>
+      <div style={styles.grid}>
+        <div style={styles.sidebarSection}>
+          <CategoryBreakdown 
+            title="Expense Categories"
+            byCategory={summary.expense_by_category} 
+            totalAmount={summary.expense} 
+            hiddenCategories={hiddenCategories}
+            onToggleVisibility={toggleCategoryVisibility}
+            maxHeight="320px"
+          />
+          <CategoryBreakdown 
+            title="Income Categories"
+            byCategory={summary.income_by_category} 
+            totalAmount={summary.income} 
+            hiddenCategories={hiddenCategories}
+            onToggleVisibility={toggleCategoryVisibility}
+            accentColor="#10b981"
+          />
         </div>
 
-        {/* Charts / Insights Placeholder */}
-        <div className="finance-insights">
-          <div className="insight-card">
-            <h3>Spending by Category</h3>
-            <div className="category-list">
-              <div className="category-item">
-                <div className="category-info">
-                  <span className="category-color" style={{ background: "var(--accent-blue)" }}></span>
-                  <span className="category-name">Food</span>
-                </div>
-                <span className="category-percent">45%</span>
-              </div>
-              <div className="category-item">
-                <div className="category-info">
-                  <span className="category-color" style={{ background: "var(--accent-purple)" }}></span>
-                  <span className="category-name">Bills</span>
-                </div>
-                <span className="category-percent">25%</span>
-              </div>
-              <div className="category-item">
-                <div className="category-info">
-                  <span className="category-color" style={{ background: "var(--accent-green)" }}></span>
-                  <span className="category-name">Transport</span>
-                </div>
-                <span className="category-percent">15%</span>
-              </div>
-              <div className="category-item">
-                <div className="category-info">
-                  <span className="category-color" style={{ background: "var(--accent-orange)" }}></span>
-                  <span className="category-name">Other</span>
-                </div>
-                <span className="category-percent">15%</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="insight-card">
-            <h3>AI Savings Tip</h3>
-            <div className="ai-tip">
-              <div className="tip-icon">🤖</div>
-              <p>You spent 15% more on <b>Dining Out</b> this week than usual. Try cooking at home to save around ₹2,000 this month!</p>
-            </div>
-          </div>
-        </div>
-
-        {/* Transactions Table */}
-        <div className="transactions-container">
-          <div className="section-header">
-            <h3>Recent Transactions</h3>
-            <div className="filter-tabs">
-              <button 
-                className={`filter-tab ${filter === "all" ? "active" : ""}`}
-                onClick={() => setFilter("all")}
-              >All</button>
-              <button 
-                className={`filter-tab ${filter === "income" ? "active" : ""}`}
-                onClick={() => setFilter("income")}
-              >Income</button>
-              <button 
-                className={`filter-tab ${filter === "expense" ? "active" : ""}`}
-                onClick={() => setFilter("expense")}
-              >Expense</button>
-            </div>
-          </div>
-
-          <div className="transactions-list">
-            {filteredTransactions.map(t => (
-              <div key={t.id} className="transaction-item">
-                <div className="t-icon-wrapper">
-                  <span className="t-icon">
-                    {t.category === "Food" ? "🍔" : 
-                     t.category === "Salary" ? "💵" : 
-                     t.category === "Bills" ? "📑" : 
-                     t.category === "Transport" ? "🚌" : "📦"}
-                  </span>
-                </div>
-                <div className="t-details">
-                  <div className="t-title">{t.title}</div>
-                  <div className="t-meta">{t.category} • {t.paymentMethod}</div>
-                </div>
-                <div className="t-date">{t.date}</div>
-                <div className={`t-amount ${t.type}`}>
-                  {t.type === "income" ? "+" : "-"}₹{t.amount.toLocaleString()}
-                </div>
-              </div>
-            ))}
-          </div>
+        <div style={styles.mainSection}>
+          <FinanceSummary summary={summary} />
+          <TransactionsList 
+            transactions={filteredTransactions}
+            loading={loading}
+            filter={filter}
+            onFilterChange={setFilter}
+            onDelete={deleteTransaction}
+          />
         </div>
       </div>
 
-      {/* Modal Mockup */}
-      {showModal && (
-        <div className="finance-modal-overlay">
-          <div className="finance-modal">
-            <div className="modal-header">
-              <h2>Add Transaction</h2>
-              <button className="close-btn" onClick={() => setShowModal(false)}>✕</button>
-            </div>
-            <div className="modal-body">
-              <div className="form-group">
-                <label>Title</label>
-                <input type="text" placeholder="e.g. Netflix Subscription" />
-              </div>
-              <div className="form-row">
-                <div className="form-group">
-                  <label>Amount (₹)</label>
-                  <input type="number" placeholder="0.00" />
-                </div>
-                <div className="form-group">
-                  <label>Type</label>
-                  <select>
-                    <option value="expense">Expense</option>
-                    <option value="income">Income</option>
-                  </select>
-                </div>
-              </div>
-              <div className="form-group">
-                <label>Category</label>
-                <select>
-                  <option>Food</option>
-                  <option>Transport</option>
-                  <option>Bills</option>
-                  <option>Salary</option>
-                  <option>Entertainment</option>
-                  <option>Other</option>
-                </select>
-              </div>
-              <button className="submit-btn" onClick={() => setShowModal(false)}>Save Transaction</button>
-            </div>
-          </div>
-        </div>
-      )}
+      <TransactionModal 
+        show={showModal}
+        onClose={() => setShowModal(false)}
+        newTransaction={newTransaction}
+        setNewTransaction={setNewTransaction}
+        categories={categories}
+        paymentMethods={paymentMethods}
+        onSave={handleCreateTransaction}
+        onEditMeta={setShowMetaModal}
+      />
+
+      <MetaModal 
+        type={showMetaModal}
+        onClose={() => setShowMetaModal(null)}
+        newMetaName={newMetaName}
+        setNewMetaName={setNewMetaName}
+        onAdd={handleAddMeta}
+        items={showMetaModal === "category" ? categories : paymentMethods}
+        onDelete={handleDeleteMeta}
+      />
+
+      <style>{`
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.05); border-radius: 10px; }
+        .hover-scale:hover { transform: translateY(-2px); }
+      `}</style>
     </div>
   );
 }

@@ -4,9 +4,9 @@ import google.generativeai as genai
 from dotenv import load_dotenv
 from sqlalchemy.orm import Session
 from google.api_core import exceptions
-from datetime import datetime
+from datetime import datetime, timedelta
 
-from models import Task, Reminder, Event, Category
+from models import Task, Reminder, Event, Category, Transaction
 
 load_dotenv()
 
@@ -25,7 +25,8 @@ STRICT FORMATTING RULES:
 5. DO NOT list your capabilities unless explicitly asked.
 
 SERVICE KNOWLEDGE:
-- You can manage Tasks, Reminders, and Calendar events.
+- You can manage Tasks, Reminders, Calendar events, and Finance (Expenses/Income).
+- Finance: You can log transactions (income, expense, transfer) and provide financial summaries. Match categories like 'food', 'travel', 'shopping', etc.
 - Categories (Labels): You can fetch existing labels for calendar events. ALWAYS check for existing labels using `get_categories` before creating a new event or a new category to avoid duplicates. Match user intent to existing categories when possible (e.g., if user says 'work' and 'Work' exists, use 'Work').
 - Capabilities: Create, List, Update, Complete, and Delete (for events).
 
@@ -160,7 +161,50 @@ def delete_calendar_event(event_id: int):
     """
     pass
 
-TOOLS = [create_task, get_tasks, complete_task, update_task, create_reminder, get_reminders, get_current_time, create_calendar_event, get_calendar_events, update_calendar_event, delete_calendar_event, get_categories]
+def log_transaction(title: str, amount: float, type: str, category: str = None, payment_method: str = None, date: str = None):
+    """
+    Record a new financial transaction (income, expense, or transfer).
+    
+    Args:
+        title: Description of the transaction (e.g., 'Groceries', 'Salary')
+        amount: The monetary value
+        type: The type of transaction (income, expense, transfer)
+        category: Optional category (e.g., food, bills, health)
+        payment_method: Optional payment method (e.g., cash, upi, card)
+        date: Optional ISO 8601 date (default is current time)
+    """
+    pass
+
+def delete_transaction(transaction_id: int):
+    """
+    Delete a financial transaction record.
+    
+    Args:
+        transaction_id: The ID of the transaction to delete
+    """
+    pass
+
+def get_financial_summary(period: str = "month"):
+    """
+    Get a summary of income and expenses for a specific period.
+    
+    Args:
+        period: The time period for the summary (week, month, year)
+    """
+    pass
+
+def get_transactions(limit: int = 10, type: str = None, category: str = None):
+    """
+    Fetch a list of recent financial transactions.
+    
+    Args:
+        limit: Number of transactions to fetch (default 10)
+        type: Filter by type (income, expense)
+        category: Filter by category
+    """
+    pass
+
+TOOLS = [create_task, get_tasks, complete_task, update_task, create_reminder, get_reminders, get_current_time, create_calendar_event, get_calendar_events, update_calendar_event, delete_calendar_event, get_categories, log_transaction, get_financial_summary, delete_transaction, get_transactions]
 
 # ──────────────────────── Tool Executors ────────────────────────
 
@@ -444,6 +488,107 @@ def execute_delete_calendar_event(args: dict, db: Session) -> dict:
     db.commit()
     return {"success": True, "message": "Event deleted successfully"}
 
+def execute_log_transaction(args: dict, db: Session) -> dict:
+    """Execute the log_transaction tool."""
+    try:
+        transaction_date = datetime.now()
+        if args.get("date"):
+            transaction_date = datetime.fromisoformat(args["date"].replace("Z", "+00:00"))
+        
+        transaction = Transaction(
+            title=args["title"],
+            amount=args["amount"],
+            type=args["type"],
+            category=args.get("category"),
+            payment_method=args.get("payment_method"),
+            transaction_date=transaction_date,
+            user_id=1
+        )
+        db.add(transaction)
+        db.commit()
+        db.refresh(transaction)
+        return {
+            "success": True,
+            "transaction": {
+                "id": transaction.id,
+                "title": transaction.title,
+                "amount": transaction.amount,
+                "type": transaction.type,
+                "category": transaction.category
+            }
+        }
+    except Exception as e:
+        return {"success": False, "error": str(e)}
+
+def execute_delete_transaction(args: dict, db: Session) -> dict:
+    """Execute the delete_transaction tool."""
+    try:
+        transaction = db.query(Transaction).filter(Transaction.id == args["transaction_id"], Transaction.user_id == 1).first()
+        if not transaction:
+            return {"success": False, "error": "Transaction not found"}
+        
+        db.delete(transaction)
+        db.commit()
+        return {"success": True, "message": "Transaction deleted successfully"}
+    except Exception as e:
+        return {"success": False, "error": str(e)}
+
+def execute_get_financial_summary(args: dict, db: Session) -> dict:
+    """Execute the get_financial_summary tool."""
+    period = args.get("period", "month")
+    now = datetime.now()
+    
+    if period == "week":
+        start_date = now - timedelta(days=7)
+    elif period == "year":
+        start_date = datetime(now.year, 1, 1)
+    else: # month
+        start_date = datetime(now.year, now.month, 1)
+        
+    transactions = db.query(Transaction).filter(Transaction.transaction_date >= start_date, Transaction.user_id == 1).all()
+    
+    income = sum(t.amount for t in transactions if t.type == "income")
+    expense = sum(t.amount for t in transactions if t.type == "expense")
+    
+    return {
+        "success": True,
+        "period": period,
+        "income": income,
+        "expense": expense,
+        "balance": income - expense,
+        "transaction_count": len(transactions)
+    }
+
+def execute_get_transactions(args: dict, db: Session) -> dict:
+    """Execute the get_transactions tool."""
+    try:
+        limit = args.get("limit", 10)
+        query = db.query(Transaction).filter(Transaction.user_id == 1)
+        
+        if args.get("type"):
+            query = query.filter(Transaction.type == args["type"])
+        if args.get("category"):
+            query = query.filter(Transaction.category == args["category"])
+            
+        transactions = query.order_by(Transaction.transaction_date.desc()).limit(limit).all()
+        
+        return {
+            "success": True,
+            "transactions": [
+                {
+                    "id": t.id,
+                    "title": t.title,
+                    "amount": t.amount,
+                    "type": t.type,
+                    "category": t.category,
+                    "date": t.transaction_date.isoformat()
+                }
+                for t in transactions
+            ]
+        }
+    except Exception as e:
+        return {"success": False, "error": str(e)}
+
 # Map tool names to executor functions
 TOOL_EXECUTORS = {
     "create_task": execute_create_task,
@@ -458,6 +603,10 @@ TOOL_EXECUTORS = {
     "update_calendar_event": execute_update_calendar_event,
     "delete_calendar_event": execute_delete_calendar_event,
     "get_categories": execute_get_categories,
+    "log_transaction": execute_log_transaction,
+    "get_financial_summary": execute_get_financial_summary,
+    "delete_transaction": execute_delete_transaction,
+    "get_transactions": execute_get_transactions,
 }
 
 # ──────────────────────── Main AI Function ────────────────────────

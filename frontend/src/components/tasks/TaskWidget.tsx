@@ -24,16 +24,14 @@ export default function TaskWidget({ tasks }: TaskWidgetProps) {
       {tasks.map((task) => (
         <div key={task.id} className="task-widget-item">
           <div
-            className={`task-checkbox ${
-              task.status === "completed" ? "checked" : ""
-            }`}
+            className={`task-checkbox ${task.status === "completed" ? "checked" : ""
+              }`}
           >
             {task.status === "completed" && "✓"}
           </div>
           <span
-            className={`task-widget-title ${
-              task.status === "completed" ? "completed" : ""
-            }`}
+            className={`task-widget-title ${task.status === "completed" ? "completed" : ""
+              }`}
           >
             {task.title}
           </span>

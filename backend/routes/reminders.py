@@ -69,6 +69,13 @@ def delete_reminder(reminder_id: int, db: Session = Depends(get_db)):
     db.commit()
 
 
+@router.delete("/", status_code=204)
+def delete_all_reminders(db: Session = Depends(get_db)):
+    """Delete all reminders."""
+    db.query(Reminder).filter(Reminder.user_id == 1).delete(synchronize_session=False)
+    db.commit()
+
+
 @router.get("/upcoming", response_model=List[ReminderResponse])
 def get_upcoming_reminders(db: Session = Depends(get_db)):
     """Fetch reminders scheduled for the future."""

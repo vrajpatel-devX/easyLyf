@@ -1,0 +1,203 @@
+"use client";
+
+import { useState, useEffect, CSSProperties } from "react";
+import NotesHeader from "./NotesHeader";
+import NotesStats from "./NotesStats";
+import NotesGrid from "./NotesGrid";
+import NotesSidebar from "./NotesSidebar";
+import NoteModal from "./NoteModal";
+import CategoryModal from "./CategoryModal";
+import { Note, Category } from "./types";
+
+export default function NotesPage() {
+  const [searchQuery, setSearchQuery] = useState("");
+  const [notes, setNotes] = useState<Note[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
+  const [editingNote, setEditingNote] = useState<Note | null>(null);
+  const [hiddenCategories, setHiddenCategories] = useState<string[]>([]);
+  const [selectedCategory, setSelectedCategory] = useState("All");
+
+  const fetchNotes = async () => {
+    try {
+      const response = await fetch("http://localhost:8000/api/notes/");
+      if (response.ok) {
+        const data = await response.json();
+        setNotes(data);
+      }
+    } catch (error) {
+      console.error("Error fetching notes:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchCategories = async () => {
+    try {
+      const response = await fetch("http://localhost:8000/api/categories/?module=notes");
+      if (response.ok) {
+        const data = await response.json();
+        setCategories(data);
+      }
+    } catch (error) {
+      console.error("Error fetching categories:", error);
+    }
+  };
+
+  useEffect(() => {
+    fetchNotes();
+    fetchCategories();
+  }, []);
+
+  const handleSaveNote = async (noteData: any) => {
+    try {
+      const url = editingNote 
+        ? `http://localhost:8000/api/notes/${editingNote.id}`
+        : "http://localhost:8000/api/notes/";
+      
+      const method = editingNote ? "PUT" : "POST";
+
+      const response = await fetch(url, {
+        method: method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...noteData,
+          type: "text",
+          pinned: editingNote ? editingNote.pinned : false
+        })
+      });
+
+      if (response.ok) {
+        setIsModalOpen(false);
+        setEditingNote(null);
+        fetchNotes();
+      }
+    } catch (error) {
+      console.error("Error saving note:", error);
+    }
+  };
+
+  const handleDeleteNote = async (id: number) => {
+    if (!confirm("Are you sure you want to delete this note?")) return;
+    try {
+      const response = await fetch(`http://localhost:8000/api/notes/${id}`, {
+        method: "DELETE"
+      });
+      if (response.ok) {
+        fetchNotes();
+      }
+    } catch (error) {
+      console.error("Error deleting note:", error);
+    }
+  };
+
+  const toggleCategoryVisibility = (categoryName: string) => {
+    if (categoryName === "__all__") {
+      setHiddenCategories([]);
+      return;
+    }
+    setHiddenCategories(prev => 
+      prev.includes(categoryName) 
+        ? prev.filter(c => c !== categoryName) 
+        : [...prev, categoryName]
+    );
+  };
+
+  const finalFilteredNotes = notes.filter(note => {
+    const isHidden = note.tags?.some(tag => hiddenCategories.includes(tag));
+    if (isHidden) return false;
+
+    const searchLower = searchQuery.toLowerCase();
+    const titleMatch = note.title?.toLowerCase().includes(searchLower) ?? false;
+    const contentMatch = note.content?.toLowerCase().includes(searchLower) ?? false;
+    const matchesSearch = titleMatch || contentMatch || searchQuery === "";
+
+    const matchesCategory = selectedCategory === "All" || note.tags?.includes(selectedCategory);
+    
+    return matchesSearch && matchesCategory;
+  });
+
+  const categoriesWithCounts = categories.map(cat => ({
+    ...cat,
+    count: notes.filter(n => n.tags?.includes(cat.name)).length
+  }));
+
+  const styles: { [key: string]: CSSProperties } = {
+    page: {
+      padding: "32px",
+      height: "100%",
+      background: "var(--bg-primary)",
+      display: "flex",
+      flexDirection: "column",
+      overflow: "hidden",
+    },
+    container: {
+      width: "100%",
+      margin: "0 auto",
+      display: "flex",
+      flexDirection: "column",
+      height: "100%",
+    },
+    layout: {
+      display: "grid",
+      gridTemplateColumns: "260px 1fr",
+      gap: "32px",
+      flex: 1,
+      overflow: "hidden",
+    },
+    main: {
+      display: "flex",
+      flexDirection: "column",
+    }
+  };
+
+  return (
+    <div style={styles.page}>
+      <div style={styles.container}>
+        <NotesHeader 
+          searchQuery={searchQuery} 
+          onSearchChange={setSearchQuery} 
+          onNewNote={() => { setEditingNote(null); setIsModalOpen(true); }}
+        />
+
+        <div style={styles.layout}>
+          <NotesSidebar 
+            categories={categoriesWithCounts} 
+            onAddCategory={() => setIsCategoryModalOpen(true)}
+            hiddenCategories={hiddenCategories}
+            onToggleVisibility={toggleCategoryVisibility}
+            selectedCategory={selectedCategory}
+            onSelectCategory={setSelectedCategory}
+          />
+
+          <div style={styles.main}>
+            <NotesStats notesCount={notes.length} />
+            {loading ? (
+              <div style={{ color: "var(--text-secondary)", textAlign: "center", padding: "40px" }}>Loading notes...</div>
+            ) : (
+              <NotesGrid notes={finalFilteredNotes} onEdit={(n) => { setEditingNote(n); setIsModalOpen(true); }} onDelete={handleDeleteNote} />
+            )}
+          </div>
+        </div>
+      </div>
+
+      <NoteModal 
+        isOpen={isModalOpen} 
+        onClose={() => { setIsModalOpen(false); setEditingNote(null); }} 
+        onSave={handleSaveNote}
+        categories={categories}
+        onEditCategories={() => setIsCategoryModalOpen(true)}
+        initialNote={editingNote}
+      />
+
+      <CategoryModal 
+        isOpen={isCategoryModalOpen}
+        onClose={() => setIsCategoryModalOpen(false)}
+        categories={categories}
+        onRefresh={fetchCategories}
+      />
+    </div>
+  );
+}

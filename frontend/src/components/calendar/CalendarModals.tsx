@@ -55,7 +55,7 @@ export default function CalendarModals({
           const catRes = await fetch(`${API_BASE}/api/categories/`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name: "Casual", color: "#3b82f6" })
+            body: JSON.stringify({ name: "Casual", color: "#3b82f6", module: "calendar" })
           });
           if (catRes.ok) {
             const createdCat = await catRes.json();
@@ -74,7 +74,7 @@ export default function CalendarModals({
         const catRes = await fetch(`${API_BASE}/api/categories/`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(newCategory)
+          body: JSON.stringify({ ...newCategory, module: "calendar" })
         });
         if (catRes.ok) {
           const createdCat = await catRes.json();
@@ -163,12 +163,20 @@ export default function CalendarModals({
                 <div className="py-12 text-center text-zinc-600 italic text-sm">No events planned.</div>
               ) : (
                 <div className="space-y-3">
-                  {selectedDayEvents.map(event => (
+                  {[...selectedDayEvents].sort((a, b) => {
+                    const priorityMap: any = { 'High': 3, 'Medium': 2, 'Low': 1 };
+                    return (priorityMap[b.priority] || 0) - (priorityMap[a.priority] || 0);
+                  }).map(event => (
                     <div key={event.id} className="bg-white/[0.02] flex items-center justify-between group rounded-md border border-white/[0.05] hover:border-white/[0.1] transition-all" style={{ padding: '16px' }}>
                       <div className="flex items-center gap-4">
                         <div className="w-1 h-8 rounded-full" style={{ backgroundColor: event.category?.color || '#3b82f6' }} />
                         <div>
-                          <h4 className="text-white text-sm font-semibold">{event.title}</h4>
+                          <div className="flex items-center gap-2">
+                            <h4 className="text-white text-sm font-semibold">{event.title}</h4>
+                            {event.priority === 'High' && <span className="text-[9px] bg-red-500/20 text-red-500 px-1.5 py-0.5 rounded border border-red-500/30 font-bold uppercase">HIGH</span>}
+                            {event.priority === 'Medium' && <span className="text-[9px] bg-orange-500/20 text-orange-500 px-1.5 py-0.5 rounded border border-orange-500/30 font-bold uppercase">MEDIUM</span>}
+                            {event.priority === 'Low' && <span className="text-[9px] bg-emerald-500/20 text-emerald-500 px-1.5 py-0.5 rounded border border-emerald-500/30 font-bold uppercase">LOW</span>}
+                          </div>
                           <p className="text-zinc-500 text-[10px] font-bold mt-1 uppercase tracking-wider">
                             {new Date(event.start_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                           </p>
@@ -272,6 +280,19 @@ export default function CalendarModals({
                   value={newEvent.title}
                   onChange={e => setNewEvent({ ...newEvent, title: e.target.value })}
                 />
+              </div>
+
+              <div style={{ marginBottom: '24px' }}>
+                <label style={labelStyle}>Priority</label>
+                <select 
+                  style={inputStyle}
+                  value={newEvent.priority || "Medium"}
+                  onChange={(e) => setNewEvent({ ...newEvent, priority: e.target.value })}
+                >
+                  <option value="High">HIGH</option>
+                  <option value="Medium">MEDIUM</option>
+                  <option value="Low">LOW</option>
+                </select>
               </div>
 
               <div style={{ marginBottom: '24px' }}>
