@@ -6,12 +6,13 @@ interface GoalCategoryModalProps {
   isOpen: boolean;
   onClose: () => void;
   categories: { id: number; name: string; color: string }[];
-  onAddCategory: (name: string) => void;
+  onAddCategory: (name: string, color: string) => void;
   onDeleteCategory: (id: number) => void;
 }
 
 export default function GoalCategoryModal({ isOpen, onClose, categories, onAddCategory, onDeleteCategory }: GoalCategoryModalProps) {
   const [newName, setNewName] = useState("");
+  const [selectedColor, setSelectedColor] = useState("#3b82f6");
 
   if (!isOpen) return null;
 
@@ -109,7 +110,7 @@ export default function GoalCategoryModal({ isOpen, onClose, categories, onAddCa
 
   const handleAdd = () => {
     if (newName.trim()) {
-      onAddCategory(newName.trim());
+      onAddCategory(newName.trim(), selectedColor);
       setNewName("");
     }
   };
@@ -130,8 +131,16 @@ export default function GoalCategoryModal({ isOpen, onClose, categories, onAddCa
             onChange={e => setNewName(e.target.value)}
             onKeyDown={e => e.key === "Enter" && handleAdd()}
           />
+          <input
+            type="color"
+            style={{ width: "38px", height: "38px", border: "none", borderRadius: "8px", background: "none", cursor: "pointer" }}
+            value={selectedColor}
+            onChange={e => setSelectedColor(e.target.value)}
+          />
           <button style={styles.addBtn} onClick={handleAdd}>Add</button>
         </div>
+
+
 
         <div style={styles.list} className="custom-scrollbar">
           {categories.map(cat => (

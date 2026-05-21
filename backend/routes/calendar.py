@@ -48,3 +48,9 @@ def delete_event(event_id: int, db: Session = Depends(get_db)):
     db.delete(db_event)
     db.commit()
     return {"message": "Event deleted"}
+
+@router.delete("/events/all/clear")
+def clear_all_events(db: Session = Depends(get_db)):
+    db.query(Event).filter(Event.user_id == 1).delete(synchronize_session=False)
+    db.commit()
+    return {"message": "All events cleared"}

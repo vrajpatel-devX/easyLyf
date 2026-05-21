@@ -51,6 +51,14 @@ export default function Sidebar({ activePage, onNavigate }: SidebarProps) {
         <span className="nav-icon">📅</span>
         Calendar
       </button>
+      
+      <button
+        className={`nav-item ${activePage === "finance" ? "active" : ""}`}
+        onClick={() => onNavigate("finance")}
+      >
+        <span className="nav-icon">💰</span>
+        Finance
+      </button>
 
       <button
         className={`nav-item ${activePage === "notes" ? "active" : ""}`}
@@ -58,14 +66,6 @@ export default function Sidebar({ activePage, onNavigate }: SidebarProps) {
       >
         <span className="nav-icon">📝</span>
         Notes
-      </button>
-
-      <button
-        className={`nav-item ${activePage === "finance" ? "active" : ""}`}
-        onClick={() => onNavigate("finance")}
-      >
-        <span className="nav-icon">💰</span>
-        Finance
       </button>
 
       <button

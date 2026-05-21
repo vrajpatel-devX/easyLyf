@@ -12,10 +12,10 @@ interface NotesSidebarProps {
   onSelectCategory: (name: string) => void;
 }
 
-export default function NotesSidebar({ 
-  categories, 
-  onAddCategory, 
-  hiddenCategories, 
+export default function NotesSidebar({
+  categories,
+  onAddCategory,
+  hiddenCategories,
   onToggleVisibility,
   selectedCategory,
   onSelectCategory
@@ -28,8 +28,8 @@ export default function NotesSidebar({
       gap: "24px",
     },
     card: {
-      background: "var(--bg-secondary)",
-      border: "1px solid var(--border-glass)",
+      background: "rgba(255, 255, 255, 0.02)",
+      border: "1px solid rgba(255, 255, 255, 0.05)",
       borderRadius: "24px",
       padding: "20px",
     },
@@ -109,17 +109,17 @@ export default function NotesSidebar({
         <h3 style={styles.cardTitle}>Categories</h3>
         <div style={styles.catList} className="custom-scrollbar">
           {/* All Categories Item */}
-          <div 
-            style={{ 
-              ...styles.catItem, 
-              background: selectedCategory === "All" ? "rgba(255, 255, 255, 0.05)" : "transparent" 
+          <div
+            style={{
+              ...styles.catItem,
+              background: selectedCategory === "All" ? "rgba(255, 255, 255, 0.05)" : "transparent"
             }}
             onClick={() => onSelectCategory("All")}
           >
             <div style={styles.catInfo}>
               <span style={{ ...styles.catDot, backgroundColor: "var(--accent-blue)" }}></span>
-              <span style={{ 
-                ...styles.catName, 
+              <span style={{
+                ...styles.catName,
                 color: selectedCategory === "All" ? "white" : "var(--text-secondary)",
                 fontWeight: selectedCategory === "All" ? 600 : 400
               }}>
@@ -128,9 +128,9 @@ export default function NotesSidebar({
             </div>
             <div style={styles.catRight}>
               <span style={styles.catCount}>{totalNotesCount}</span>
-              <button 
-                style={{ 
-                  ...styles.eyeIcon, 
+              <button
+                style={{
+                  ...styles.eyeIcon,
                   background: "none",
                   border: "none",
                   padding: "4px",
@@ -151,10 +151,10 @@ export default function NotesSidebar({
           </div>
 
           {categories.map(cat => (
-            <div 
-              key={cat.name} 
-              style={{ 
-                ...styles.catItem, 
+            <div
+              key={cat.name}
+              style={{
+                ...styles.catItem,
                 background: selectedCategory === cat.name ? "rgba(255, 255, 255, 0.05)" : "transparent",
                 opacity: hiddenCategories.includes(cat.name) ? 0.4 : 1
               }}
@@ -162,8 +162,8 @@ export default function NotesSidebar({
             >
               <div style={styles.catInfo}>
                 <span style={{ ...styles.catDot, backgroundColor: cat.color }}></span>
-                <span style={{ 
-                  ...styles.catName, 
+                <span style={{
+                  ...styles.catName,
                   color: selectedCategory === cat.name ? "white" : "var(--text-secondary)",
                   fontWeight: selectedCategory === cat.name ? 600 : 400
                 }}>
@@ -172,9 +172,9 @@ export default function NotesSidebar({
               </div>
               <div style={styles.catRight}>
                 <span style={styles.catCount}>{cat.count}</span>
-                <button 
-                  style={{ 
-                    ...styles.eyeIcon, 
+                <button
+                  style={{
+                    ...styles.eyeIcon,
                     background: "none",
                     border: "none",
                     padding: "4px",

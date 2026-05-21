@@ -30,10 +30,10 @@ export default function CalendarDayView({
   const getEventsForHour = (hour: number) => {
     return events.filter(event => {
       const start = new Date(event.start_time);
-      return start.getDate() === currentDate.getDate() && 
-             start.getMonth() === currentDate.getMonth() && 
-             start.getFullYear() === currentDate.getFullYear() &&
-             start.getHours() === hour;
+      return start.getDate() === currentDate.getDate() &&
+        start.getMonth() === currentDate.getMonth() &&
+        start.getFullYear() === currentDate.getFullYear() &&
+        start.getHours() === hour;
     });
   };
 
@@ -64,16 +64,16 @@ export default function CalendarDayView({
           {hours.map(hour => {
             const hourEvents = getEventsForHour(hour);
             const timeLabel = hour === 0 ? '12 AM' : hour < 12 ? `${hour} AM` : hour === 12 ? '12 PM' : `${hour - 12} PM`;
-            
+
             return (
               <div key={hour} style={{ display: 'flex', borderBottom: '1px solid rgba(255,255,255,0.03)', minHeight: '100px' }}>
-                <div style={{ 
-                  width: '100px', 
-                  padding: '20px', 
-                  textAlign: 'right', 
-                  fontSize: '12px', 
-                  color: '#52525b', 
-                  fontWeight: 'black', 
+                <div style={{
+                  width: '100px',
+                  padding: '20px',
+                  textAlign: 'right',
+                  fontSize: '12px',
+                  color: '#52525b',
+                  fontWeight: 'black',
                   backgroundColor: '#080808',
                   borderRight: '1px solid rgba(255,255,255,0.05)'
                 }}>
@@ -86,7 +86,7 @@ export default function CalendarDayView({
                     </div>
                   ) : (
                     hourEvents.map(event => (
-                      <div 
+                      <div
                         key={event.id}
                         style={{
                           ...getEventStyles(event),

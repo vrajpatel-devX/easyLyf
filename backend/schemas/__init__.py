@@ -6,3 +6,5 @@ from .event import EventCreate, EventUpdate, EventResponse
 from .transaction import TransactionCreate, TransactionUpdate, TransactionResponse
 from .finance_meta import FinanceCategoryCreate, FinanceCategoryResponse, PaymentMethodCreate, PaymentMethodResponse
 from .note import NoteCreate, NoteUpdate, NoteResponse
+from .habit import HabitCreate, HabitUpdate, HabitResponse
+from .goal import GoalCreate, GoalUpdate, GoalResponse

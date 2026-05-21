@@ -27,9 +27,9 @@ const CATEGORY_META: Record<string, { icon: string, color: string }> = {
   "Others": { icon: "📦", color: "#22c55e" },
 };
 
-export const CategoryBreakdown: React.FC<CategoryBreakdownProps> = ({ 
+export const CategoryBreakdown: React.FC<CategoryBreakdownProps> = ({
   title,
-  byCategory, 
+  byCategory,
   totalAmount,
   hiddenCategories = [],
   onToggleVisibility,
@@ -69,9 +69,9 @@ export const CategoryBreakdown: React.FC<CategoryBreakdownProps> = ({
       display: "flex",
       flexDirection: "column",
       gap: "20px",
-      maxHeight: maxHeight || "none",
-      overflowY: maxHeight ? "auto" : "visible",
-      paddingRight: maxHeight ? "8px" : "0",
+      maxHeight: maxHeight || "252px",
+      overflowY: "auto",
+      paddingRight: "8px",
     },
     item: {
       display: "flex",
@@ -144,14 +144,14 @@ export const CategoryBreakdown: React.FC<CategoryBreakdownProps> = ({
         <h3 style={styles.title}>{title}</h3>
         <div style={styles.period}>Monthly</div>
       </div>
-      
+
       <div style={styles.list} className="custom-scrollbar">
         {byCategory && byCategory.length > 0 ? (
           byCategory.map((cat) => {
             const meta = CATEGORY_META[cat.name] || CATEGORY_META["Other"];
             const percentage = totalAmount > 0 ? Math.round((cat.amount / totalAmount) * 100) : 0;
             const isHidden = hiddenCategories.includes(cat.name);
-            
+
             return (
               <div key={cat.name} style={{ ...styles.item, opacity: isHidden ? 0.4 : 1 }}>
                 <div style={{ ...styles.iconBox, background: `${meta.color}20`, color: meta.color }}>
@@ -165,7 +165,7 @@ export const CategoryBreakdown: React.FC<CategoryBreakdownProps> = ({
                     </div>
                     <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                       <span style={styles.amount}>₹{cat.amount.toLocaleString()}</span>
-                      <button 
+                      <button
                         style={styles.eyeIcon}
                         onClick={() => onToggleVisibility?.(cat.name)}
                         onMouseOver={(e) => e.currentTarget.style.opacity = "1"}
@@ -180,10 +180,10 @@ export const CategoryBreakdown: React.FC<CategoryBreakdownProps> = ({
                     </div>
                   </div>
                   <div style={styles.progressBarBg}>
-                    <div 
-                      style={{ 
-                        ...styles.progressBar, 
-                        width: `${percentage}%`, 
+                    <div
+                      style={{
+                        ...styles.progressBar,
+                        width: `${percentage}%`,
                         backgroundColor: meta.color,
                         boxShadow: `0 0 10px ${meta.color}40`
                       }}

@@ -6,3 +6,5 @@ from .event import Event
 from .transaction import Transaction
 from .finance_meta import FinanceCategory, PaymentMethod
 from .note import Note
+from .habit import Habit
+from .goal import Goal

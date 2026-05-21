@@ -16,8 +16,8 @@ export default function NotesStats({ notesCount, pinnedCount }: NotesStatsProps)
       marginBottom: "24px",
     },
     card: {
-      background: "var(--bg-secondary)",
-      border: "1px solid var(--border-color)",
+      background: "rgba(255, 255, 255, 0.02)",
+      border: "1px solid rgba(255, 255, 255, 0.05)",
       borderRadius: "var(--radius-xl)",
       padding: "20px",
       display: "flex",
@@ -25,8 +25,8 @@ export default function NotesStats({ notesCount, pinnedCount }: NotesStatsProps)
       gap: "16px",
     },
     mainCard: {
-      background: "var(--bg-card)",
-      borderColor: "var(--border-glass)",
+      background: "rgba(255, 255, 255, 0.04)",
+      borderColor: "rgba(255, 255, 255, 0.1)",
     },
     info: {
       display: "flex",

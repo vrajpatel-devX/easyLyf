@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import CalendarSidebar from "./CalendarSidebar";
 import CalendarMain from "./CalendarMain";
 import CalendarModals from "./CalendarModals";
+import CalendarCategoryModal from "./CalendarCategoryModal";
 
 const API_BASE = "http://localhost:8000";
 
@@ -38,7 +39,8 @@ export default function CalendarPage() {
   const [showDayEventsModal, setShowDayEventsModal] = useState(false);
   const [selectedDayEvents, setSelectedDayEvents] = useState<CalendarEvent[]>([]);
   const [selectedDateLabel, setSelectedDateLabel] = useState("");
-  const [refreshCategoriesFn, setRefreshCategoriesFn] = useState<(() => void) | null>(null);
+  const [selectedCategoryId, setSelectedCategoryId] = useState<number | "all">("all");
+  const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
   
   const [newEvent, setNewEvent] = useState({
     title: "",
@@ -49,9 +51,6 @@ export default function CalendarPage() {
     priority: "Medium",
     category_id: undefined as number | undefined,
   });
-
-  const [isCreatingCategory, setIsCreatingCategory] = useState(false);
-  const [newCategory, setNewCategory] = useState({ name: "", color: "#3b82f6" });
 
   const fetchEvents = useCallback(async () => {
     try {
@@ -80,8 +79,7 @@ export default function CalendarPage() {
 
   useEffect(() => {
     const ensureCasualCategory = async (currentCats: Category[]) => {
-      const hasCasual = currentCats.find(c => c.name.toLowerCase() === "casual");
-      if (!hasCasual) {
+      if (currentCats.length === 0) {
         try {
           await fetch(`${API_BASE}/api/categories/`, {
             method: 'POST',
@@ -126,24 +124,34 @@ export default function CalendarPage() {
   };
 
   const [hiddenCategoryIds, setHiddenCategoryIds] = useState<number[]>([]);
-  
-  const toggleCategoryVisibility = (categoryId: number) => {
-    setHiddenCategoryIds(prev => 
-      prev.includes(categoryId) 
-        ? prev.filter(id => id !== categoryId) 
-        : [...prev, categoryId]
-    );
+
+  const toggleCategoryVisibility = (categoryId: number | 'all') => {
+    if (categoryId === 'all') {
+      setHiddenCategoryIds(prev => {
+        if (prev.length > 0) {
+          return [];
+        } else {
+          return categories.map(c => c.id);
+        }
+      });
+    } else {
+      setHiddenCategoryIds(prev =>
+        prev.includes(categoryId)
+          ? prev.filter(id => id !== categoryId)
+          : [...prev, categoryId]
+      );
+    }
   };
 
   const visibleEvents = events.filter(event => {
     const casualCat = categories.find(c => c.name.toLowerCase() === "casual");
     const isCasualHidden = casualCat ? hiddenCategoryIds.includes(casualCat.id) : false;
-    
+
     // If it has a category, check if that category is hidden
     if (event.category) {
       return !hiddenCategoryIds.includes(event.category.id);
     }
-    
+
     // If it has NO category, treat it as "Casual" and check if Casual is hidden
     return !isCasualHidden;
   });
@@ -151,7 +159,7 @@ export default function CalendarPage() {
   const handleDayClick = (day: number) => {
     const clickedDate = new Date(currentDate.getFullYear(), currentDate.getMonth(), day);
     const dateStr = clickedDate.toISOString().split("T")[0];
-    
+
     // Filter events for this day, only visible ones
     const dayEvents = visibleEvents.filter(event => {
       const d = new Date(event.start_time);
@@ -161,12 +169,15 @@ export default function CalendarPage() {
     setSelectedDayEvents(dayEvents);
     setSelectedDateLabel(clickedDate.toLocaleDateString('default', { day: 'numeric', month: 'long', year: 'numeric' }));
     setShowDayEventsModal(true);
-    
-    setNewEvent({ 
-      ...newEvent, 
-      start_time: `${dateStr}T09:00`, 
-      end_time: `${dateStr}T10:00`, 
-      category_id: categories.length > 0 ? categories[0].id : undefined 
+
+    setNewEvent({
+      title: "",
+      description: "",
+      location: "",
+      start_time: `${dateStr}T09:00`,
+      end_time: `${dateStr}T10:00`,
+      priority: "Medium",
+      category_id: categories.length > 0 ? categories[0].id : undefined
     });
   };
 
@@ -198,13 +209,13 @@ export default function CalendarPage() {
 
   return (
     <div className="flex h-full w-full bg-[#050507] text-[#f1f5f9] overflow-hidden font-sans selection:bg-blue-500/30">
-      <CalendarSidebar 
+      <CalendarSidebar
         categories={augmentedCategories}
         hiddenCategoryIds={hiddenCategoryIds}
         onToggleVisibility={toggleCategoryVisibility}
       />
-      
-      <CalendarMain 
+
+      <CalendarMain
         currentDate={currentDate}
         events={visibleEvents}
         view={view}
@@ -212,10 +223,24 @@ export default function CalendarPage() {
         handlePrevMonth={handlePrevMonth}
         handleNextMonth={handleNextMonth}
         handleDayClick={handleDayClick}
-        setShowModal={setShowModal}
+        setShowModal={(show) => {
+          if (show) {
+            const dateStr = new Date().toISOString().split("T")[0];
+            setNewEvent({
+              title: "",
+              description: "",
+              location: "",
+              start_time: `${dateStr}T09:00`,
+              end_time: `${dateStr}T10:00`,
+              priority: "Medium",
+              category_id: categories.length > 0 ? categories[0].id : undefined
+            });
+          }
+          setShowModal(show);
+        }}
       />
 
-      <CalendarModals 
+      <CalendarModals
         API_BASE={API_BASE}
         showModal={showModal}
         setShowModal={setShowModal}
@@ -231,6 +256,15 @@ export default function CalendarPage() {
         newEvent={newEvent}
         setNewEvent={setNewEvent}
         handleDeleteEvent={handleDeleteEvent}
+        onEditCategories={() => setIsCategoryModalOpen(true)}
+      />
+
+      <CalendarCategoryModal 
+        isOpen={isCategoryModalOpen}
+        onClose={() => setIsCategoryModalOpen(false)}
+        categories={categories}
+        onRefresh={fetchCategories}
+        API_BASE={API_BASE}
       />
     </div>
   );

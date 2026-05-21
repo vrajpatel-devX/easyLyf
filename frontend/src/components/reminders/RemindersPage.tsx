@@ -25,11 +25,7 @@ export default function RemindersPage() {
 
   const fetchReminders = useCallback(async () => {
     try {
-      const url =
-        filter === "all"
-          ? `${API_BASE}/api/reminders/`
-          : `${API_BASE}/api/reminders/?status=${filter}`;
-      const res = await fetch(url);
+      const res = await fetch(`${API_BASE}/api/reminders/`);
       if (res.ok) {
         const data = await res.json();
         setReminders(data);
@@ -37,7 +33,7 @@ export default function RemindersPage() {
     } catch (err) {
       console.error("Failed to fetch reminders:", err);
     }
-  }, [filter]);
+  }, []);
 
   useEffect(() => {
     fetchReminders();
@@ -338,49 +334,59 @@ export default function RemindersPage() {
           </div>
         </header>
 
-        {reminders.length === 0 ? (
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "400px", color: "#94a3b8", gap: "16px" }}>
-            <div style={{ fontSize: "48px" }}>⏰</div>
-            <h3 style={{ margin: 0, color: "white" }}>No reminders found</h3>
-            <p style={{ margin: 0 }}>Set your first reminder to stay on track!</p>
-          </div>
-        ) : (
-          <div style={styles.reminderList}>
-            {reminders.map((reminder) => (
-              <div key={reminder.id} style={styles.card} className="hover-scale">
-                <div style={{ ...styles.iconBox, color: reminder.status === "sent" ? "#10b981" : "#f59e0b" }}>
-                  {reminder.status === "sent" ? "🔔" : "⏰"}
-                </div>
-                <div style={styles.cardContent}>
-                  <div style={{ ...styles.cardTitle, textDecoration: reminder.status === "sent" ? "line-through" : "none", opacity: reminder.status === "sent" ? 0.5 : 1 }}>
-                    {reminder.title}
-                  </div>
-                  <div style={styles.cardTime}>
-                    <span>📅</span> {new Date(reminder.reminder_time).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
-                  </div>
-                </div>
-                <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
-                  <span style={{
-                    ...styles.statusBadge,
-                    background: reminder.status === "sent" ? "rgba(16, 185, 129, 0.1)" : "rgba(245, 158, 11, 0.1)",
-                    color: reminder.status === "sent" ? "#10b981" : "#f59e0b"
-                  }}>
-                    {reminder.status}
-                  </span>
-                  <button
-                    style={{ background: "transparent", border: "none", cursor: "pointer", fontSize: "18px", opacity: 0.4, transition: "opacity 0.2s" }}
-                    onClick={() => deleteReminder(reminder.id)}
-                    onMouseOver={(e) => e.currentTarget.style.opacity = "1"}
-                    onMouseOut={(e) => e.currentTarget.style.opacity = "0.4"}
-                    className="hover-danger"
-                  >
-                    🗑️
-                  </button>
-                </div>
+        {(() => {
+          const filteredReminders = reminders.filter(r => filter === "all" || r.status === filter);
+          if (filteredReminders.length === 0) {
+            return (
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "400px", color: "#94a3b8", gap: "16px" }}>
+                <div style={{ fontSize: "48px" }}>⏰</div>
+                <h3 style={{ margin: 0, color: "white" }}>No reminders found</h3>
+                <p style={{ margin: 0 }}>
+                  {filter === "all" 
+                    ? "Set your first reminder to stay on track!" 
+                    : `You don't have any ${filter} reminders.`}
+                </p>
               </div>
-            ))}
-          </div>
-        )}
+            );
+          }
+          return (
+            <div style={styles.reminderList}>
+              {filteredReminders.map((reminder) => (
+                <div key={reminder.id} style={styles.card} className="hover-scale">
+                  <div style={{ ...styles.iconBox, color: reminder.status === "sent" ? "#10b981" : "#f59e0b" }}>
+                    {reminder.status === "sent" ? "🔔" : "⏰"}
+                  </div>
+                  <div style={styles.cardContent}>
+                    <div style={{ ...styles.cardTitle, textDecoration: reminder.status === "sent" ? "line-through" : "none", opacity: reminder.status === "sent" ? 0.5 : 1 }}>
+                      {reminder.title}
+                    </div>
+                    <div style={styles.cardTime}>
+                      <span>📅</span> {new Date(reminder.reminder_time).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
+                    </div>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+                    <span style={{
+                      ...styles.statusBadge,
+                      background: reminder.status === "sent" ? "rgba(16, 185, 129, 0.1)" : "rgba(245, 158, 11, 0.1)",
+                      color: reminder.status === "sent" ? "#10b981" : "#f59e0b"
+                    }}>
+                      {reminder.status}
+                    </span>
+                    <button
+                      style={{ background: "transparent", border: "none", cursor: "pointer", fontSize: "18px", opacity: 0.4, transition: "opacity 0.2s" }}
+                      onClick={() => deleteReminder(reminder.id)}
+                      onMouseOver={(e) => e.currentTarget.style.opacity = "1"}
+                      onMouseOut={(e) => e.currentTarget.style.opacity = "0.4"}
+                      className="hover-danger"
+                    >
+                      🗑️
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          );
+        })()}
       </main>
 
       {showModal && (

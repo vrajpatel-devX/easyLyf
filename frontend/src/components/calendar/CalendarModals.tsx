@@ -19,6 +19,7 @@ interface CalendarModalsProps {
   newEvent: any;
   setNewEvent: (event: any) => void;
   handleDeleteEvent: (id: number) => Promise<void>;
+  onEditCategories: () => void;
 }
 
 export default function CalendarModals({
@@ -35,10 +36,9 @@ export default function CalendarModals({
   refreshCategoriesFn,
   newEvent,
   setNewEvent,
-  handleDeleteEvent
+  handleDeleteEvent,
+  onEditCategories
 }: CalendarModalsProps) {
-  const [isCreatingCategory, setIsCreatingCategory] = useState(false);
-  const [newCategory, setNewCategory] = useState({ name: "", color: "#93c5fd" });
 
   const handleCreateEvent = async () => {
     if (!newEvent.title) return;
@@ -46,7 +46,7 @@ export default function CalendarModals({
     let categoryId = newEvent.category_id;
 
     // If no category is selected, use or create "Casual" (Blue)
-    if (!categoryId && !isCreatingCategory) {
+    if (!categoryId) {
       const casualCat = categories.find(c => c.name.toLowerCase() === "casual");
       if (casualCat) {
         categoryId = casualCat.id;
@@ -69,24 +69,6 @@ export default function CalendarModals({
       }
     }
 
-    if (isCreatingCategory && newCategory.name) {
-      try {
-        const catRes = await fetch(`${API_BASE}/api/categories/`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ...newCategory, module: "calendar" })
-        });
-        if (catRes.ok) {
-          const createdCat = await catRes.json();
-          categoryId = createdCat.id;
-          if (refreshCategoriesFn) refreshCategoriesFn();
-          fetchCategories();
-        }
-      } catch (err) {
-        console.error("Failed to create category:", err);
-      }
-    }
-
     try {
       await fetch(`${API_BASE}/api/calendar/events`, {
         method: 'POST',
@@ -94,8 +76,6 @@ export default function CalendarModals({
         body: JSON.stringify({ ...newEvent, category_id: categoryId })
       });
       setShowModal(false);
-      setIsCreatingCategory(false);
-      setNewCategory({ name: "", color: "#93c5fd" });
       setTimeout(() => {
         fetchEvents();
         fetchCategories();
@@ -226,50 +206,43 @@ export default function CalendarModals({
             
             <div className="space-y-6" style={{ padding: '32px' }}>
               <div style={{ marginBottom: '24px' }}>
-                <label style={labelStyle}>Category</label>
-                {!isCreatingCategory ? (
-                  <div className="flex gap-3">
-                    <select 
-                      style={inputStyle}
-                      value={newEvent.category_id || ""}
-                      onChange={(e) => setNewEvent({ ...newEvent, category_id: e.target.value ? parseInt(e.target.value) : undefined })}
-                    >
-                      <option value="">Select a category</option>
-                      {categories.map(cat => (
-                        <option key={cat.id} value={cat.id}>{cat.name}</option>
-                      ))}
-                    </select>
-                    <button 
-                      style={{ ...buttonStyle, backgroundColor: '#27272a', color: '#ffffff', padding: '0 16px' }}
-                      onClick={() => setIsCreatingCategory(true)}
-                    >
-                      +
-                    </button>
-                  </div>
-                ) : (
-                  <div style={{ backgroundColor: '#161618', padding: '20px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.05)' }}>
-                    <input 
-                      style={{ ...inputStyle, marginBottom: '16px' }}
-                      placeholder="Category name"
-                      value={newCategory.name}
-                      onChange={(e) => setNewCategory({ ...newCategory, name: e.target.value })}
-                      autoFocus
-                    />
-                    <div className="flex items-center justify-between mb-4">
-                      <span style={{ fontSize: '10px', color: '#71717a', fontWeight: 'bold', textTransform: 'uppercase' }}>Color</span>
-                      <div className="flex gap-2">
-                        {['#93c5fd', '#86efac', '#fda4af', '#d8b4fe', '#fcd34d'].map(c => (
-                          <button 
-                            key={c}
-                            style={{ width: '20px', height: '20px', borderRadius: '4px', backgroundColor: c, border: newCategory.color === c ? '2px solid white' : 'none' }}
-                            onClick={() => setNewCategory({ ...newCategory, color: c })}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                    <button style={{ color: '#3b82f6', fontSize: '10px', fontWeight: 'bold' }} onClick={() => setIsCreatingCategory(false)}>CANCEL</button>
-                  </div>
-                )}
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
+                  <label style={{ fontSize: "14px", fontWeight: 500, color: "#94a3b8" }}>Category</label>
+                  <button 
+                    style={{ fontSize: "14px", color: "#4f46e5", background: "none", border: "none", cursor: "pointer", fontWeight: 600 }}
+                    onClick={onEditCategories}
+                  >
+                    Edit
+                  </button>
+                </div>
+
+                <div style={{ position: "relative", width: "100%" }}>
+                  <select 
+                    style={{
+                      width: "100%",
+                      background: "#09090b",
+                      border: `1.5px solid ${categories.find(c => c.id === newEvent.category_id)?.color || '#3b82f6'}`,
+                      borderRadius: "14px",
+                      padding: "16px 20px",
+                      color: "white",
+                      fontSize: "16px",
+                      fontWeight: 600,
+                      appearance: "none",
+                      outline: "none",
+                      cursor: "pointer",
+                    }}
+                    value={newEvent.category_id || ""}
+                    onChange={(e) => setNewEvent({ ...newEvent, category_id: e.target.value ? parseInt(e.target.value) : undefined })}
+                  >
+                    {categories.length === 0 && <option value="">No categories</option>}
+                    {categories.map(cat => (
+                      <option key={cat.id} value={cat.id} style={{ background: "#111111", color: "white" }}>
+                        {cat.name}
+                      </option>
+                    ))}
+                  </select>
+                  <span style={{ position: "absolute", right: "20px", top: "50%", transform: "translateY(-50%)", pointerEvents: "none", fontSize: "12px", color: "white" }}>▼</span>
+                </div>
               </div>
 
               <div style={{ marginBottom: '24px' }}>
@@ -310,7 +283,7 @@ export default function CalendarModals({
             <div className="flex gap-4 bg-[#1c1c1f]" style={{ padding: '24px 32px', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
               <button 
                 style={{ ...buttonStyle, backgroundColor: '#27272a', color: '#f4f4f5', flex: 1 }}
-                onClick={() => { setShowModal(false); setIsCreatingCategory(false); }}
+                onClick={() => { setShowModal(false); }}
               >
                 Discard
               </button>

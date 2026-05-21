@@ -16,6 +16,7 @@ interface Goal {
   priority: "High" | "Medium" | "Low";
   color: string;
   milestones: Milestone[];
+  milestoneGroups?: { id: number; title: string; tasks: { id: number; text: string; completed: boolean }[] }[];
 }
 
 interface GoalCardProps {
@@ -24,10 +25,19 @@ interface GoalCardProps {
 }
 
 export default function GoalCard({ goal, onClick }: GoalCardProps) {
+  const calculateProgress = () => {
+    if (goal.milestoneGroups && goal.milestoneGroups.length > 0) {
+      const completed = goal.milestoneGroups.filter(g => g.status === "Completed").length;
+      return Math.round((completed / goal.milestoneGroups.length) * 100);
+    }
+    return goal.progress || 0;
+  };
+  const actualProgress = calculateProgress();
+
   const styles: { [key: string]: CSSProperties } = {
     card: {
-      background: "var(--bg-secondary)",
-      border: "1px solid var(--border-glass)",
+      background: "rgba(255, 255, 255, 0.02)",
+      border: "1px solid rgba(255, 255, 255, 0.05)",
       borderRadius: "28px",
       padding: "24px",
       display: "flex",
@@ -65,7 +75,7 @@ export default function GoalCard({ goal, onClick }: GoalCardProps) {
       stroke: goal.color,
       strokeWidth: "4",
       strokeDasharray: "175.9", // 2 * PI * 28
-      strokeDashoffset: (175.9 * (100 - goal.progress)) / 100,
+      strokeDashoffset: (175.9 * (100 - actualProgress)) / 100,
       strokeLinecap: "round",
       transition: "stroke-dashoffset 1s ease-in-out",
     },
@@ -103,7 +113,7 @@ export default function GoalCard({ goal, onClick }: GoalCardProps) {
       alignItems: "center",
       marginTop: "auto",
       paddingTop: "16px",
-      borderTop: "1px solid var(--border-glass)",
+      borderTop: "1px solid rgba(255, 255, 255, 0.05)",
     }
   };
 
@@ -119,28 +129,50 @@ export default function GoalCard({ goal, onClick }: GoalCardProps) {
             <circle cx="30" cy="30" r="28" style={styles.circleBg} />
             <circle cx="30" cy="30" r="28" style={styles.circleFg} />
           </svg>
-          <span style={styles.percentText}>{goal.progress}%</span>
+          <span style={styles.percentText}>{actualProgress}%</span>
         </div>
       </div>
 
       <div style={styles.milestones}>
-        {goal.milestones.slice(0, 3).map((m, i) => (
-          <div key={i} style={styles.milestone}>
-            <div style={{ 
-              width: "16px", 
-              height: "16px", 
-              borderRadius: "4px", 
-              border: `1px solid ${m.completed ? goal.color : "rgba(255, 255, 255, 0.2)"}`,
-              background: m.completed ? goal.color : "transparent",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center"
-            }}>
-              {m.completed && <span style={{ color: "white", fontSize: "10px" }}>✓</span>}
+        {(goal.milestoneGroups && goal.milestoneGroups.length > 0) ? (
+          goal.milestoneGroups.slice(0, 3).map((group, i) => (
+            <div key={i} style={styles.milestone}>
+              <div style={{ 
+                width: "16px", 
+                height: "16px", 
+                borderRadius: "4px", 
+                border: `1px solid ${group.status === "Completed" ? goal.color : "rgba(255, 255, 255, 0.2)"}`,
+                background: group.status === "Completed" ? goal.color : "transparent",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center"
+              }}>
+                {group.status === "Completed" && <span style={{ color: "white", fontSize: "10px" }}>✓</span>}
+              </div>
+              <span style={{ textDecoration: "none", opacity: group.status === "Completed" ? 0.5 : 1 }}>
+                {group.title}
+              </span>
             </div>
-            <span style={{ textDecoration: m.completed ? "line-through" : "none", opacity: m.completed ? 0.5 : 1 }}>{m.text}</span>
-          </div>
-        ))}
+          ))
+        ) : (
+          goal.milestones?.slice(0, 3).map((m: any, i: number) => (
+            <div key={i} style={styles.milestone}>
+              <div style={{ 
+                width: "16px", 
+                height: "16px", 
+                borderRadius: "4px", 
+                border: `1px solid ${m.completed ? goal.color : "rgba(255, 255, 255, 0.2)"}`,
+                background: m.completed ? goal.color : "transparent",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center"
+              }}>
+                {m.completed && <span style={{ color: "white", fontSize: "10px" }}>✓</span>}
+              </div>
+              <span style={{ textDecoration: "none", opacity: m.completed ? 0.5 : 1 }}>{m.text}</span>
+            </div>
+          ))
+        )}
       </div>
 
       <div style={styles.footer}>

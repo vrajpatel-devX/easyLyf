@@ -79,3 +79,9 @@ def delete_category(category_id: int, db: Session = Depends(get_db)):
     db.query(Event).filter(Event.category_id == category_id).update({"category_id": None})
     db.delete(db_category)
     db.commit()
+
+@router.delete("/all/clear")
+def clear_all_categories(db: Session = Depends(get_db)):
+    db.query(Category).filter(Category.user_id == 1).delete(synchronize_session=False)
+    db.commit()
+    return {"message": "All categories cleared"}

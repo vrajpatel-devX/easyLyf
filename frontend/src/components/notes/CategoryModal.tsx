@@ -176,17 +176,17 @@ export default function CategoryModal({ isOpen, onClose, categories, onRefresh }
           <h2 style={styles.title}>Manage Categories</h2>
           <button style={styles.closeBtn} onClick={onClose}>×</button>
         </div>
-        
+
         <div style={styles.divider}></div>
 
         <div style={styles.inputGroup}>
-          <input 
+          <input
             style={styles.input}
             placeholder="New category name..."
             value={newCatName}
             onChange={e => setNewCatName(e.target.value)}
           />
-          <input 
+          <input
             type="color"
             style={styles.colorPicker}
             value={newCatColor}

@@ -14,8 +14,8 @@ export default function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
 
   const styles: { [key: string]: CSSProperties } = {
     card: {
-      background: isHovered ? "var(--bg-card)" : "var(--bg-secondary)",
-      border: "1px solid rgba(255, 255, 255, 0.1)",
+      background: isHovered ? "rgba(255, 255, 255, 0.05)" : "rgba(255, 255, 255, 0.03)",
+      border: "1px solid rgba(255, 255, 255, 0.05)",
       borderLeftWidth: "3px",
       borderLeftStyle: "solid",
       borderLeftColor: note.color || "#8b5cf6",
@@ -27,7 +27,7 @@ export default function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
       gap: "12px",
       transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
       transform: isHovered ? "translateY(-4px)" : "translateY(0)",
-      boxShadow: isHovered ? "var(--shadow-glow)" : "none",
+      boxShadow: isHovered ? "0 8px 24px rgba(0, 0, 0, 0.5)" : "none",
       position: "relative",
       overflow: "hidden",
     },
@@ -83,7 +83,7 @@ export default function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
       justifyContent: "space-between",
       alignItems: "center",
       paddingTop: "12px",
-      borderTop: "1px solid var(--border-glass)",
+      borderTop: "1px solid rgba(255, 255, 255, 0.05)",
     },
     time: {
       fontSize: "12px",
@@ -109,7 +109,7 @@ export default function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
   };
 
   return (
-    <div 
+    <div
       style={styles.card}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
@@ -133,16 +133,16 @@ export default function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
         <div style={styles.meta}>
           <span style={styles.time}>{new Date(note.updated_at).toLocaleDateString()}</span>
           <div style={styles.actions}>
-            <button 
-              style={styles.actionBtn} 
-              onClick={(e) => { e.stopPropagation(); onEdit(); }} 
+            <button
+              style={styles.actionBtn}
+              onClick={(e) => { e.stopPropagation(); onEdit(); }}
               title="Edit Note"
             >
               ✏️
             </button>
-            <button 
-              style={{ ...styles.actionBtn, color: "#ef4444" }} 
-              onClick={(e) => { e.stopPropagation(); onDelete(); }} 
+            <button
+              style={{ ...styles.actionBtn, color: "#ef4444" }}
+              onClick={(e) => { e.stopPropagation(); onDelete(); }}
               title="Delete Note"
             >
               🗑️

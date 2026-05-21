@@ -292,7 +292,7 @@ export default function FinancePage() {
             totalAmount={summary.expense} 
             hiddenCategories={hiddenCategories}
             onToggleVisibility={toggleCategoryVisibility}
-            maxHeight="320px"
+            maxHeight="252px"
           />
           <CategoryBreakdown 
             title="Income Categories"
@@ -301,6 +301,7 @@ export default function FinancePage() {
             hiddenCategories={hiddenCategories}
             onToggleVisibility={toggleCategoryVisibility}
             accentColor="#10b981"
+            maxHeight="252px"
           />
         </div>
 

@@ -32,8 +32,8 @@ export default function HabitSidebar({
       gap: "24px",
     },
     card: {
-      background: "var(--bg-secondary)",
-      border: "1px solid var(--border-glass)",
+      background: "rgba(255, 255, 255, 0.02)",
+      border: "1px solid rgba(255, 255, 255, 0.05)",
       borderRadius: "24px",
       padding: "20px",
     },
@@ -114,6 +114,9 @@ export default function HabitSidebar({
               key={cat.name}
               style={{
                 ...styles.catItem,
+                background: selectedCategory === cat.name ? "rgba(255, 255, 255, 0.05)" : "transparent",
+                padding: "8px 12px",
+                borderRadius: "12px",
                 opacity: hiddenCategories.includes(cat.name) ? 0.4 : 1
               }}
               onClick={() => setSelectedCategory(cat.name)}

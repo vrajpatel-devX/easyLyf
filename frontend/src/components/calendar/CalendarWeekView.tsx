@@ -31,7 +31,7 @@ export default function CalendarWeekView({
   const getStartOfWeek = (date: Date) => {
     const d = new Date(date);
     const day = d.getDay();
-    const diff = d.getDate() - day + (day === 0 ? -6 : 1); 
+    const diff = d.getDate() - day + (day === 0 ? -6 : 1);
     return new Date(d.setDate(diff));
   };
 
@@ -47,10 +47,10 @@ export default function CalendarWeekView({
   const getEventsForDayAndHour = (date: Date, hour: number) => {
     return events.filter(event => {
       const start = new Date(event.start_time);
-      return start.getDate() === date.getDate() && 
-             start.getMonth() === date.getMonth() && 
-             start.getFullYear() === date.getFullYear() &&
-             start.getHours() === hour;
+      return start.getDate() === date.getDate() &&
+        start.getMonth() === date.getMonth() &&
+        start.getFullYear() === date.getFullYear() &&
+        start.getHours() === hour;
     });
   };
 
@@ -75,9 +75,9 @@ export default function CalendarWeekView({
               <div style={{ fontSize: '11px', fontWeight: 'bold', color: '#71717a', marginBottom: '4px' }}>
                 {date.toLocaleDateString('default', { weekday: 'short' }).toUpperCase()}
               </div>
-              <div style={{ 
-                fontSize: '18px', 
-                fontWeight: 'bold', 
+              <div style={{
+                fontSize: '18px',
+                fontWeight: 'bold',
                 color: isToday ? '#2563eb' : '#fff',
                 display: 'inline-block',
                 width: '32px',
@@ -116,7 +116,7 @@ export default function CalendarWeekView({
                       const priorityMap: any = { 'High': 3, 'Medium': 2, 'Low': 1 };
                       return (priorityMap[b.priority] || 0) - (priorityMap[a.priority] || 0);
                     }).map(event => (
-                      <div 
+                      <div
                         key={event.id}
                         style={{
                           ...getEventStyles(event),

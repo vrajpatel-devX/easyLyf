@@ -37,16 +37,16 @@ export default function NotesHeader({ searchQuery, onSearchChange, onNewNote }: 
       display: "flex",
       alignItems: "center",
       gap: "10px",
-      background: "var(--bg-secondary)",
-      border: "1px solid var(--border-color)",
-      padding: "8px 16px",
+      background: "rgba(255, 255, 255, 0.05)",
+      border: "1px solid rgba(255, 255, 255, 0.1)",
+      padding: "10px 20px",
       borderRadius: "var(--radius-full)",
-      width: "300px",
+      width: "320px",
     },
     searchInput: {
       background: "none",
       border: "none",
-      color: "var(--text-primary)",
+      color: "white",
       outline: "none",
       width: "100%",
       fontSize: "14px",
@@ -55,10 +55,10 @@ export default function NotesHeader({ searchQuery, onSearchChange, onNewNote }: 
       display: "flex",
       alignItems: "center",
       gap: "8px",
-      padding: "8px 16px",
-      background: "var(--bg-secondary)",
-      border: "1px solid var(--border-color)",
-      color: "var(--text-primary)",
+      padding: "10px 18px",
+      background: "rgba(255, 255, 255, 0.05)",
+      border: "1px solid rgba(255, 255, 255, 0.1)",
+      color: "white",
       borderRadius: "var(--radius-lg)",
       cursor: "pointer",
       fontSize: "14px",
@@ -87,9 +87,9 @@ export default function NotesHeader({ searchQuery, onSearchChange, onNewNote }: 
       <div style={styles.right}>
         <div style={styles.searchBar}>
           <span>🔍</span>
-          <input 
-            type="text" 
-            placeholder="Search notes..." 
+          <input
+            type="text"
+            placeholder="Search notes..."
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             style={styles.searchInput}

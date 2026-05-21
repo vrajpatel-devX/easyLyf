@@ -123,7 +123,7 @@ export default function HabitCard({ habit, days, toggleDay, onEdit, onDelete, on
       top: "100%",
       right: 0,
       marginTop: "8px",
-      background: "#1a1c2e",
+      background: "#111111",
       border: "1px solid rgba(255, 255, 255, 0.1)",
       borderRadius: "12px",
       padding: "8px",
@@ -159,25 +159,39 @@ export default function HabitCard({ habit, days, toggleDay, onEdit, onDelete, on
       </div>
 
       <div style={styles.progressGrid}>
-        {days.map((day, idx) => (
-          <div key={day} style={styles.dayColumn}>
-            <span style={styles.dayLabel}>{day}</span>
-            <div
-              onClick={(e) => {
-                e.stopPropagation();
-                toggleDay(habit.id, idx);
-              }}
-              style={{
-                ...styles.dayCircle,
-                background: habit.progress[idx] ? habit.color : "rgba(255, 255, 255, 0.05)",
-                border: habit.progress[idx] ? `1px solid ${habit.color}` : "1px solid rgba(255, 255, 255, 0.1)",
-                boxShadow: habit.progress[idx] ? `0 0 12px ${habit.color}40` : "none"
-              }}
-            >
-              {habit.progress[idx] && <span style={{ color: "white", fontSize: "12px" }}>✓</span>}
+        {days.map((day, idx) => {
+          const today = new Date();
+          const todayDayOfWeek = today.getDay();
+          const todayIndex = todayDayOfWeek === 0 ? 6 : todayDayOfWeek - 1;
+          const isFutureDay = idx > todayIndex;
+
+          return (
+            <div key={day} style={styles.dayColumn}>
+              <span style={styles.dayLabel}>{day}</span>
+              <div
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (isFutureDay) {
+                    alert("You cannot mark future days as complete.");
+                    return;
+                  }
+                  toggleDay(habit.id, idx);
+                }}
+                style={{
+                  ...styles.dayCircle,
+                  background: habit.progress[idx] ? habit.color : "rgba(255, 255, 255, 0.05)",
+                  border: habit.progress[idx] ? `1px solid ${habit.color}` : "1px solid rgba(255, 255, 255, 0.1)",
+                  boxShadow: habit.progress[idx] ? `0 0 12px ${habit.color}40` : "none",
+                  opacity: isFutureDay ? 0.3 : 1,
+                  cursor: isFutureDay ? "not-allowed" : "pointer",
+                }}
+                title={isFutureDay ? "Cannot mark future days" : ""}
+              >
+                {habit.progress[idx] && <span style={{ color: "white", fontSize: "12px" }}>✓</span>}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       <div style={styles.streakWrapper}>

@@ -30,6 +30,24 @@ export default function CreateGoalPage({ onClose, onSave, metaCategories, onEdit
     });
   };
 
+  const handleSave = () => {
+    // We seamlessly convert the simple flat list into proper Milestone Groups behind the scenes!
+    const groups = goalData.milestones
+      .filter((m) => m.text.trim() !== "")
+      .map((m, idx) => ({
+        id: Date.now() + idx,
+        title: m.text,
+        status: "Upcoming",
+        tasks: [] // No sub-tasks created here, user adds them in the detail page!
+      }));
+    
+    // Pass the newly mapped groups up to be saved
+    onSave({
+      ...goalData,
+      milestoneGroups: groups
+    });
+  };
+
   const styles: { [key: string]: CSSProperties } = {
     page: {
       position: "absolute",
@@ -147,13 +165,6 @@ export default function CreateGoalPage({ onClose, onSave, metaCategories, onEdit
       padding: "12px 16px",
       marginBottom: "8px",
     },
-    colorDot: {
-      width: "32px",
-      height: "32px",
-      borderRadius: "50%",
-      cursor: "pointer",
-      border: "2px solid transparent",
-    },
     createBtn: {
       background: "linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%)",
       color: "white",
@@ -177,8 +188,6 @@ export default function CreateGoalPage({ onClose, onSave, metaCategories, onEdit
       width: "100%",
     }
   };
-
-  const colors = ["#8b5cf6", "#6366f1", "#10b981", "#f59e0b", "#f43f5e"];
 
   return (
     <div style={styles.page}>
@@ -256,6 +265,7 @@ export default function CreateGoalPage({ onClose, onSave, metaCategories, onEdit
                 </div>
                 <input
                   style={{ background: "none", border: "none", color: "white", flex: 1, outline: "none", fontSize: "14px" }}
+                  placeholder={`Milestone ${i + 1} (e.g. Research & Plan)`}
                   value={m.text}
                   onChange={e => {
                     const newM = [...goalData.milestones];
@@ -263,7 +273,16 @@ export default function CreateGoalPage({ onClose, onSave, metaCategories, onEdit
                     setGoalData({ ...goalData, milestones: newM });
                   }}
                 />
-                <button style={{ background: "none", border: "none", color: "#71717a", cursor: "pointer" }}>🗑️</button>
+                <button 
+                   style={{ background: "none", border: "none", color: "#71717a", cursor: "pointer" }}
+                   onClick={() => {
+                     const newM = [...goalData.milestones];
+                     newM.splice(i, 1);
+                     setGoalData({ ...goalData, milestones: newM });
+                   }}
+                >
+                   🗑️
+                </button>
               </div>
             ))}
             <button
@@ -274,10 +293,9 @@ export default function CreateGoalPage({ onClose, onSave, metaCategories, onEdit
             </button>
           </div>
 
-
           <div style={{ display: "flex", gap: "16px", marginTop: "20px" }}>
             <button style={styles.cancelBtn} onClick={onClose}>Cancel</button>
-            <button style={styles.createBtn} onClick={() => onSave(goalData)}>Create Goal</button>
+            <button style={styles.createBtn} onClick={handleSave}>Create Goal</button>
           </div>
         </div>
 

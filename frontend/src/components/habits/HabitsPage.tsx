@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, CSSProperties } from "react";
+import { useState, useEffect, CSSProperties } from "react";
 import HabitCard from "./HabitCard";
 import HabitStats from "./HabitStats";
 import HabitSidebar from "./HabitSidebar";
@@ -16,6 +16,7 @@ interface Habit {
   color: string;
   progress: boolean[]; // 7 days
   streak: number;
+  completed_dates: string[];
 }
 
 export default function HabitsPage() {
@@ -24,20 +25,79 @@ export default function HabitsPage() {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
   const [hiddenCategories, setHiddenCategories] = useState<string[]>([]);
-  const [habits, setHabits] = useState<Habit[]>([
-    { id: 1, name: "Morning Meditation", category: "Mindfulness", color: "#8b5cf6", progress: [true, true, true, false, false, false, false], streak: 12 },
-    { id: 2, name: "Read 20 Pages", category: "Growth", color: "#3b82f6", progress: [true, true, false, true, false, false, false], streak: 5 },
-    { id: 3, name: "Workout", category: "Health", color: "#22c55e", progress: [true, false, true, false, true, false, false], streak: 3 },
-    { id: 4, name: "Drink 3L Water", category: "Health", color: "#06b6d4", progress: [true, true, true, true, true, false, false], streak: 21 },
-  ]);
+  const [habits, setHabits] = useState<Habit[]>([]);
+  const [dbCategories, setDbCategories] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
 
   const [selectedCategory, setSelectedCategory] = useState("All");
 
+  const transformHabit = (backendHabit: any): Habit => {
+    // Generate progress array based on completed_dates
+    const today = new Date();
+    const currentDayIndex = today.getDay() === 0 ? 6 : today.getDay() - 1; // Mon=0, Sun=6
+    const monday = new Date(today);
+    monday.setDate(today.getDate() - currentDayIndex);
+    
+    const progress = Array(7).fill(false);
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(monday);
+      d.setDate(monday.getDate() + i);
+      // Ensure we offset timezone issues
+      const dateString = new Date(d.getTime() - (d.getTimezoneOffset() * 60000)).toISOString().split('T')[0];
+      if (backendHabit.completed_dates && backendHabit.completed_dates.includes(dateString)) {
+        progress[i] = true;
+      }
+    }
+
+    return {
+      id: backendHabit.id,
+      name: backendHabit.name,
+      category: backendHabit.description || "General", // Using description field as category 
+      color: backendHabit.color,
+      progress: progress,
+      streak: backendHabit.current_streak || 0,
+      completed_dates: backendHabit.completed_dates || [],
+    };
+  };
+
+  const fetchHabits = async () => {
+    try {
+      const response = await fetch("http://localhost:8000/api/habits/");
+      if (response.ok) {
+        const data = await response.json();
+        setHabits(data.map(transformHabit));
+      }
+    } catch (error) {
+      console.error(error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchCategories = async () => {
+    try {
+      const res = await fetch("http://localhost:8000/api/categories/?module=habits");
+      if (res.ok) {
+        const data = await res.json();
+        setDbCategories(data);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  useEffect(() => {
+    fetchHabits();
+    fetchCategories();
+  }, []);
+
   const categories = [
     { name: "All", count: habits.length, color: "var(--accent-blue)" },
-    { name: "Health", count: habits.filter(h => h.category === "Health").length, color: "#06b6d4" },
-    { name: "Growth", count: habits.filter(h => h.category === "Growth").length, color: "#3b82f6" },
-    { name: "Mindfulness", count: habits.filter(h => h.category === "Mindfulness").length, color: "#8b5cf6" },
+    ...dbCategories.map(c => ({
+      name: c.name,
+      count: habits.filter(h => h.category === c.name).length,
+      color: c.color
+    }))
   ];
 
   const onToggleVisibility = (categoryName: string) => {
@@ -56,11 +116,76 @@ export default function HabitsPage() {
 
   const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
+  const toggleDay = async (habitId: number, dayIndex: number) => {
+    const today = new Date();
+    const currentDayIndex = today.getDay() === 0 ? 6 : today.getDay() - 1;
+    const targetDate = new Date(today);
+    targetDate.setDate(today.getDate() - (currentDayIndex - dayIndex));
+    const dateStr = new Date(targetDate.getTime() - (targetDate.getTimezoneOffset() * 60000)).toISOString().split('T')[0];
+
+    // Optimistic UI Update
+    setHabits(prev => prev.map(habit => {
+      if (habit.id === habitId) {
+        const newProgress = [...habit.progress];
+        newProgress[dayIndex] = !newProgress[dayIndex];
+        return { ...habit, progress: newProgress };
+      }
+      return habit;
+    }));
+
+    try {
+      await fetch(`http://localhost:8000/api/habits/${habitId}/toggle-date?date=${dateStr}`, {
+        method: "POST"
+      });
+      fetchHabits(); // Re-fetch to synchronize streak counts correctly
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  const handleCreateOrUpdateHabit = async (habitData: any) => {
+    try {
+      const payload = {
+        name: habitData.name,
+        description: habitData.category,
+        color: habitData.color,
+      };
+
+      const url = habitToEdit ? `http://localhost:8000/api/habits/${habitData.id}` : "http://localhost:8000/api/habits/";
+      const method = habitToEdit ? "PUT" : "POST";
+
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      
+      if (res.ok) {
+        fetchHabits();
+        setIsCreateModalOpen(false);
+        setHabitToEdit(null);
+      }
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  const onDeleteHabit = async (id: number) => {
+    if (window.confirm("Are you sure you want to delete this habit?")) {
+      try {
+        await fetch(`http://localhost:8000/api/habits/${id}`, { method: "DELETE" });
+        setHabits(prev => prev.filter(h => h.id !== id));
+      } catch (error) {
+        console.error(error);
+      }
+    }
+  };
+
   const styles: { [key: string]: CSSProperties } = {
     page: {
       padding: "32px",
       height: "100%",
-      background: "var(--bg-primary)",
+      background: "#000000",
       overflow: "hidden",
       display: "flex",
       flexDirection: "column",
@@ -93,7 +218,7 @@ export default function HabitsPage() {
     },
     layout: {
       display: "grid",
-      gridTemplateColumns: "260px 1fr",
+      gridTemplateColumns: "300px 1fr",
       gap: "32px",
       flex: 1,
       overflow: "hidden",
@@ -106,46 +231,19 @@ export default function HabitsPage() {
       gap: "24px",
     },
     habitsContainer: {
-      background: "var(--bg-secondary)",
-      border: "1px solid var(--border-glass)",
+      background: "rgba(255, 255, 255, 0.02)",
+      border: "1px solid rgba(255, 255, 255, 0.05)",
       borderRadius: "32px",
       padding: "32px",
       display: "flex",
       flexDirection: "column",
       gap: "8px",
-      boxShadow: "0 4px 24px -1px rgba(0, 0, 0, 0.2)",
     },
     habitsList: {
       display: "flex",
       flexDirection: "column",
       gap: "16px",
     },
-  };
-
-  const toggleDay = (habitId: number, dayIndex: number) => {
-    setHabits(prev => prev.map(habit => {
-      if (habit.id === habitId) {
-        const newProgress = [...habit.progress];
-        newProgress[dayIndex] = !newProgress[dayIndex];
-        return { ...habit, progress: newProgress };
-      }
-      return habit;
-    }));
-  };
-  const handleCreateOrUpdateHabit = (habitData: any) => {
-    if (habitToEdit) {
-      setHabits(prev => prev.map(h => h.id === habitData.id ? habitData : h));
-    } else {
-      setHabits(prev => [habitData, ...prev]);
-    }
-    setIsCreateModalOpen(false);
-    setHabitToEdit(null);
-  };
-
-  const onDeleteHabit = (id: number) => {
-    if (window.confirm("Are you sure you want to delete this habit?")) {
-      setHabits(prev => prev.filter(h => h.id !== id));
-    }
   };
 
   return (
@@ -164,7 +262,7 @@ export default function HabitsPage() {
           setHabitToEdit(null);
         }}
         onCreate={handleCreateOrUpdateHabit}
-        categories={categories}
+        categories={dbCategories}
         onEditCategories={() => setIsCategoryModalOpen(true)}
         initialHabit={habitToEdit}
       />
@@ -172,8 +270,8 @@ export default function HabitsPage() {
       <HabitCategoryModal
         isOpen={isCategoryModalOpen}
         onClose={() => setIsCategoryModalOpen(false)}
-        categories={categories}
-        onRefresh={() => setIsCategoryModalOpen(false)}
+        categories={dbCategories}
+        onRefresh={fetchCategories}
       />
 
       <header style={styles.header}>
@@ -210,26 +308,33 @@ export default function HabitsPage() {
           <div style={styles.habitsContainer}>
             <HabitCalendarStrip />
 
-            <div style={styles.habitsList}>
-              {filteredHabits.map(habit => (
-                <HabitCard
-                  key={habit.id}
-                  habit={habit}
-                  days={days}
-                  toggleDay={toggleDay}
-                  onView={setSelectedHabit}
-                  onEdit={(h) => {
-                    setHabitToEdit(h);
-                    setIsCreateModalOpen(true);
-                  }}
-                  onDelete={onDeleteHabit}
-                />
-              ))}
-            </div>
+            {loading ? (
+              <div style={{ color: "var(--text-secondary)", textAlign: "center", padding: "40px" }}>Loading habits...</div>
+            ) : filteredHabits.length === 0 ? (
+              <div style={{ color: "var(--text-muted)", textAlign: "center", padding: "40px" }}>
+                No habits found. Create your first habit!
+              </div>
+            ) : (
+              <div style={styles.habitsList}>
+                {filteredHabits.map(habit => (
+                  <HabitCard
+                    key={habit.id}
+                    habit={habit}
+                    days={days}
+                    toggleDay={toggleDay}
+                    onView={setSelectedHabit}
+                    onEdit={(h) => {
+                      setHabitToEdit(h);
+                      setIsCreateModalOpen(true);
+                    }}
+                    onDelete={onDeleteHabit}
+                  />
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>
     </div>
   );
 }
-

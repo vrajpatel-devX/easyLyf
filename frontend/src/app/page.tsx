@@ -22,8 +22,8 @@ export default function Home() {
         {activePage === "tasks" && <TasksPage />}
         {activePage === "reminders" && <RemindersPage />}
         {activePage === "calendar" && <CalendarPage />}
-        {activePage === "notes" && <NotesPage />}
         {activePage === "finance" && <FinancePage />}
+        {activePage === "notes" && <NotesPage />}
         {activePage === "habits" && <HabitsPage />}
         {activePage === "goals" && <GoalsPage />}
       </main>

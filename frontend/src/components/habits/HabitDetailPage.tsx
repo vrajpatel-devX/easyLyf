@@ -9,6 +9,7 @@ interface Habit {
   color: string;
   progress: boolean[];
   streak: number;
+  completed_dates?: string[];
 }
 
 interface HabitDetailPageProps {
@@ -24,7 +25,7 @@ export default function HabitDetailPage({ habit, onBack }: HabitDetailPageProps)
       left: 0,
       width: "100%",
       height: "100%",
-      background: "var(--bg-primary)",
+      background: "#000000",
       zIndex: 100,
       padding: "24px",
       display: "flex",
@@ -39,7 +40,7 @@ export default function HabitDetailPage({ habit, onBack }: HabitDetailPageProps)
     },
     backBtn: {
       background: "rgba(255, 255, 255, 0.05)",
-      border: "1px solid var(--border-glass)",
+      border: "1px solid rgba(255, 255, 255, 0.1)",
       borderRadius: "12px",
       padding: "10px 16px",
       color: "white",
@@ -59,8 +60,8 @@ export default function HabitDetailPage({ habit, onBack }: HabitDetailPageProps)
       gap: "20px",
     },
     statCard: {
-      background: "var(--bg-secondary)",
-      border: "1px solid var(--border-glass)",
+      background: "rgba(255, 255, 255, 0.02)",
+      border: "1px solid rgba(255, 255, 255, 0.05)",
       padding: "20px",
       borderRadius: "22px",
       display: "flex",
@@ -83,8 +84,8 @@ export default function HabitDetailPage({ habit, onBack }: HabitDetailPageProps)
       flex: 1,
     },
     calendarCard: {
-      background: "var(--bg-secondary)",
-      border: "1px solid var(--border-glass)",
+      background: "rgba(255, 255, 255, 0.02)",
+      border: "1px solid rgba(255, 255, 255, 0.05)",
       borderRadius: "24px",
       padding: "18px",
       display: "flex",
@@ -110,7 +111,7 @@ export default function HabitDetailPage({ habit, onBack }: HabitDetailPageProps)
       width: "11px",
       height: "11px",
       borderRadius: "2px",
-      background: "rgba(255, 255, 255, 0.03)",
+      background: "rgba(255, 255, 255, 0.02)",
     },
   };
 
@@ -130,15 +131,15 @@ export default function HabitDetailPage({ habit, onBack }: HabitDetailPageProps)
           <div style={styles.statLabel}>Current Streak</div>
         </div>
         <div style={styles.statCard}>
-          <div style={styles.statValue}>85%</div>
+          <div style={styles.statValue}>{Math.round((habit.progress.filter(Boolean).length / 7) * 100)}%</div>
           <div style={styles.statLabel}>Completion Rate</div>
         </div>
         <div style={styles.statCard}>
-          <div style={styles.statValue}>124</div>
+          <div style={styles.statValue}>{habit.progress.filter(Boolean).length}</div>
           <div style={styles.statLabel}>Total Completed</div>
         </div>
         <div style={styles.statCard}>
-          <div style={styles.statValue}>21d</div>
+          <div style={styles.statValue}>{habit.streak}d</div>
           <div style={styles.statLabel}>Best Streak</div>
         </div>
       </div>
@@ -174,49 +175,69 @@ export default function HabitDetailPage({ habit, onBack }: HabitDetailPageProps)
             </div>
 
             <div style={{ display: "flex", gap: "16px" }}>
-              {[
-                { name: "JAN", weeks: 4 }, { name: "FEB", weeks: 4 }, { name: "MAR", weeks: 4 },
-                { name: "APR", weeks: 4 }, { name: "MAY", weeks: 5 }, { name: "JUN", weeks: 4 },
-                { name: "JUL", weeks: 4 }, { name: "AUG", weeks: 5 }, { name: "SEP", weeks: 4 },
-                { name: "OCT", weeks: 4 }, { name: "NOV", weeks: 4 }, { name: "DEC", weeks: 5 }
-              ].map(month => (
-                <div key={month.name} style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-                  <span style={{ fontSize: "10px", color: "var(--text-muted)", fontWeight: 600 }}>{month.name}</span>
-                  <div style={{ 
-                    display: "grid", 
-                    gridTemplateColumns: `repeat(${month.weeks}, 1fr)`, 
-                    gridTemplateRows: "repeat(7, 1fr)",
-                    gap: "4px",
-                    background: "rgba(0, 0, 0, 0.15)",
-                    padding: "8px",
-                    borderRadius: "8px"
-                  }}>
-                    {Array.from({ length: month.weeks * 7 }, (_, i) => (
-                      <div 
-                        key={i} 
-                        style={{ 
-                          ...styles.heatBox, 
-                          background: Math.random() > 0.3 ? habit.color : "rgba(255, 255, 255, 0.05)",
-                          opacity: Math.random() > 0.3 ? 0.2 + Math.random() * 0.8 : 1
-                        }} 
-                      />
-                    ))}
+              {(() => {
+                const year = new Date().getFullYear();
+                let cumulativeWeeks = 0;
+                return [
+                  { name: "JAN", weeks: 4 }, { name: "FEB", weeks: 4 }, { name: "MAR", weeks: 4 },
+                  { name: "APR", weeks: 4 }, { name: "MAY", weeks: 5 }, { name: "JUN", weeks: 4 },
+                  { name: "JUL", weeks: 4 }, { name: "AUG", weeks: 5 }, { name: "SEP", weeks: 4 },
+                  { name: "OCT", weeks: 4 }, { name: "NOV", weeks: 4 }, { name: "DEC", weeks: 5 }
+                ].map((month) => {
+                  const offset = cumulativeWeeks * 7;
+                  cumulativeWeeks += month.weeks;
+                  return { ...month, offset };
+                }).map((month) => (
+                  <div key={month.name} style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                    <span style={{ fontSize: "10px", color: "var(--text-muted)", fontWeight: 600 }}>{month.name}</span>
+                    <div style={{ 
+                      display: "grid", 
+                      gridTemplateColumns: `repeat(${month.weeks}, 1fr)`, 
+                      gridTemplateRows: "repeat(7, 1fr)",
+                      gap: "4px",
+                      background: "rgba(255, 255, 255, 0.01)",
+                      padding: "8px",
+                      borderRadius: "8px"
+                    }}>
+                      {Array.from({ length: month.weeks * 7 }, (_, i) => {
+                        const dayOffset = month.offset + i;
+                        const dateForBox = new Date(year, 0, 1);
+                        dateForBox.setDate(dateForBox.getDate() + dayOffset);
+                        
+                        const dateString = new Date(dateForBox.getTime() - (dateForBox.getTimezoneOffset() * 60000)).toISOString().split('T')[0];
+                        const isCompleted = habit.completed_dates && habit.completed_dates.includes(dateString);
+                        const isFuture = dateForBox > new Date();
+
+                        return (
+                          <div 
+                            key={i} 
+                            style={{ 
+                              ...styles.heatBox, 
+                              background: isCompleted ? habit.color : "rgba(255, 255, 255, 0.05)",
+                              opacity: isCompleted ? 1 : (isFuture ? 0.15 : 1),
+                              boxShadow: isCompleted ? `0 0 8px ${habit.color}60` : "none"
+                            }} 
+                            title={`${dateString}${isCompleted ? ' (Completed)' : ''}`}
+                          />
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
-              ))}
+                ));
+              })()}
             </div>
           </div>
         </div>
 
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "18px" }}>
           {/* Monthly Progress Bar Chart */}
-          <div style={{ ...styles.calendarCard, background: "linear-gradient(180deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.02) 100%)" }}>
+          <div style={{ ...styles.calendarCard, background: "rgba(255, 255, 255, 0.02)", border: "1px solid rgba(255, 255, 255, 0.05)" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
               <div>
                 <h3 style={styles.cardTitle}>Monthly Progress</h3>
                 <p style={{ fontSize: "12px", color: "var(--text-muted)", margin: "4px 0 0 0" }}>Activity breakdown by month</p>
               </div>
-              <select style={{ background: "rgba(255, 255, 255, 0.05)", border: "1px solid var(--border-glass)", borderRadius: "10px", padding: "6px 12px", color: "white", fontSize: "12px", outline: "none" }}>
+              <select style={{ background: "rgba(255, 255, 255, 0.05)", border: "1px solid rgba(255, 255, 255, 0.1)", borderRadius: "10px", padding: "6px 12px", color: "white", fontSize: "12px", outline: "none" }}>
                 <option>2026</option>
               </select>
             </div>
@@ -257,11 +278,16 @@ export default function HabitDetailPage({ habit, onBack }: HabitDetailPageProps)
                 ))}
 
                 {[
-                  { m: "Jan", p: 80 }, { m: "Feb", p: 75 }, { m: "Mar", p: 90 },
-                  { m: "Apr", p: 70 }, { m: "May", p: 85 }, { m: "Jun", p: 88 },
-                  { m: "Jul", p: 80 }, { m: "Aug", p: 75 }, { m: "Sep", p: 82 },
-                  { m: "Oct", p: 79 }, { m: "Nov", p: 0 }, { m: "Dec", p: 0 }
-                ].map(item => (
+                  "Jan", "Feb", "Mar", "Apr", "May", "Jun", 
+                  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+                ].map((monthName, index) => {
+                  const currentMonth = new Date().getMonth();
+                  // Only set progress for the current month based on the current week's average
+                  const p = index === currentMonth 
+                    ? Math.round((habit.progress.filter(Boolean).length / 7) * 100)
+                    : 0;
+                  return { m: monthName, p };
+                }).map(item => (
                   <div key={item.m} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "12px", flex: 1, zIndex: 1 }}>
                     <div style={{ 
                       position: "relative", 

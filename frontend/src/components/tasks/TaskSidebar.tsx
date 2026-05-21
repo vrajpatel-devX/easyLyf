@@ -13,10 +13,10 @@ interface TaskSidebarProps {
 export default function TaskSidebar({ filter, setFilter, totalTasks, pendingCount, completedCount }: TaskSidebarProps) {
   const styles: { [key: string]: CSSProperties } = {
     sidebar: {
-      width: "280px",
-      background: "rgba(255, 255, 255, 0.05)",
+      width: "300px",
+      background: "rgba(255, 255, 255, 0.02)",
       backdropFilter: "blur(10px)",
-      borderRight: "1px solid rgba(255, 255, 255, 0.1)",
+      borderRight: "1px solid rgba(255, 255, 255, 0.05)",
       padding: "32px 24px",
       display: "flex",
       flexDirection: "column",
@@ -40,21 +40,20 @@ export default function TaskSidebar({ filter, setFilter, totalTasks, pendingCoun
       alignItems: "center",
       justifyContent: "space-between",
       padding: "12px 16px",
-      borderRadius: "16px",
+      borderRadius: "12px",
       cursor: "pointer",
       transition: "all 0.2s ease",
       background: "none",
       border: "none",
-      color: "#cbd5e1",
+      color: "#94a3b8",
       fontSize: "15px",
       fontWeight: 500,
       width: "100%",
       textAlign: "left",
     },
     navItemActive: {
-      background: "rgba(255, 255, 255, 0.08)",
+      background: "rgba(255, 255, 255, 0.05)",
       color: "white",
-      boxShadow: "inset 0 0 0 1px rgba(255, 255, 255, 0.15)",
     },
     navBadge: {
       fontSize: "11px",

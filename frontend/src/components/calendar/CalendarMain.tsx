@@ -53,23 +53,23 @@ export default function CalendarMain({
           <h1 style={{ fontSize: '24px', fontWeight: 'bold', color: '#fff' }}>My Schedule</h1>
         </div>
         <button
-          style={{ 
-            backgroundColor: '#2563eb', 
-            color: '#fff', 
-            padding: '10px 24px', 
-            borderRadius: '8px', 
-            fontSize: '14px', 
-            fontWeight: 'bold', 
-            display: 'flex', 
-            alignItems: 'center', 
+          style={{
+            background: 'linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%)',
+            color: '#fff',
+            padding: '10px 24px',
+            borderRadius: '8px',
+            fontSize: '14px',
+            fontWeight: 'bold',
+            display: 'flex',
+            alignItems: 'center',
             gap: '8px',
             border: 'none',
             cursor: 'pointer',
             transition: 'all 0.2s',
-            boxShadow: '0 4px 12px rgba(37,99,235,0.3)'
+            boxShadow: '0 4px 12px rgba(59, 130, 246, 0.3)'
           }}
-          onMouseOver={e => e.currentTarget.style.backgroundColor = '#1d4ed8'}
-          onMouseOut={e => e.currentTarget.style.backgroundColor = '#2563eb'}
+          onMouseOver={e => e.currentTarget.style.transform = 'translateY(-1px)'}
+          onMouseOut={e => e.currentTarget.style.transform = 'translateY(0)'}
           onClick={() => setShowModal(true)}
         >
           <span style={{ fontSize: '18px' }}>+</span> Schedule
@@ -99,9 +99,9 @@ export default function CalendarMain({
                 fontWeight: 'bold',
                 cursor: 'pointer',
                 transition: 'all 0.2s',
-                border: 'none',
-                backgroundColor: view === v ? '#2563eb' : 'transparent',
-                color: view === v ? '#fff' : '#71717a'
+                border: view === v ? '1px solid rgba(59, 130, 246, 0.2)' : '1px solid transparent',
+                background: view === v ? 'rgba(59, 130, 246, 0.1)' : 'transparent',
+                color: view === v ? '#3b82f6' : '#71717a'
               }}
               onClick={() => setView(v as any)}
             >
@@ -114,23 +114,23 @@ export default function CalendarMain({
       {/* 🔴 VIEW RENDERER */}
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         {view === "Month" && (
-          <CalendarMonthView 
-            currentDate={currentDate} 
-            events={events} 
-            handleDayClick={handleDayClick} 
+          <CalendarMonthView
+            currentDate={currentDate}
+            events={events}
+            handleDayClick={handleDayClick}
           />
         )}
         {view === "Week" && (
-          <CalendarWeekView 
-            currentDate={currentDate} 
-            events={events} 
-            handleDayClick={handleDayClick} 
+          <CalendarWeekView
+            currentDate={currentDate}
+            events={events}
+            handleDayClick={handleDayClick}
           />
         )}
         {view === "Day" && (
-          <CalendarDayView 
-            currentDate={currentDate} 
-            events={events} 
+          <CalendarDayView
+            currentDate={currentDate}
+            events={events}
           />
         )}
       </div>

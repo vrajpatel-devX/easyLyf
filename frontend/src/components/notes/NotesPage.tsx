@@ -53,10 +53,10 @@ export default function NotesPage() {
 
   const handleSaveNote = async (noteData: any) => {
     try {
-      const url = editingNote 
+      const url = editingNote
         ? `http://localhost:8000/api/notes/${editingNote.id}`
         : "http://localhost:8000/api/notes/";
-      
+
       const method = editingNote ? "PUT" : "POST";
 
       const response = await fetch(url, {
@@ -98,9 +98,9 @@ export default function NotesPage() {
       setHiddenCategories([]);
       return;
     }
-    setHiddenCategories(prev => 
-      prev.includes(categoryName) 
-        ? prev.filter(c => c !== categoryName) 
+    setHiddenCategories(prev =>
+      prev.includes(categoryName)
+        ? prev.filter(c => c !== categoryName)
         : [...prev, categoryName]
     );
   };
@@ -115,7 +115,7 @@ export default function NotesPage() {
     const matchesSearch = titleMatch || contentMatch || searchQuery === "";
 
     const matchesCategory = selectedCategory === "All" || note.tags?.includes(selectedCategory);
-    
+
     return matchesSearch && matchesCategory;
   });
 
@@ -128,7 +128,7 @@ export default function NotesPage() {
     page: {
       padding: "32px",
       height: "100%",
-      background: "var(--bg-primary)",
+      background: "#000000",
       display: "flex",
       flexDirection: "column",
       overflow: "hidden",
@@ -142,7 +142,7 @@ export default function NotesPage() {
     },
     layout: {
       display: "grid",
-      gridTemplateColumns: "260px 1fr",
+      gridTemplateColumns: "300px 1fr",
       gap: "32px",
       flex: 1,
       overflow: "hidden",
@@ -156,15 +156,15 @@ export default function NotesPage() {
   return (
     <div style={styles.page}>
       <div style={styles.container}>
-        <NotesHeader 
-          searchQuery={searchQuery} 
-          onSearchChange={setSearchQuery} 
+        <NotesHeader
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
           onNewNote={() => { setEditingNote(null); setIsModalOpen(true); }}
         />
 
         <div style={styles.layout}>
-          <NotesSidebar 
-            categories={categoriesWithCounts} 
+          <NotesSidebar
+            categories={categoriesWithCounts}
             onAddCategory={() => setIsCategoryModalOpen(true)}
             hiddenCategories={hiddenCategories}
             onToggleVisibility={toggleCategoryVisibility}
@@ -183,16 +183,16 @@ export default function NotesPage() {
         </div>
       </div>
 
-      <NoteModal 
-        isOpen={isModalOpen} 
-        onClose={() => { setIsModalOpen(false); setEditingNote(null); }} 
+      <NoteModal
+        isOpen={isModalOpen}
+        onClose={() => { setIsModalOpen(false); setEditingNote(null); }}
         onSave={handleSaveNote}
         categories={categories}
         onEditCategories={() => setIsCategoryModalOpen(true)}
         initialNote={editingNote}
       />
 
-      <CategoryModal 
+      <CategoryModal
         isOpen={isCategoryModalOpen}
         onClose={() => setIsCategoryModalOpen(false)}
         categories={categories}

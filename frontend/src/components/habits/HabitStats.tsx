@@ -15,8 +15,8 @@ export default function HabitStats({ filteredHabitsCount, selectedCategory }: Ha
       gap: "20px",
     },
     statCard: {
-      background: "var(--bg-secondary)",
-      border: "1px solid var(--border-glass)",
+      background: "rgba(255, 255, 255, 0.02)",
+      border: "1px solid rgba(255, 255, 255, 0.05)",
       padding: "20px",
       borderRadius: "20px",
       display: "flex",

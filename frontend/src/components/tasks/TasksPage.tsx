@@ -23,11 +23,7 @@ export default function TasksPage() {
 
   const fetchTasks = useCallback(async () => {
     try {
-      const url =
-        filter === "all"
-          ? `${API_BASE}/api/tasks/`
-          : `${API_BASE}/api/tasks/?status=${filter}`;
-      const res = await fetch(url);
+      const res = await fetch(`${API_BASE}/api/tasks/`);
       if (res.ok) {
         const data = await res.json();
         setTasks(data);
@@ -35,7 +31,7 @@ export default function TasksPage() {
     } catch (err) {
       console.error("Failed to fetch tasks:", err);
     }
-  }, [filter]);
+  }, []);
 
   useEffect(() => {
     fetchTasks();
@@ -208,24 +204,34 @@ export default function TasksPage() {
           </div>
         </header>
 
-        {tasks.length === 0 ? (
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "400px", color: "#94a3b8", gap: "16px" }}>
-            <div style={{ fontSize: "48px" }}>📝</div>
-            <h3 style={{ margin: 0, color: "white" }}>No tasks found</h3>
-            <p style={{ margin: 0 }}>Create your first task to get started!</p>
-          </div>
-        ) : (
-          <div style={styles.taskList}>
-            {tasks.map((task) => (
-              <TaskCard 
-                key={task.id} 
-                task={task} 
-                onToggle={toggleTaskStatus} 
-                onDelete={deleteTask} 
-              />
-            ))}
-          </div>
-        )}
+        {(() => {
+          const filteredTasks = tasks.filter(task => filter === "all" || task.status === filter);
+          if (filteredTasks.length === 0) {
+            return (
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "400px", color: "#94a3b8", gap: "16px" }}>
+                <div style={{ fontSize: "48px" }}>📝</div>
+                <h3 style={{ margin: 0, color: "white" }}>No tasks found</h3>
+                <p style={{ margin: 0 }}>
+                  {filter === "all" 
+                    ? "Create your first task to get started!" 
+                    : `You don't have any ${filter} tasks.`}
+                </p>
+              </div>
+            );
+          }
+          return (
+            <div style={styles.taskList}>
+              {filteredTasks.map((task) => (
+                <TaskCard 
+                  key={task.id} 
+                  task={task} 
+                  onToggle={toggleTaskStatus} 
+                  onDelete={deleteTask} 
+                />
+              ))}
+            </div>
+          );
+        })()}
       </main>
 
       <TaskModal 

@@ -169,8 +169,8 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
               value={newTransaction.type}
               onChange={e => setNewTransaction({...newTransaction, type: e.target.value as any})}
             >
-              <option value="expense">Expense</option>
-              <option value="income">Income</option>
+              <option value="expense" style={{ background: "#111111", color: "white" }}>Expense</option>
+              <option value="income" style={{ background: "#111111", color: "white" }}>Income</option>
             </select>
           </div>
 
@@ -184,7 +184,11 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
               value={newTransaction.category}
               onChange={e => setNewTransaction({...newTransaction, category: e.target.value})}
             >
-              {categories.map(c => <option key={c.id} value={c.name}>{c.name}</option>)}
+              {categories.map(c => (
+                <option key={c.id} value={c.name} style={{ background: "#111111", color: "white" }}>
+                  {c.name}
+                </option>
+              ))}
             </select>
           </div>
 
@@ -198,7 +202,11 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
               value={newTransaction.payment_method}
               onChange={e => setNewTransaction({...newTransaction, payment_method: e.target.value})}
             >
-              {paymentMethods.map(pm => <option key={pm.id} value={pm.name}>{pm.name}</option>)}
+              {paymentMethods.map(pm => (
+                <option key={pm.id} value={pm.name} style={{ background: "#111111", color: "white" }}>
+                  {pm.name}
+                </option>
+              ))}
             </select>
           </div>
 

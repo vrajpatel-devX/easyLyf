@@ -66,7 +66,7 @@ export default function CalendarMonthView({
       else if (t.includes("testing") || t.includes("followup")) baseColor = "#dc2626";
     }
 
-    return { 
+    return {
       backgroundColor: `${baseColor}22`,
       borderLeft: `3px solid ${baseColor}`,
       color: '#f1f5f9',
@@ -100,10 +100,10 @@ export default function CalendarMonthView({
           return (
             <div
               key={`dc-${i}`}
-              style={{ 
-                backgroundColor: '#050505', 
-                padding: '12px', 
-                minHeight: '120px', 
+              style={{
+                backgroundColor: '#050505',
+                padding: '12px',
+                minHeight: '120px',
                 cursor: 'pointer',
                 display: 'flex',
                 flexDirection: 'column',

@@ -13,13 +13,13 @@ interface NoteModalProps {
   initialNote?: Note | null;
 }
 
-export default function NoteModal({ 
-  isOpen, 
-  onClose, 
-  onSave, 
-  categories, 
+export default function NoteModal({
+  isOpen,
+  onClose,
+  onSave,
+  categories,
   onEditCategories,
-  initialNote 
+  initialNote
 }: NoteModalProps) {
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
@@ -58,8 +58,8 @@ export default function NoteModal({
       backdropFilter: "blur(4px)",
     },
     modal: {
-      background: "var(--bg-secondary)",
-      border: "1px solid var(--border-glass)",
+      background: "#111111",
+      border: "1px solid rgba(255, 255, 255, 0.1)",
       borderRadius: "var(--radius-2xl)",
       width: "100%",
       maxWidth: "500px",
@@ -67,7 +67,7 @@ export default function NoteModal({
       display: "flex",
       flexDirection: "column",
       gap: "24px",
-      boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.5)",
+      boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.8)",
     },
     header: {
       display: "flex",
@@ -82,8 +82,8 @@ export default function NoteModal({
       margin: 0,
     },
     input: {
-      background: "var(--bg-primary)",
-      border: "1px solid var(--border-color)",
+      background: "rgba(255, 255, 255, 0.05)",
+      border: "1px solid rgba(255, 255, 255, 0.1)",
       borderRadius: "var(--radius-lg)",
       padding: "14px 18px",
       color: "white",
@@ -91,8 +91,8 @@ export default function NoteModal({
       outline: "none",
     },
     textarea: {
-      background: "var(--bg-primary)",
-      border: "1px solid var(--border-color)",
+      background: "rgba(255, 255, 255, 0.05)",
+      border: "1px solid rgba(255, 255, 255, 0.1)",
       borderRadius: "var(--radius-lg)",
       padding: "14px 18px",
       color: "white",
@@ -131,7 +131,7 @@ export default function NoteModal({
     },
     select: {
       width: "100%",
-      background: "var(--bg-primary)",
+      background: "rgba(255, 255, 255, 0.05)",
       border: `1.5px solid ${selectedCategory?.color || '#3b82f6'}`,
       borderRadius: "14px",
       padding: "16px 20px",
@@ -184,16 +184,16 @@ export default function NoteModal({
           <button style={{ background: "none", border: "none", color: "white", cursor: "pointer", fontSize: "20px" }} onClick={onClose}>×</button>
         </div>
 
-        <input 
-          style={styles.input} 
-          placeholder="Note Title (Header)..." 
+        <input
+          style={styles.input}
+          placeholder="Note Title (Header)..."
           value={title}
           onChange={e => setTitle(e.target.value)}
         />
 
-        <textarea 
-          style={styles.textarea} 
-          placeholder="Start writing..." 
+        <textarea
+          style={styles.textarea}
+          placeholder="Start writing..."
           value={content}
           onChange={e => setContent(e.target.value)}
         />
@@ -206,7 +206,7 @@ export default function NoteModal({
             </button>
           </div>
           <div style={styles.selectContainer}>
-            <select 
+            <select
               style={styles.select}
               value={selectedCategory?.id || ""}
               onChange={(e) => {
@@ -216,7 +216,7 @@ export default function NoteModal({
             >
               {categories.length === 0 && <option value="">No categories</option>}
               {categories.map(cat => (
-                <option key={cat.id} value={cat.id} style={{ background: "var(--bg-primary)", color: "white" }}>
+                <option key={cat.id} value={cat.id} style={{ background: "#111111", color: "white" }}>
                   {cat.name}
                 </option>
               ))}
@@ -227,8 +227,8 @@ export default function NoteModal({
 
         <div style={styles.footer}>
           <button style={styles.cancelBtn} onClick={onClose}>Cancel</button>
-          <button 
-            style={styles.saveBtn} 
+          <button
+            style={styles.saveBtn}
             onClick={() => onSave({ title, content, tags: [selectedCategory?.name].filter(Boolean), color: selectedCategory?.color || "#ffffff" })}
           >
             {initialNote ? "Update Note" : "Create Note"}
