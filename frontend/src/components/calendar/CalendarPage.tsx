@@ -107,10 +107,6 @@ export default function CalendarPage() {
     return () => clearInterval(interval);
   }, [fetchEvents, fetchCategories]);
 
-  const handleRefreshCategories = useCallback((fn: () => void) => {
-    setRefreshCategoriesFn(() => fn);
-  }, []);
-
   const handlePrevMonth = () => {
     const d = new Date(currentDate);
     d.setMonth(d.getMonth() - 1);

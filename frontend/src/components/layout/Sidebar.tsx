@@ -3,19 +3,35 @@
 interface SidebarProps {
   activePage: "chat" | "tasks" | "reminders" | "calendar" | "finance" | "notes" | "habits" | "goals";
   onNavigate: (page: "chat" | "tasks" | "reminders" | "calendar" | "finance" | "notes" | "habits" | "goals") => void;
+  isOpen?: boolean;
+  onClose?: () => void;
 }
 
-export default function Sidebar({ activePage, onNavigate }: SidebarProps) {
+export default function Sidebar({ activePage, onNavigate, isOpen, onClose }: SidebarProps) {
   return (
-    <aside className="sidebar">
-      {/* Logo */}
-      <div className="sidebar-logo">
-        <div className="logo-icon">⚡</div>
-        <div>
-          <div className="logo-text">easyLyf</div>
-          <div className="logo-tag">OS</div>
+    <>
+      {/* Mobile Overlay */}
+      <div 
+        className={`mobile-overlay ${isOpen ? "open" : ""}`} 
+        onClick={onClose}
+      />
+      
+      <aside className={`sidebar ${isOpen ? "open" : ""}`}>
+        {/* Logo */}
+        <div className="sidebar-logo" style={{ display: 'flex', justifyContent: 'space-between', width: '100%' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <div className="logo-icon">⚡</div>
+            <div>
+              <div className="logo-text">easyLyf</div>
+              <div className="logo-text" style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 400, marginLeft: '-2px', background: 'none', WebkitTextFillColor: 'initial', backgroundClip: 'initial' }}>OS</div>
+            </div>
+          </div>
+          {onClose && (
+            <button className="sidebar-close-btn" onClick={onClose} style={{ display: 'none' }}>
+              ✕
+            </button>
+          )}
         </div>
-      </div>
 
       {/* Navigation */}
       <div className="sidebar-section-title">Main</div>
@@ -103,5 +119,6 @@ export default function Sidebar({ activePage, onNavigate }: SidebarProps) {
         </div>
       </div>
     </aside>
+    </>
   );
 }

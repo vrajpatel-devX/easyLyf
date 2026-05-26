@@ -9,12 +9,14 @@ interface CalendarEvent {
   location: string | null;
   start_time: string;
   end_time: string;
+  priority?: string;
   category?: {
     id: number;
     name: string;
     color: string;
   };
 }
+
 
 interface CalendarMonthViewProps {
   currentDate: Date;
@@ -135,7 +137,7 @@ export default function CalendarMonthView({
               <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', overflow: 'hidden' }}>
                 {[...dayEvents].sort((a, b) => {
                   const priorityMap: any = { 'High': 3, 'Medium': 2, 'Low': 1 };
-                  return (priorityMap[b.priority] || 0) - (priorityMap[a.priority] || 0);
+                  return (priorityMap[b.priority || 'Low'] || 0) - (priorityMap[a.priority || 'Low'] || 0);
                 }).slice(0, 2).map(e => (
                   <div
                     key={e.id}

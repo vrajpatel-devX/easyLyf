@@ -13,11 +13,25 @@ import Sidebar from "@/components/layout/Sidebar";
 
 export default function Home() {
   const [activePage, setActivePage] = useState<"chat" | "tasks" | "reminders" | "calendar" | "finance" | "notes" | "habits" | "goals">("chat");
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   return (
     <div className="app-layout">
-      <Sidebar activePage={activePage} onNavigate={setActivePage} />
+      <Sidebar 
+        activePage={activePage} 
+        onNavigate={(page) => {
+          setActivePage(page);
+          setIsSidebarOpen(false);
+        }} 
+        isOpen={isSidebarOpen}
+        onClose={() => setIsSidebarOpen(false)}
+      />
       <main className="main-content">
+        <div style={{ position: 'absolute', top: '10px', left: '16px', zIndex: 100 }} className="md:hidden">
+          <button className="mobile-nav-toggle" onClick={() => setIsSidebarOpen(true)}>
+            ☰
+          </button>
+        </div>
         {activePage === "chat" && <ChatPage />}
         {activePage === "tasks" && <TasksPage />}
         {activePage === "reminders" && <RemindersPage />}
