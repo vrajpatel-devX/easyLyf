@@ -1,0 +1,270 @@
+/* ================================================
+   SMALL TABLET / LARGE MOBILE (max-width: 768px)
+   Sidebar hidden, mobile nav shows inline
+   ================================================ */
+@media (max-width: 1110px) {
+  .tasks-page {
+    flex-direction: column;
+  }
+
+  /* Hide desktop sidebar */
+  .tasks-sidebar {
+    display: none;
+  }
+
+  /* Hide desktop header actions */
+  .desktop-only {
+    display: none !important;
+  }
+
+  /* Show mobile inline navigation */
+  .tasks-mobile-nav {
+    display: flex;
+  }
+
+  /* Main content takes full width */
+  .tasks-main {
+    padding: 56px 20px 24px;
+    gap: 20px;
+  }
+
+  .tasks-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .tasks-title {
+    font-size: 28px;
+  }
+
+  .tasks-subtitle {
+    font-size: 13px;
+  }
+
+  .task-card {
+    padding: 16px 18px;
+    gap: 14px;
+    border-radius: 18px;
+  }
+
+  .task-card-title {
+    font-size: 15px;
+    white-space: normal;
+  }
+
+  .task-card-desc {
+    white-space: normal;
+    font-size: 12px;
+  }
+
+  /* Modal */
+  .task-modal {
+    border-radius: 24px;
+    padding: 24px;
+    margin: 16px;
+    gap: 20px;
+  }
+
+  .task-modal-title {
+    font-size: 22px;
+  }
+}
+
+
+/* ================================================
+   MOBILE (max-width: 600px)
+   Compact layout, stacked elements
+   ================================================ */
+@media (max-width: 600px) {
+  .tasks-main {
+    padding: 20px 16px;
+    gap: 16px;
+  }
+
+  .tasks-title {
+    font-size: 24px;
+    padding-top: 35px;
+  }
+
+  /* Task card: stack meta below info */
+  .task-card {
+    flex-wrap: wrap;
+    padding: 14px 16px;
+    gap: 10px;
+    border-radius: 16px;
+  }
+
+  .task-card-meta {
+    width: 100%;
+    justify-content: space-between;
+    padding-left: 38px;
+    /* align with text after checkbox */
+  }
+
+  .task-card-info {
+    flex: 1 1 calc(100% - 44px);
+  }
+
+  .tasks-empty {
+    height: 300px;
+  }
+
+  .tasks-empty-icon {
+    font-size: 40px;
+  }
+
+  /* Mobile progress card tighter */
+  .tasks-mobile-progress-card {
+    padding: 14px 16px;
+    border-radius: 14px;
+  }
+
+  /* Filter tabs */
+  .tasks-mobile-filter-tab {
+    padding: 7px 14px;
+    font-size: 12px;
+  }
+
+  /* Mobile action button */
+  .tasks-mobile-add-btn {
+    padding: 12px 20px;
+    font-size: 14px;
+    border-radius: 14px;
+  }
+
+  .tasks-mobile-clear-btn {
+    width: 48px;
+    min-width: 48px;
+    border-radius: 14px;
+  }
+
+  /* Modal adjustments */
+  .task-modal {
+    border-radius: 20px;
+    padding: 20px;
+    gap: 16px;
+  }
+
+  .task-modal-input,
+  .task-modal-select {
+    padding: 14px;
+    font-size: 14px;
+    border-radius: 12px;
+  }
+
+  .task-modal-footer {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .task-modal-cancel,
+  .task-modal-create {
+    width: 100%;
+    text-align: center;
+    justify-content: center;
+    display: flex;
+  }
+}
+
+
+/* ================================================
+   SMALL MOBILE (max-width: 480px)
+   Maximum compression
+   ================================================ */
+@media (max-width: 480px) {
+  .tasks-main {
+    padding: 16px 12px;
+    gap: 12px;
+  }
+
+  .tasks-title {
+    font-size: 22px;
+    padding-top: 40px;
+  }
+
+  .tasks-subtitle {
+    font-size: 12px;
+  }
+
+  .task-card {
+    padding: 12px 14px;
+    gap: 10px;
+    border-radius: 14px;
+  }
+
+  .task-card-title {
+    font-size: 14px;
+  }
+
+  .task-card-desc {
+    font-size: 11px;
+  }
+
+  .task-card-meta {
+    padding-left: 34px;
+    gap: 12px;
+  }
+
+  .task-card-checkbox {
+    width: 20px;
+    height: 20px;
+    min-width: 20px;
+    border-radius: 6px;
+  }
+
+  .task-priority-badge {
+    font-size: 9px;
+    padding: 3px 8px;
+  }
+
+  /* Progress card */
+  .tasks-mobile-progress-card {
+    padding: 12px 14px;
+    border-radius: 12px;
+    gap: 8px;
+  }
+
+  .tasks-mobile-progress-label {
+    font-size: 10px;
+  }
+
+  .tasks-mobile-progress-percent {
+    font-size: 12px;
+  }
+
+  /* Filter tabs smaller */
+  .tasks-mobile-filter-tab {
+    padding: 6px 12px;
+    font-size: 11px;
+  }
+
+  .tasks-mobile-filter-count {
+    font-size: 10px;
+    padding: 1px 5px;
+  }
+
+  /* Action buttons */
+  .tasks-mobile-add-btn {
+    padding: 12px 16px;
+    font-size: 13px;
+    border-radius: 12px;
+  }
+
+  .tasks-mobile-clear-btn {
+    width: 44px;
+    min-width: 44px;
+    border-radius: 12px;
+    font-size: 16px;
+  }
+
+  .task-modal {
+    border-radius: 16px;
+    padding: 16px;
+    margin: 8px;
+  }
+
+  .task-modal-title {
+    font-size: 20px;
+  }
+}

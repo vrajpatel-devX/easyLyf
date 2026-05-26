@@ -17,12 +17,12 @@ export default function Home() {
 
   return (
     <div className="app-layout">
-      <Sidebar 
-        activePage={activePage} 
+      <Sidebar
+        activePage={activePage}
         onNavigate={(page) => {
           setActivePage(page);
           setIsSidebarOpen(false);
-        }} 
+        }}
         isOpen={isSidebarOpen}
         onClose={() => setIsSidebarOpen(false)}
       />

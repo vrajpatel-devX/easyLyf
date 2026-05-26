@@ -1,0 +1,264 @@
+/* ================================================
+   SMALL TABLET / LARGE MOBILE (max-width: 1110px)
+   Sidebar hidden, mobile nav shows inline
+   ================================================ */
+@media (max-width: 1110px) {
+  .reminders-page {
+    flex-direction: column;
+  }
+
+  /* Hide desktop sidebar */
+  .reminders-sidebar {
+    display: none;
+  }
+
+  /* Hide desktop header actions */
+  .desktop-only {
+    display: none !important;
+  }
+
+  /* Show mobile inline navigation */
+  .reminders-mobile-nav {
+    display: flex;
+  }
+
+  /* Main content takes full width */
+  .reminders-main {
+    padding: 56px 20px 24px;
+    gap: 20px;
+  }
+
+  .reminders-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .reminders-title {
+    font-size: 28px;
+  }
+
+  .reminders-subtitle {
+    font-size: 13px;
+  }
+
+  .reminder-card {
+    padding: 16px 18px;
+    gap: 14px;
+    border-radius: 18px;
+  }
+
+  .reminder-card-title {
+    font-size: 15px;
+    white-space: normal;
+  }
+
+  .reminder-card-time {
+    white-space: normal;
+    font-size: 12px;
+  }
+
+  /* Modal */
+  .reminder-modal {
+    border-radius: 24px;
+    padding: 24px;
+    margin: 16px;
+    gap: 20px;
+  }
+
+  .reminder-modal-title {
+    font-size: 22px;
+  }
+}
+
+/* ================================================
+   MOBILE (max-width: 600px)
+   Compact layout, stacked elements
+   ================================================ */
+@media (max-width: 600px) {
+  .reminders-main {
+    padding: 55px 16px;
+    gap: 16px;
+  }
+
+  .reminders-title {
+    font-size: 24px;
+  }
+
+  /* Card layout compression */
+  .reminder-card {
+    flex-wrap: wrap;
+    padding: 14px 16px;
+    gap: 10px;
+    border-radius: 16px;
+  }
+
+  .reminder-card-meta {
+    width: 100%;
+    justify-content: space-between;
+    padding-left: 62px; /* align with text after iconBox */
+  }
+
+  .reminder-card-content {
+    flex: 1 1 calc(100% - 72px);
+  }
+
+  .reminders-empty {
+    height: 300px;
+  }
+
+  .reminders-empty-icon {
+    font-size: 40px;
+  }
+
+  /* Mobile progress card tighter */
+  .mobile-progress-card {
+    padding: 14px 16px;
+    border-radius: 14px;
+  }
+
+  /* Filter tabs */
+  .mobile-filter-tab {
+    padding: 7px 14px;
+    font-size: 12px;
+  }
+
+  /* Mobile action button */
+  .mobile-add-btn {
+    padding: 12px 20px;
+    font-size: 14px;
+    border-radius: 14px;
+  }
+
+  .mobile-clear-btn {
+    width: 48px;
+    min-width: 48px;
+    border-radius: 14px;
+  }
+
+  /* Modal adjustments */
+  .reminder-modal {
+    border-radius: 20px;
+    padding: 20px;
+    gap: 16px;
+  }
+
+  .reminder-modal-input {
+    padding: 14px;
+    font-size: 14px;
+    border-radius: 12px;
+  }
+
+  .reminder-modal-footer {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .reminder-modal-cancel,
+  .reminder-modal-create {
+    width: 100%;
+    text-align: center;
+    justify-content: center;
+    display: flex;
+  }
+}
+
+/* ================================================
+   SMALL MOBILE (max-width: 480px)
+   Maximum compression
+   ================================================ */
+@media (max-width: 480px) {
+  .reminders-main {
+    padding: 60px 12px;
+    gap: 12px;
+  }
+
+  .reminders-title {
+    font-size: 22px;
+  }
+
+  .reminders-subtitle {
+    font-size: 12px;
+  }
+
+  .reminder-card {
+    padding: 12px 14px;
+    gap: 10px;
+    border-radius: 14px;
+  }
+
+  .reminder-card-title {
+    font-size: 14px;
+  }
+
+  .reminder-card-time {
+    font-size: 11px;
+  }
+
+  .reminder-card-meta {
+    padding-left: 54px;
+    gap: 12px;
+  }
+
+  .reminder-icon-box {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    font-size: 20px;
+  }
+
+  .reminder-status-badge {
+    font-size: 9px;
+    padding: 3px 8px;
+  }
+
+  /* Progress card */
+  .mobile-progress-card {
+    padding: 12px 14px;
+    border-radius: 12px;
+    gap: 8px;
+  }
+
+  .mobile-progress-label {
+    font-size: 10px;
+  }
+
+  .mobile-progress-percent {
+    font-size: 12px;
+  }
+
+  /* Filter tabs smaller */
+  .mobile-filter-tab {
+    padding: 6px 12px;
+    font-size: 11px;
+  }
+
+  .mobile-filter-count {
+    font-size: 10px;
+    padding: 1px 5px;
+  }
+
+  /* Action buttons */
+  .mobile-add-btn {
+    padding: 12px 16px;
+    font-size: 13px;
+    border-radius: 12px;
+  }
+
+  .mobile-clear-btn {
+    width: 44px;
+    min-width: 44px;
+    border-radius: 12px;
+    font-size: 16px;
+  }
+
+  .reminder-modal {
+    border-radius: 16px;
+    padding: 16px;
+    margin: 8px;
+  }
+
+  .reminder-modal-title {
+    font-size: 20px;
+  }
+}

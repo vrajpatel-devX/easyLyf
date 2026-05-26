@@ -1,9 +1,11 @@
 "use client";
 
-import { useState, useEffect, useCallback, CSSProperties } from "react";
+import { useState, useEffect, useCallback } from "react";
 import TaskCard from "./TaskCard";
 import TaskSidebar from "./TaskSidebar";
 import TaskModal from "./TaskModal";
+import "./tasks-desktop.css";
+import "./tasks-mobile.css";
 
 const API_BASE = "http://localhost:8000";
 
@@ -88,165 +90,125 @@ export default function TasksPage() {
     }
   };
 
-  const styles: { [key: string]: CSSProperties } = {
-    page: {
-      display: "flex",
-      height: "100vh",
-      background: "#000000",
-      color: "white",
-      overflow: "hidden",
-      fontFamily: "system-ui, -apple-system, sans-serif",
-    },
-    mainContent: {
-      flex: 1,
-      padding: "40px",
-      overflowY: "auto",
-      display: "flex",
-      flexDirection: "column",
-      gap: "32px",
-    },
-    header: {
-      display: "flex",
-      justifyContent: "space-between",
-      alignItems: "center",
-    },
-    titleWrapper: {
-      display: "flex",
-      flexDirection: "column",
-      gap: "4px",
-    },
-    title: {
-      fontSize: "32px",
-      fontWeight: 800,
-      background: "linear-gradient(135deg, #fff 0%, #94a3b8 100%)",
-      WebkitBackgroundClip: "text",
-      WebkitTextFillColor: "transparent",
-      margin: 0,
-    },
-    subtitle: {
-      fontSize: "14px",
-      color: "#94a3b8",
-    },
-    addBtn: {
-      padding: "12px 24px",
-      borderRadius: "99px",
-      background: "linear-gradient(135deg, #6366f1 0%, #a855f7 100%)",
-      color: "white",
-      border: "none",
-      fontWeight: 700,
-      fontSize: "14px",
-      cursor: "pointer",
-      boxShadow: "0 4px 12px rgba(99, 102, 241, 0.3)",
-      display: "flex",
-      alignItems: "center",
-      gap: "8px",
-    },
-    clearBtn: {
-      padding: "12px 24px",
-      borderRadius: "99px",
-      background: "rgba(239, 68, 68, 0.1)",
-      color: "#ef4444",
-      border: "1px solid rgba(239, 68, 68, 0.2)",
-      fontWeight: 600,
-      fontSize: "14px",
-      cursor: "pointer",
-      display: "flex",
-      alignItems: "center",
-      gap: "8px",
-      transition: "all 0.2s ease",
-    },
-    taskList: {
-      display: "flex",
-      flexDirection: "column",
-      gap: "16px",
-    }
-  };
-
   const pendingCount = tasks.filter(t => t.status === "pending").length;
   const completedCount = tasks.filter(t => t.status === "completed").length;
+  const progressPercent = tasks.length > 0 ? Math.round((completedCount / tasks.length) * 100) : 0;
+
+  const filteredTasks = tasks.filter(task => filter === "all" || task.status === filter);
 
   return (
-    <div style={styles.page}>
-      <TaskSidebar 
-        filter={filter} 
-        setFilter={setFilter} 
+    <div className="tasks-page">
+      {/* Desktop sidebar - hidden on mobile */}
+      <TaskSidebar
+        filter={filter}
+        setFilter={setFilter}
         totalTasks={tasks.length}
         pendingCount={pendingCount}
         completedCount={completedCount}
       />
 
-      <main style={styles.mainContent} className="custom-scrollbar">
-        <header style={styles.header}>
-          <div style={styles.titleWrapper}>
-            <h1 style={styles.title}>My Tasks</h1>
-            <p style={styles.subtitle}>Stay organized and boost your productivity.</p>
+      <main className="tasks-main">
+        {/* Header */}
+        <header className="tasks-header">
+          <div className="tasks-title-wrapper">
+            <h1 className="tasks-title">My Tasks</h1>
+            <p className="tasks-subtitle">Stay organized and boost your productivity.</p>
           </div>
-          <div style={{ display: "flex", gap: "12px" }}>
+          {/* Desktop-only header actions */}
+          <div className="tasks-header-actions desktop-only">
             {tasks.length > 0 && (
-              <button 
-                style={styles.clearBtn} 
-                onClick={clearAllTasks}
-                onMouseOver={(e) => {
-                  e.currentTarget.style.background = "rgba(239, 68, 68, 0.2)";
-                  e.currentTarget.style.borderColor = "rgba(239, 68, 68, 0.4)";
-                }}
-                onMouseOut={(e) => {
-                  e.currentTarget.style.background = "rgba(239, 68, 68, 0.1)";
-                  e.currentTarget.style.borderColor = "rgba(239, 68, 68, 0.2)";
-                }}
-              >
+              <button className="tasks-clear-btn" onClick={clearAllTasks}>
                 <span>🗑️</span> Clear All
               </button>
             )}
-            <button style={styles.addBtn} onClick={() => setShowModal(true)}>
+            <button className="tasks-add-btn" onClick={() => setShowModal(true)}>
               <span>+</span> New Task
             </button>
           </div>
         </header>
 
-        {(() => {
-          const filteredTasks = tasks.filter(task => filter === "all" || task.status === filter);
-          if (filteredTasks.length === 0) {
-            return (
-              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "400px", color: "#94a3b8", gap: "16px" }}>
-                <div style={{ fontSize: "48px" }}>📝</div>
-                <h3 style={{ margin: 0, color: "white" }}>No tasks found</h3>
-                <p style={{ margin: 0 }}>
-                  {filter === "all" 
-                    ? "Create your first task to get started!" 
-                    : `You don't have any ${filter} tasks.`}
-                </p>
-              </div>
-            );
-          }
-          return (
-            <div style={styles.taskList}>
-              {filteredTasks.map((task) => (
-                <TaskCard 
-                  key={task.id} 
-                  task={task} 
-                  onToggle={toggleTaskStatus} 
-                  onDelete={deleteTask} 
-                />
-              ))}
+        {/* ===== MOBILE INLINE NAVIGATION ===== */}
+        <div className="tasks-mobile-nav">
+          {/* Progress Card */}
+          <div className="tasks-mobile-progress-card">
+            <div className="tasks-mobile-progress-header">
+              <span className="tasks-mobile-progress-label">TASK PROGRESS</span>
+              <span className="tasks-mobile-progress-percent">{progressPercent}% Completed</span>
             </div>
-          );
-        })()}
+            <div className="tasks-mobile-progress-bar">
+              <div
+                className="tasks-mobile-progress-fill"
+                style={{ width: `${progressPercent}%` }}
+              />
+            </div>
+          </div>
+
+          {/* Filter Tabs */}
+          <div className="tasks-mobile-filter-tabs">
+            <button
+              className={`tasks-mobile-filter-tab ${filter === "all" ? "active" : ""}`}
+              onClick={() => setFilter("all")}
+            >
+              All Tasks <span className="tasks-mobile-filter-count">{tasks.length}</span>
+            </button>
+            <button
+              className={`tasks-mobile-filter-tab ${filter === "pending" ? "active" : ""}`}
+              onClick={() => setFilter("pending")}
+            >
+              Pending <span className="tasks-mobile-filter-count">{pendingCount}</span>
+            </button>
+            <button
+              className={`tasks-mobile-filter-tab ${filter === "completed" ? "active" : ""}`}
+              onClick={() => setFilter("completed")}
+            >
+              Completed
+            </button>
+          </div>
+
+          {/* Mobile Action Buttons */}
+          <div className="tasks-mobile-actions">
+            <button className="tasks-mobile-add-btn" onClick={() => setShowModal(true)}>
+              <span>+</span> New Task
+            </button>
+            {tasks.length > 0 && (
+              <button className="tasks-mobile-clear-btn" onClick={clearAllTasks}>
+                🗑️
+              </button>
+            )}
+          </div>
+        </div>
+        {/* ===== END MOBILE NAV ===== */}
+
+        {/* Task List */}
+        {filteredTasks.length === 0 ? (
+          <div className="tasks-empty">
+            <div className="tasks-empty-icon">📝</div>
+            <h3>No tasks found</h3>
+            <p>
+              {filter === "all"
+                ? "Create your first task to get started!"
+                : `You don't have any ${filter} tasks.`}
+            </p>
+          </div>
+        ) : (
+          <div className="tasks-list">
+            {filteredTasks.map((task) => (
+              <TaskCard
+                key={task.id}
+                task={task}
+                onToggle={toggleTaskStatus}
+                onDelete={deleteTask}
+              />
+            ))}
+          </div>
+        )}
       </main>
 
-      <TaskModal 
-        isOpen={showModal} 
-        onClose={() => setShowModal(false)} 
-        onCreate={handleCreateTask} 
+      <TaskModal
+        isOpen={showModal}
+        onClose={() => setShowModal(false)}
+        onCreate={handleCreateTask}
       />
-
-      <style>{`
-        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
-        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.05); border-radius: 10px; }
-        .hover-scale:hover { transform: translateY(-2px); background: rgba(255, 255, 255, 0.04); }
-        .hover-danger:hover { color: #ef4444 !important; }
-      `}</style>
     </div>
   );
 }

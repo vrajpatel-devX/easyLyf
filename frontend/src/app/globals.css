@@ -246,7 +246,7 @@ body {
   z-index: 10;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 767px) {
   .chat-header {
     padding-left: 64px;
     flex-wrap: wrap;
@@ -2319,7 +2319,7 @@ body {
   display: none;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 767px) {
   .sidebar {
     position: fixed;
     top: 0;
@@ -2395,7 +2395,7 @@ body {
   display: none !important;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 767px) {
   .mobile-only {
     display: flex !important;
   }
@@ -2424,7 +2424,7 @@ body {
   gap: 12px;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 767px) {
   .chatgpt-header-left {
     padding-left: 56px;
     /* space for hamburger */
@@ -2517,7 +2517,8 @@ body {
   flex-direction: column;
   width: 100%;
   max-width: 768px;
-  background: #171717; /* Very dark background to match premium look */
+  background: #171717;
+  /* Very dark background to match premium look */
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 20px;
   padding: 16px 16px 12px;
@@ -2747,15 +2748,16 @@ body {
 
 /* Responsive adjustments for mobile view (Image 3) */
 @media (max-width: 600px) {
+
   .chatgpt-box-plus-btn,
   .chatgpt-box-doc-btn {
     display: none !important;
   }
-  
+
   .chatgpt-box-bottom-bar {
     gap: 8px;
   }
-  
+
   .chatgpt-box-right-actions {
     gap: 8px;
   }
@@ -2791,7 +2793,8 @@ body {
     height: 100%;
     opacity: 0;
     cursor: pointer;
-    font-size: 16px; /* Avoid iOS zoom on focus */
+    font-size: 16px;
+    /* Avoid iOS zoom on focus */
   }
 
   .chatgpt-box-model-selector .select-chevron {

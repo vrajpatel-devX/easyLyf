@@ -1,6 +1,8 @@
 "use client";
 
-import { useState, useEffect, useCallback, CSSProperties } from "react";
+import { useState, useEffect, useCallback } from "react";
+import "./reminders-desktop.css";
+import "./reminders-mobile.css";
 
 const API_BASE = "http://localhost:8000";
 
@@ -78,327 +80,182 @@ export default function RemindersPage() {
     }
   };
 
-  const styles: { [key: string]: CSSProperties } = {
-    page: {
-      display: "flex",
-      height: "100vh",
-      background: "#000000",
-      color: "white",
-      overflow: "hidden",
-      fontFamily: "system-ui, -apple-system, sans-serif",
-    },
-    sidebar: {
-      width: "300px",
-      background: "rgba(255, 255, 255, 0.02)",
-      borderRight: "1px solid rgba(255, 255, 255, 0.05)",
-      padding: "40px 24px",
-      display: "flex",
-      flexDirection: "column",
-      gap: "32px",
-    },
-    mainContent: {
-      flex: 1,
-      padding: "40px",
-      overflowY: "auto",
-      display: "flex",
-      flexDirection: "column",
-      gap: "32px",
-    },
-    header: {
-      display: "flex",
-      justifyContent: "space-between",
-      alignItems: "center",
-    },
-    titleWrapper: {
-      display: "flex",
-      flexDirection: "column",
-      gap: "4px",
-    },
-    title: {
-      fontSize: "32px",
-      fontWeight: 800,
-      background: "linear-gradient(135deg, #fff 0%, #94a3b8 100%)",
-      WebkitBackgroundClip: "text",
-      WebkitTextFillColor: "transparent",
-      margin: 0,
-    },
-    subtitle: {
-      fontSize: "14px",
-      color: "#94a3b8",
-    },
-    addBtn: {
-      padding: "12px 24px",
-      borderRadius: "99px",
-      background: "linear-gradient(135deg, #f59e0b 0%, #ef4444 100%)",
-      color: "white",
-      border: "none",
-      fontWeight: 700,
-      fontSize: "14px",
-      cursor: "pointer",
-      boxShadow: "0 4px 12px rgba(245, 158, 11, 0.3)",
-      display: "flex",
-      alignItems: "center",
-      gap: "8px",
-    },
-    clearBtn: {
-      padding: "12px 24px",
-      borderRadius: "99px",
-      background: "rgba(239, 68, 68, 0.1)",
-      color: "#ef4444",
-      border: "1px solid rgba(239, 68, 68, 0.2)",
-      fontWeight: 600,
-      fontSize: "14px",
-      cursor: "pointer",
-      display: "flex",
-      alignItems: "center",
-      gap: "8px",
-      transition: "all 0.2s ease",
-    },
-    filterGroup: {
-      display: "flex",
-      flexDirection: "column",
-      gap: "8px",
-    },
-    filterBtn: {
-      padding: "12px 16px",
-      borderRadius: "12px",
-      border: "none",
-      background: "transparent",
-      color: "#94a3b8",
-      textAlign: "left",
-      fontSize: "14px",
-      fontWeight: 500,
-      cursor: "pointer",
-      transition: "all 0.2s ease",
-      display: "flex",
-      justifyContent: "space-between",
-      alignItems: "center",
-    },
-    filterBtnActive: {
-      background: "rgba(255, 255, 255, 0.05)",
-      color: "white",
-    },
-    reminderList: {
-      display: "flex",
-      flexDirection: "column",
-      gap: "16px",
-    },
-    card: {
-      background: "rgba(255, 255, 255, 0.03)",
-      border: "1px solid rgba(255, 255, 255, 0.05)",
-      borderRadius: "20px",
-      padding: "24px",
-      display: "flex",
-      alignItems: "center",
-      gap: "20px",
-      transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
-    },
-    iconBox: {
-      width: "52px",
-      height: "52px",
-      borderRadius: "16px",
-      background: "rgba(255, 255, 255, 0.05)",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      fontSize: "24px",
-    },
-    cardContent: {
-      flex: 1,
-      display: "flex",
-      flexDirection: "column",
-      gap: "4px",
-    },
-    cardTitle: {
-      fontSize: "18px",
-      fontWeight: 600,
-      color: "white",
-    },
-    cardTime: {
-      fontSize: "14px",
-      color: "#94a3b8",
-      display: "flex",
-      alignItems: "center",
-      gap: "6px",
-    },
-    statusBadge: {
-      padding: "6px 12px",
-      borderRadius: "99px",
-      fontSize: "12px",
-      fontWeight: 600,
-      textTransform: "uppercase",
-      letterSpacing: "0.5px",
-    },
-    modalOverlay: {
-      position: "fixed",
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
-      background: "rgba(0, 0, 0, 0.8)",
-      backdropFilter: "blur(8px)",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      zIndex: 1000,
-    },
-    modal: {
-      background: "#111111",
-      border: "1px solid rgba(255, 255, 255, 0.1)",
-      borderRadius: "24px",
-      padding: "40px",
-      width: "100%",
-      maxWidth: "500px",
-      display: "flex",
-      flexDirection: "column",
-      gap: "24px",
-    },
-    input: {
-      width: "100%",
-      background: "rgba(255, 255, 255, 0.05)",
-      border: "1px solid rgba(255, 255, 255, 0.1)",
-      borderRadius: "12px",
-      padding: "14px 16px",
-      color: "white",
-      fontSize: "16px",
-      outline: "none",
-    }
-  };
-
   const pendingCount = reminders.filter(r => r.status === "pending").length;
   const sentCount = reminders.filter(r => r.status === "sent").length;
+  const progressPercent = reminders.length > 0 ? Math.round((sentCount / reminders.length) * 100) : 0;
+
+  const filteredReminders = reminders.filter(r => filter === "all" || r.status === filter);
 
   return (
-    <div style={styles.page}>
-      <aside style={styles.sidebar}>
+    <div className="reminders-page">
+      {/* Desktop Sidebar */}
+      <aside className="reminders-sidebar">
         <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "8px" }}>
-          <div style={{ ...styles.iconBox, width: "40px", height: "40px", fontSize: "18px", background: "linear-gradient(135deg, #f59e0b 0%, #ef4444 100%)" }}>⏰</div>
+          <div className="reminder-icon-box" style={{ width: "40px", height: "40px", fontSize: "18px", background: "linear-gradient(135deg, #f59e0b 0%, #ef4444 100%)" }}>⏰</div>
           <h2 style={{ fontSize: "20px", fontWeight: 700, margin: 0 }}>Reminders</h2>
         </div>
 
-        <nav style={styles.filterGroup}>
+        <nav className="sidebar-section">
+          <h3 className="sidebar-title">Navigation</h3>
           <button
-            style={{ ...styles.filterBtn, ...(filter === "all" ? styles.filterBtnActive : {}) }}
+            className={`sidebar-nav-item ${filter === "all" ? "active" : ""}`}
             onClick={() => setFilter("all")}
           >
             <span>All Reminders</span>
-            <span style={{ fontSize: "12px", opacity: 0.6 }}>{reminders.length}</span>
+            <span className="sidebar-nav-badge">{reminders.length}</span>
           </button>
           <button
-            style={{ ...styles.filterBtn, ...(filter === "pending" ? styles.filterBtnActive : {}) }}
+            className={`sidebar-nav-item ${filter === "pending" ? "active" : ""}`}
             onClick={() => setFilter("pending")}
           >
             <span>Pending</span>
-            <span style={{ fontSize: "12px", opacity: 0.6 }}>{pendingCount}</span>
+            <span className="sidebar-nav-badge">{pendingCount}</span>
           </button>
           <button
-            style={{ ...styles.filterBtn, ...(filter === "sent" ? styles.filterBtnActive : {}) }}
+            className={`sidebar-nav-item ${filter === "sent" ? "active" : ""}`}
             onClick={() => setFilter("sent")}
           >
             <span>Sent</span>
-            <span style={{ fontSize: "12px", opacity: 0.6 }}>{sentCount}</span>
+            <span className="sidebar-nav-badge">{sentCount}</span>
           </button>
         </nav>
 
-        <div style={{ marginTop: "auto", padding: "24px", background: "rgba(255, 255, 255, 0.03)", borderRadius: "20px", border: "1px solid rgba(255, 255, 255, 0.05)" }}>
-          <h4 style={{ margin: "0 0 12px 0", fontSize: "14px", color: "#94a3b8" }}>Quick Stats</h4>
-          <div style={{ display: "flex", justifyContent: "space-between", fontSize: "13px" }}>
-            <span>Completion</span>
-            <span style={{ color: "#10b981" }}>{reminders.length > 0 ? Math.round((sentCount / reminders.length) * 100) : 0}%</span>
+        <div className="sidebar-section">
+          <h3 className="sidebar-title">Progress</h3>
+          <div className="sidebar-progress-bar">
+            <div className="sidebar-progress-fill" style={{ width: `${progressPercent}%` }} />
           </div>
-          <div style={{ height: "4px", background: "rgba(255, 255, 255, 0.05)", borderRadius: "2px", marginTop: "8px", overflow: "hidden" }}>
-            <div style={{ height: "100%", background: "#10b981", width: `${reminders.length > 0 ? (sentCount / reminders.length) * 100 : 0}%`, transition: "width 0.5s ease" }} />
-          </div>
+          <p className="sidebar-progress-text">{progressPercent}% completed</p>
         </div>
       </aside>
 
-      <main style={styles.mainContent} className="custom-scrollbar">
-        <header style={styles.header}>
-          <div style={styles.titleWrapper}>
-            <h1 style={styles.title}>My Reminders</h1>
-            <p style={styles.subtitle}>Never miss a beat with smart alerts.</p>
+      {/* Main Content Area */}
+      <main className="reminders-main">
+        {/* Header */}
+        <header className="reminders-header">
+          <div className="reminders-title-wrapper">
+            <h1 className="reminders-title">My Reminders</h1>
+            <p className="reminders-subtitle">Never miss a beat with smart alerts.</p>
           </div>
-          <div style={{ display: "flex", gap: "12px" }}>
+          {/* Desktop-only header actions */}
+          <div className="reminders-header-actions desktop-only">
             {reminders.length > 0 && (
-              <button
-                style={styles.clearBtn}
-                onClick={clearAllReminders}
-                className="hover-danger-bg"
-              >
+              <button className="reminders-clear-btn" onClick={clearAllReminders}>
                 <span>🗑️</span> Clear All
               </button>
             )}
-            <button style={styles.addBtn} onClick={() => setShowModal(true)}>
+            <button className="reminders-add-btn" onClick={() => setShowModal(true)}>
               <span>+</span> New Reminder
             </button>
           </div>
         </header>
 
-        {(() => {
-          const filteredReminders = reminders.filter(r => filter === "all" || r.status === filter);
-          if (filteredReminders.length === 0) {
-            return (
-              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "400px", color: "#94a3b8", gap: "16px" }}>
-                <div style={{ fontSize: "48px" }}>⏰</div>
-                <h3 style={{ margin: 0, color: "white" }}>No reminders found</h3>
-                <p style={{ margin: 0 }}>
-                  {filter === "all" 
-                    ? "Set your first reminder to stay on track!" 
-                    : `You don't have any ${filter} reminders.`}
-                </p>
-              </div>
-            );
-          }
-          return (
-            <div style={styles.reminderList}>
-              {filteredReminders.map((reminder) => (
-                <div key={reminder.id} style={styles.card} className="hover-scale">
-                  <div style={{ ...styles.iconBox, color: reminder.status === "sent" ? "#10b981" : "#f59e0b" }}>
-                    {reminder.status === "sent" ? "🔔" : "⏰"}
+        {/* ===== MOBILE INLINE NAVIGATION ===== */}
+        <div className="reminders-mobile-nav">
+          {/* Progress Card */}
+          <div className="mobile-progress-card">
+            <div className="mobile-progress-header">
+              <span className="mobile-progress-label">REMINDER PROGRESS</span>
+              <span className="mobile-progress-percent">{progressPercent}% Completed</span>
+            </div>
+            <div className="mobile-progress-bar">
+              <div
+                className="mobile-progress-fill"
+                style={{ width: `${progressPercent}%` }}
+              />
+            </div>
+          </div>
+
+          {/* Filter Tabs */}
+          <div className="mobile-filter-tabs">
+            <button
+              className={`mobile-filter-tab ${filter === "all" ? "active" : ""}`}
+              onClick={() => setFilter("all")}
+            >
+              All <span className="mobile-filter-count">{reminders.length}</span>
+            </button>
+            <button
+              className={`mobile-filter-tab ${filter === "pending" ? "active" : ""}`}
+              onClick={() => setFilter("pending")}
+            >
+              Pending <span className="mobile-filter-count">{pendingCount}</span>
+            </button>
+            <button
+              className={`mobile-filter-tab ${filter === "sent" ? "active" : ""}`}
+              onClick={() => setFilter("sent")}
+            >
+              Sent <span className="mobile-filter-count">{sentCount}</span>
+            </button>
+          </div>
+
+          {/* Mobile Action Buttons */}
+          <div className="mobile-actions">
+            <button className="mobile-add-btn" onClick={() => setShowModal(true)}>
+              <span>+</span> New Reminder
+            </button>
+            {reminders.length > 0 && (
+              <button className="mobile-clear-btn" onClick={clearAllReminders}>
+                🗑️
+              </button>
+            )}
+          </div>
+        </div>
+        {/* ===== END MOBILE NAV ===== */}
+
+        {/* Reminders List */}
+        {filteredReminders.length === 0 ? (
+          <div className="reminders-empty">
+            <div className="reminders-empty-icon">⏰</div>
+            <h3>No reminders found</h3>
+            <p>
+              {filter === "all"
+                ? "Set your first reminder to stay on track!"
+                : `You don't have any ${filter} reminders.`}
+            </p>
+          </div>
+        ) : (
+          <div className="reminders-list">
+            {filteredReminders.map((reminder) => (
+              <div key={reminder.id} className="reminder-card">
+                <div className="reminder-icon-box" style={{ color: reminder.status === "sent" ? "#10b981" : "#f59e0b" }}>
+                  {reminder.status === "sent" ? "🔔" : "⏰"}
+                </div>
+                <div className="reminder-card-content">
+                  <div className={`reminder-card-title ${reminder.status === "sent" ? "completed" : ""}`}>
+                    {reminder.title}
                   </div>
-                  <div style={styles.cardContent}>
-                    <div style={{ ...styles.cardTitle, textDecoration: reminder.status === "sent" ? "line-through" : "none", opacity: reminder.status === "sent" ? 0.5 : 1 }}>
-                      {reminder.title}
-                    </div>
-                    <div style={styles.cardTime}>
-                      <span>📅</span> {new Date(reminder.reminder_time).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
-                    </div>
-                  </div>
-                  <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
-                    <span style={{
-                      ...styles.statusBadge,
-                      background: reminder.status === "sent" ? "rgba(16, 185, 129, 0.1)" : "rgba(245, 158, 11, 0.1)",
-                      color: reminder.status === "sent" ? "#10b981" : "#f59e0b"
-                    }}>
-                      {reminder.status}
-                    </span>
-                    <button
-                      style={{ background: "transparent", border: "none", cursor: "pointer", fontSize: "18px", opacity: 0.4, transition: "opacity 0.2s" }}
-                      onClick={() => deleteReminder(reminder.id)}
-                      onMouseOver={(e) => e.currentTarget.style.opacity = "1"}
-                      onMouseOut={(e) => e.currentTarget.style.opacity = "0.4"}
-                      className="hover-danger"
-                    >
-                      🗑️
-                    </button>
+                  <div className="reminder-card-time">
+                    <span>📅</span> {new Date(reminder.reminder_time).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
                   </div>
                 </div>
-              ))}
-            </div>
-          );
-        })()}
+                <div className="reminder-card-meta">
+                  <span className={`reminder-status-badge ${reminder.status}`}>
+                    {reminder.status}
+                  </span>
+                  <button
+                    className="reminder-delete-btn"
+                    onClick={() => deleteReminder(reminder.id)}
+                  >
+                    🗑️
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </main>
 
+      {/* New Reminder Modal */}
       {showModal && (
-        <div style={styles.modalOverlay} onClick={() => setShowModal(false)}>
-          <div style={styles.modal} onClick={(e) => e.stopPropagation()}>
-            <h2 style={{ margin: 0, fontSize: "24px", fontWeight: 700 }}>⏰ New Reminder</h2>
-            <p style={{ margin: "-16px 0 0 0", color: "#94a3b8", fontSize: "14px" }}>What should we remind you about?</p>
+        <div className="reminder-modal-overlay" onClick={() => setShowModal(false)}>
+          <div className="reminder-modal" onClick={(e) => e.stopPropagation()}>
+            <h2 className="reminder-modal-title">⏰ New Reminder</h2>
+            <p className="reminder-modal-subtitle">What should we remind you about?</p>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-              <label style={{ fontSize: "13px", fontWeight: 600, color: "#94a3b8" }}>TITLE</label>
+            <div className="reminder-modal-field">
+              <label className="reminder-modal-label">TITLE</label>
               <input
-                style={styles.input}
+                className="reminder-modal-input"
                 placeholder="Remind me to..."
                 value={newReminder.title}
                 onChange={(e) => setNewReminder({ ...newReminder, title: e.target.value })}
@@ -406,42 +263,27 @@ export default function RemindersPage() {
               />
             </div>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-              <label style={{ fontSize: "13px", fontWeight: 600, color: "#94a3b8" }}>TIME & DATE</label>
+            <div className="reminder-modal-field">
+              <label className="reminder-modal-label">TIME & DATE</label>
               <input
                 type="datetime-local"
-                style={styles.input}
+                className="reminder-modal-input"
                 value={newReminder.reminder_time}
                 onChange={(e) => setNewReminder({ ...newReminder, reminder_time: e.target.value })}
               />
             </div>
 
-            <div style={{ display: "flex", gap: "12px", marginTop: "12px" }}>
-              <button
-                style={{ flex: 1, padding: "14px", borderRadius: "12px", border: "1px solid rgba(255, 255, 255, 0.1)", background: "transparent", color: "white", fontWeight: 600, cursor: "pointer" }}
-                onClick={() => setShowModal(false)}
-              >
+            <div className="reminder-modal-footer">
+              <button className="reminder-modal-cancel" onClick={() => setShowModal(false)}>
                 Cancel
               </button>
-              <button
-                style={{ flex: 1, padding: "14px", borderRadius: "12px", border: "none", background: "white", color: "black", fontWeight: 700, cursor: "pointer" }}
-                onClick={handleCreateReminder}
-              >
+              <button className="reminder-modal-create" onClick={handleCreateReminder}>
                 Set Reminder
               </button>
             </div>
           </div>
         </div>
       )}
-
-      <style>{`
-        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
-        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.05); border-radius: 10px; }
-        .hover-scale:hover { transform: translateY(-2px); background: rgba(255, 255, 255, 0.05) !important; border-color: rgba(255, 255, 255, 0.1) !important; }
-        .hover-danger:hover { color: #ef4444 !important; }
-        .hover-danger-bg:hover { background: rgba(239, 68, 68, 0.2) !important; border-color: rgba(239, 68, 68, 0.4) !important; }
-      `}</style>
     </div>
   );
 }
