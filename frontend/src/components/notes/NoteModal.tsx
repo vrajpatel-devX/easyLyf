@@ -177,8 +177,8 @@ export default function NoteModal({
   };
 
   return (
-    <div style={styles.overlay} onClick={onClose}>
-      <div style={styles.modal} onClick={e => e.stopPropagation()}>
+    <div style={styles.overlay} onClick={onClose} className="notes-modal-overlay">
+      <div style={styles.modal} onClick={e => e.stopPropagation()} className="notes-modal">
         <div style={styles.header}>
           <h2 style={styles.modalTitle}>{initialNote ? "Edit Note" : "New Note"}</h2>
           <button style={{ background: "none", border: "none", color: "white", cursor: "pointer", fontSize: "20px" }} onClick={onClose}>×</button>

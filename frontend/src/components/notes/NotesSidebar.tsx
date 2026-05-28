@@ -104,10 +104,10 @@ export default function NotesSidebar({
   const totalNotesCount = categories.reduce((acc, cat) => acc + cat.count, 0);
 
   return (
-    <aside style={styles.sidebar}>
+    <aside style={styles.sidebar} className="notes-sidebar">
       <div style={styles.card}>
         <h3 style={styles.cardTitle}>Categories</h3>
-        <div style={styles.catList} className="custom-scrollbar">
+        <div style={styles.catList} className="custom-scrollbar catList">
           {/* All Categories Item */}
           <div
             style={{

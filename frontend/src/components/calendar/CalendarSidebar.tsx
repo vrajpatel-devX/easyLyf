@@ -24,7 +24,7 @@ export default function CalendarSidebar({
 
   return (
     <aside
-      className="w-[300px] bg-white/[0.02] backdrop-blur-3xl border-r border-white/5 flex flex-col gap-12 overflow-y-auto"
+      className="calendar-sidebar w-[300px] bg-white/[0.02] backdrop-blur-3xl border-r border-white/5 flex flex-col gap-12 overflow-y-auto"
     >
       {/* 🔍 Search */}
       <div style={{ marginTop: '30px', padding: '0 25px' }}>

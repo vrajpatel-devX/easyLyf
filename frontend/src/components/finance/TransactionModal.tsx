@@ -122,10 +122,10 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   };
 
   return (
-    <div style={styles.overlay} onClick={onClose}>
-      <div style={styles.modal} onClick={e => e.stopPropagation()}>
+    <div style={styles.overlay} onClick={onClose} className="finance-modal-overlay">
+      <div style={styles.modal} onClick={e => e.stopPropagation()} className="finance-modal">
         <div style={styles.header}>
-          <h2 style={styles.title}>New Record</h2>
+          <h2 style={styles.title} className="finance-modal-title">New Record</h2>
           <button style={{ background: "transparent", border: "none", color: "white", fontSize: "20px", cursor: "pointer" }} onClick={onClose}>✕</button>
         </div>
         
@@ -140,7 +140,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
             />
           </div>
 
-          <div style={styles.row}>
+          <div style={styles.row} className="finance-form-row">
             <div style={styles.formGroup}>
               <label style={styles.label}>Amount (₹)</label>
               <input 

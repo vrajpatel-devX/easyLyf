@@ -67,7 +67,7 @@ export default function NotesStats({ notesCount, pinnedCount }: NotesStatsProps)
   };
 
   return (
-    <div style={styles.row}>
+    <div style={styles.row} className="notes-stats-row">
       <div style={{ ...styles.card, ...styles.mainCard }}>
         <div style={styles.info}>
           <span style={styles.label}>All Notes</span>

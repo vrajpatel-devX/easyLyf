@@ -90,7 +90,7 @@ export default function CalendarMonthView({
       {/* Days Grid */}
       <div style={{ flex: 1, display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gridTemplateRows: 'repeat(6, 1fr)', backgroundColor: 'rgba(255,255,255,0.05)', gap: '1px' }}>
         {prevMonthDays.map((d, i) => (
-          <div key={`dp-${i}`} style={{ backgroundColor: '#050505', padding: '12px', minHeight: '120px', opacity: 0.2 }}>
+          <div key={`dp-${i}`} className="calendar-day-cell" style={{ backgroundColor: '#050505', padding: '12px', minHeight: '120px', opacity: 0.2 }}>
             <div style={{ fontSize: '12px', fontWeight: 'bold', color: '#94a3b8' }}>{d < 10 ? `0${d}` : d}</div>
           </div>
         ))}
@@ -102,6 +102,7 @@ export default function CalendarMonthView({
           return (
             <div
               key={`dc-${i}`}
+              className="calendar-day-cell"
               style={{
                 backgroundColor: '#050505',
                 padding: '12px',
@@ -165,7 +166,7 @@ export default function CalendarMonthView({
         })}
 
         {nextMonthDays.map((d, i) => (
-          <div key={`dn-${i}`} style={{ backgroundColor: '#050505', padding: '12px', minHeight: '120px', opacity: 0.2 }}>
+          <div key={`dn-${i}`} className="calendar-day-cell" style={{ backgroundColor: '#050505', padding: '12px', minHeight: '120px', opacity: 0.2 }}>
             <div style={{ fontSize: '12px', fontWeight: 'bold', color: '#94a3b8' }}>{d < 10 ? `0${d}` : d}</div>
           </div>
         ))}

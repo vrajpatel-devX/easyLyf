@@ -6,6 +6,8 @@ import CalendarMain from "./CalendarMain";
 import CalendarModals from "./CalendarModals";
 import CalendarCategoryModal from "./CalendarCategoryModal";
 
+import "./calendar-mobile.css";
+
 const API_BASE = "http://localhost:8000";
 
 export interface CalendarEvent {
@@ -204,7 +206,7 @@ export default function CalendarPage() {
   });
 
   return (
-    <div className="flex h-full w-full bg-[#050507] text-[#f1f5f9] overflow-hidden font-sans selection:bg-blue-500/30">
+    <div className="calendar-page flex h-full w-full bg-[#050507] text-[#f1f5f9] overflow-hidden font-sans selection:bg-blue-500/30">
       <CalendarSidebar
         categories={augmentedCategories}
         hiddenCategoryIds={hiddenCategoryIds}
@@ -234,6 +236,9 @@ export default function CalendarPage() {
           }
           setShowModal(show);
         }}
+        categories={augmentedCategories}
+        hiddenCategoryIds={hiddenCategoryIds}
+        onToggleVisibility={toggleCategoryVisibility}
       />
 
       <CalendarModals

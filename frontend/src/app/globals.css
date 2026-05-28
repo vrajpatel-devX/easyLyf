@@ -638,7 +638,6 @@ body {
 .tasks-page {
   flex: 1;
   overflow-y: auto;
-  padding: 24px;
 }
 
 .tasks-header {

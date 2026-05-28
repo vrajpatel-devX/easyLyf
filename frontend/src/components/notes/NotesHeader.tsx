@@ -80,12 +80,12 @@ export default function NotesHeader({ searchQuery, onSearchChange, onNewNote }: 
   };
 
   return (
-    <header style={styles.header}>
+    <header style={styles.header} className="notes-header">
       <div>
         <h1 style={styles.title}>Notes</h1>
       </div>
-      <div style={styles.right}>
-        <div style={styles.searchBar}>
+      <div style={styles.right} className="notes-header-right">
+        <div style={styles.searchBar} className="notes-search-bar">
           <span>🔍</span>
           <input
             type="text"
@@ -95,11 +95,11 @@ export default function NotesHeader({ searchQuery, onSearchChange, onNewNote }: 
             style={styles.searchInput}
           />
         </div>
-        <button style={styles.filterBtn}>
+        <button style={styles.filterBtn} className="notes-filter-btn">
           <span>⏳</span>
           Filter
         </button>
-        <button style={styles.newNoteBtn} onClick={onNewNote}>
+        <button style={styles.newNoteBtn} onClick={onNewNote} className="notes-new-btn">
           <span>+</span>
           New Note
         </button>

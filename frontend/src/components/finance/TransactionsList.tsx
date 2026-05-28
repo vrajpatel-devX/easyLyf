@@ -126,10 +126,10 @@ export const TransactionsList: React.FC<TransactionsListProps> = ({
   };
 
   return (
-    <div style={styles.container}>
-      <div style={styles.header}>
+    <div style={styles.container} className="finance-transactions">
+      <div style={styles.header} className="finance-transactions-header">
         <h3 style={styles.title}>Recent Activity</h3>
-        <div style={styles.filterTabs}>
+        <div style={styles.filterTabs} className="finance-filter-tabs">
           {(["all", "income", "expense"] as const).map(f => (
             <button 
               key={f}
@@ -146,7 +146,7 @@ export const TransactionsList: React.FC<TransactionsListProps> = ({
         </div>
       </div>
 
-      <div style={styles.list} className="custom-scrollbar">
+      <div style={styles.list} className="custom-scrollbar finance-transaction-list">
         {loading ? (
           <div style={{ textAlign: "center", padding: "40px", color: "#94a3b8" }}>Syncing your records...</div>
         ) : transactions.length === 0 ? (
@@ -157,26 +157,29 @@ export const TransactionsList: React.FC<TransactionsListProps> = ({
           </div>
         ) : (
           transactions.map(t => (
-            <div key={t.id} style={styles.item} className="hover-scale">
+            <div key={t.id} style={styles.item} className="hover-scale finance-transaction-item">
               <div style={{ 
                 ...styles.iconWrapper, 
                 background: t.type === "income" ? "rgba(16, 185, 129, 0.1)" : "rgba(239, 68, 68, 0.1)",
                 color: t.type === "income" ? "#10b981" : "#ef4444"
-              }}>
+              }}
+              className="finance-txn-icon"
+              >
                 {t.type === "income" ? "💰" : "💸"}
               </div>
               <div style={styles.details}>
-                <div style={styles.itemTitle}>{t.title}</div>
-                <div style={styles.itemMeta}>{t.category} {t.payment_method ? `• ${t.payment_method}` : ""}</div>
+                <div style={styles.itemTitle} className="finance-txn-title">{t.title}</div>
+                <div style={styles.itemMeta} className="finance-txn-meta">{t.category} {t.payment_method ? `• ${t.payment_method}` : ""}</div>
               </div>
               <div style={{ textAlign: "right", marginRight: "12px" }}>
-                <div style={styles.date}>{new Date(t.transaction_date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</div>
-                <div style={{ ...styles.amount, color: t.type === "income" ? "#10b981" : "#ef4444" }}>
+                <div style={styles.date} className="finance-txn-date">{new Date(t.transaction_date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</div>
+                <div style={{ ...styles.amount, color: t.type === "income" ? "#10b981" : "#ef4444" }} className="finance-txn-amount">
                   {t.type === "income" ? "+" : "-"}₹{t.amount.toLocaleString()}
                 </div>
               </div>
               <button 
-                style={styles.deleteBtn} 
+                style={styles.deleteBtn}
+                className="finance-txn-delete" 
                 onClick={() => onDelete(t.id)}
                 onMouseOver={(e) => e.currentTarget.style.opacity = "1"}
                 onMouseOut={(e) => e.currentTarget.style.opacity = "0.3"}

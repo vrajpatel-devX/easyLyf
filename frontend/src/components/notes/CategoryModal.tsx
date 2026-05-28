@@ -170,8 +170,8 @@ export default function CategoryModal({ isOpen, onClose, categories, onRefresh }
   };
 
   return (
-    <div style={styles.overlay} onClick={onClose}>
-      <div style={styles.modal} onClick={e => e.stopPropagation()}>
+    <div style={styles.overlay} onClick={onClose} className="notes-modal-overlay">
+      <div style={styles.modal} onClick={e => e.stopPropagation()} className="notes-modal">
         <div style={styles.header}>
           <h2 style={styles.title}>Manage Categories</h2>
           <button style={styles.closeBtn} onClick={onClose}>×</button>

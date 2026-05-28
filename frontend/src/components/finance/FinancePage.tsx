@@ -6,6 +6,7 @@ import { CategoryBreakdown } from "./CategoryBreakdown";
 import { TransactionsList } from "./TransactionsList";
 import { TransactionModal } from "./TransactionModal";
 import { MetaModal } from "./MetaModal";
+import "./finance-mobile.css";
 
 const API_BASE = "http://localhost:8000";
 
@@ -269,12 +270,12 @@ export default function FinancePage() {
   };
 
   return (
-    <div style={styles.page} className="custom-scrollbar">
-      <div style={styles.header}>
+    <div style={styles.page} className="custom-scrollbar finance-page">
+      <div style={styles.header} className="finance-header">
         <div style={styles.titleWrapper}>
           <h1 style={styles.title}>Finance Center</h1>
         </div>
-        <div style={styles.actions}>
+        <div style={styles.actions} className="finance-actions">
           <button style={{ ...styles.btn, ...styles.secondaryBtn }} onClick={() => alert("Vision feature coming soon!")}>
             <span>📷</span> Scan Receipt
           </button>
@@ -284,15 +285,17 @@ export default function FinancePage() {
         </div>
       </div>
 
-      <div style={styles.grid}>
-        <div style={styles.sidebarSection}>
+      <FinanceSummary summary={summary} />
+
+      <div style={styles.grid} className="finance-grid">
+        <div style={styles.sidebarSection} className="finance-sidebar">
           <CategoryBreakdown 
             title="Expense Categories"
             byCategory={summary.expense_by_category} 
             totalAmount={summary.expense} 
             hiddenCategories={hiddenCategories}
             onToggleVisibility={toggleCategoryVisibility}
-            maxHeight="252px"
+            maxHeight="172px"
           />
           <CategoryBreakdown 
             title="Income Categories"
@@ -301,12 +304,11 @@ export default function FinancePage() {
             hiddenCategories={hiddenCategories}
             onToggleVisibility={toggleCategoryVisibility}
             accentColor="#10b981"
-            maxHeight="252px"
+            maxHeight="172px"
           />
         </div>
 
-        <div style={styles.mainSection}>
-          <FinanceSummary summary={summary} />
+        <div style={styles.mainSection} className="finance-main">
           <TransactionsList 
             transactions={filteredTransactions}
             loading={loading}

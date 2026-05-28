@@ -30,8 +30,8 @@ export default function NotesGrid({ notes, onEdit, onDelete }: NotesGridProps) {
   };
 
   return (
-    <div style={styles.wrapper} className="custom-scrollbar">
-      <div style={styles.grid}>
+    <div style={styles.wrapper} className="custom-scrollbar notes-grid-wrapper">
+      <div style={styles.grid} className="notes-grid">
         {notes.map(note => (
           <NoteCard
             key={note.id}

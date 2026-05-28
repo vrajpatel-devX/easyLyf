@@ -1,0 +1,302 @@
+/* ================================================
+   FINANCE RESPONSIVE STYLES
+   ================================================ */
+
+/* ================================================
+   TABLET (max-width: 1100px)
+   Grid becomes single column, sidebar stacks on top
+   ================================================ */
+@media (max-width: 1296px) {
+  /* Page padding reduction */
+  .finance-page {
+    padding: 24px 20px !important;
+    gap: 24px !important;
+  }
+
+  /* Grid: single column layout */
+  .finance-grid {
+    grid-template-columns: 1fr !important;
+    gap: 24px !important;
+  }
+
+  /* Sidebar categories go horizontal */
+  .finance-sidebar {
+    flex-direction: row !important;
+    gap: 16px !important;
+  }
+
+  .finance-sidebar .finance-category-breakdown {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* Summary cards: keep 3 cols but smaller padding */
+  .finance-summary-grid {
+    gap: 12px !important;
+  }
+
+  .finance-summary-grid > div {
+    padding: 18px !important;
+  }
+
+  .finance-summary-grid .finance-summary-value {
+    font-size: 22px !important;
+  }
+}
+
+/* ================================================
+   SMALL TABLET (max-width: 850px)
+   Header stacks, summary goes 2+1
+   ================================================ */
+@media (max-width: 916px) {
+  .finance-page {
+    padding: 20px 16px !important;
+    gap: 20px !important;
+  }
+
+  /* Header: stack title + actions vertically */
+  .finance-header {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 16px !important;
+  }
+
+  .finance-actions {
+    width: 100% !important;
+  }
+
+  .finance-actions button {
+    flex: 1 !important;
+    justify-content: center !important;
+  }
+
+  /* Summary cards: 2 columns */
+  .finance-summary-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 10px !important;
+  }
+
+  /* Sidebar categories stack vertically again */
+  .finance-sidebar {
+    flex-direction: column !important;
+    gap: 16px !important;
+  }
+
+  /* Category breakdown smaller padding */
+  .finance-category-breakdown {
+    padding: 18px !important;
+    border-radius: 24px !important;
+  }
+
+  /* Transactions container smaller */
+  .finance-transactions {
+    padding: 18px 20px 24px 20px !important;
+    border-radius: 24px !important;
+  }
+
+  /* Transaction header: stack if needed */
+  .finance-transactions-header {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 12px !important;
+  }
+
+  .finance-filter-tabs {
+    width: 100% !important;
+    justify-content: space-around !important;
+  }
+
+  /* Title font size reduce */
+  .finance-page .finance-title {
+    font-size: 26px !important;
+  }
+}
+
+/* ================================================
+   MOBILE (max-width: 600px)
+   Everything single column, compact
+   ================================================ */
+@media (max-width: 600px) {
+  .finance-page {
+    padding: 16px 12px !important;
+    gap: 16px !important;
+  }
+
+  /* Header adjustments */
+  .finance-header {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+  }
+
+  .finance-actions {
+    flex-direction: row !important;
+    gap: 8px !important;
+  }
+
+  .finance-actions button {
+    padding: 10px 14px !important;
+    font-size: 12px !important;
+    border-radius: 16px !important;
+  }
+
+  .finance-title {
+    font-size: 22px !important;
+  }
+
+  /* Summary: single column */
+  .finance-summary-grid {
+    grid-template-columns: 1fr !important;
+    gap: 8px !important;
+  }
+
+  .finance-summary-grid > div {
+    padding: 16px !important;
+    border-radius: 16px !important;
+  }
+
+  .finance-summary-value {
+    font-size: 20px !important;
+  }
+
+  .finance-summary-icon {
+    font-size: 24px !important;
+  }
+
+  /* Category breakdowns */
+  .finance-category-breakdown {
+    padding: 16px !important;
+    border-radius: 20px !important;
+    gap: 16px !important;
+  }
+
+  .finance-category-breakdown .finance-cat-title {
+    font-size: 15px !important;
+  }
+
+  .finance-category-breakdown .finance-cat-icon-box {
+    width: 36px !important;
+    height: 36px !important;
+    font-size: 16px !important;
+    border-radius: 10px !important;
+  }
+
+  /* Transaction list */
+  .finance-transactions {
+    padding: 14px 14px 20px 14px !important;
+    border-radius: 20px !important;
+    gap: 12px !important;
+  }
+
+  .finance-transactions-header h3 {
+    font-size: 17px !important;
+  }
+
+  .finance-filter-tabs {
+    width: 100% !important;
+    padding: 3px !important;
+    border-radius: 10px !important;
+  }
+
+  .finance-filter-tabs button {
+    padding: 5px 10px !important;
+    font-size: 12px !important;
+    border-radius: 7px !important;
+  }
+
+  .finance-transaction-list {
+    gap: 8px !important;
+    max-height: 400px !important;
+  }
+
+  .finance-transaction-item {
+    padding: 12px !important;
+    border-radius: 14px !important;
+    gap: 10px !important;
+  }
+
+  .finance-transaction-item .finance-txn-icon {
+    width: 40px !important;
+    height: 40px !important;
+    border-radius: 10px !important;
+    font-size: 16px !important;
+  }
+
+  .finance-transaction-item .finance-txn-title {
+    font-size: 14px !important;
+  }
+
+  .finance-transaction-item .finance-txn-meta {
+    font-size: 11px !important;
+  }
+
+  .finance-transaction-item .finance-txn-amount {
+    font-size: 14px !important;
+  }
+
+  .finance-transaction-item .finance-txn-date {
+    font-size: 10px !important;
+  }
+
+  .finance-transaction-item .finance-txn-delete {
+    padding: 4px !important;
+    font-size: 14px !important;
+  }
+
+  /* Modal adjustments */
+  .finance-modal-overlay {
+    padding: 12px !important;
+    align-items: flex-end !important;
+  }
+
+  .finance-modal {
+    max-width: 100% !important;
+    padding: 24px 20px !important;
+    border-radius: 24px 24px 0 0 !important;
+    max-height: 90vh !important;
+    overflow-y: auto !important;
+  }
+
+  .finance-modal .finance-modal-title {
+    font-size: 20px !important;
+  }
+
+  .finance-modal .finance-form-row {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+
+  /* Meta modal */
+  .finance-meta-modal {
+    max-width: 100% !important;
+    padding: 24px 20px !important;
+    border-radius: 24px 24px 0 0 !important;
+  }
+}
+
+/* ================================================
+   VERY SMALL MOBILE (max-width: 400px)
+   Ultra compact
+   ================================================ */
+@media (max-width: 400px) {
+  .finance-page {
+    padding: 12px 8px !important;
+    gap: 12px !important;
+  }
+
+  .finance-actions {
+    flex-direction: column !important;
+  }
+
+  .finance-title {
+    font-size: 20px !important;
+  }
+
+  .finance-summary-grid > div {
+    padding: 14px !important;
+  }
+
+  .finance-summary-value {
+    font-size: 18px !important;
+  }
+}

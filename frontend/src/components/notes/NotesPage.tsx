@@ -8,6 +8,7 @@ import NotesSidebar from "./NotesSidebar";
 import NoteModal from "./NoteModal";
 import CategoryModal from "./CategoryModal";
 import { Note, Category } from "./types";
+import "./notes-mobile.css";
 
 export default function NotesPage() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -154,15 +155,15 @@ export default function NotesPage() {
   };
 
   return (
-    <div style={styles.page}>
-      <div style={styles.container}>
+    <div style={styles.page} className="notes-page">
+      <div style={styles.container} className="notes-container">
         <NotesHeader
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           onNewNote={() => { setEditingNote(null); setIsModalOpen(true); }}
         />
 
-        <div style={styles.layout}>
+        <div style={styles.layout} className="notes-layout">
           <NotesSidebar
             categories={categoriesWithCounts}
             onAddCategory={() => setIsCategoryModalOpen(true)}
@@ -172,7 +173,7 @@ export default function NotesPage() {
             onSelectCategory={setSelectedCategory}
           />
 
-          <div style={styles.main}>
+          <div style={styles.main} className="notes-main">
             <NotesStats notesCount={notes.length} />
             {loading ? (
               <div style={{ color: "var(--text-secondary)", textAlign: "center", padding: "40px" }}>Loading notes...</div>

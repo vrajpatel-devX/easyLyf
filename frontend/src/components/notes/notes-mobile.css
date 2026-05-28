@@ -1,0 +1,146 @@
+/* ================================================
+   NOTES RESPONSIVE STYLES
+   ================================================ */
+
+/* ================================================
+   TABLET (max-width: 1100px)
+   Grid becomes single column, sidebar moves top
+   ================================================ */
+@media (max-width: 1100px) {
+  .notes-page {
+    padding: 24px 20px !important;
+  }
+
+  .notes-layout {
+    grid-template-columns: 1fr !important;
+    gap: 24px !important;
+  }
+
+  .notes-sidebar {
+    width: 100% !important;
+  }
+
+  /* Make sidebar categories scroll horizontally instead of vertically if possible, or just normal */
+  .notes-sidebar .catList {
+    max-height: 180px !important;
+  }
+
+  .notes-stats-row {
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 12px !important;
+  }
+
+  .notes-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+}
+
+/* ================================================
+   SMALL TABLET (max-width: 850px)
+   Header stacks, grid to 2 columns
+   ================================================ */
+@media (max-width: 850px) {
+  .notes-page {
+    padding: 20px 16px !important;
+  }
+
+  .notes-header {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 16px !important;
+  }
+
+  .notes-header-right {
+    width: 100% !important;
+    flex-wrap: wrap !important;
+  }
+
+  .notes-search-bar {
+    width: 100% !important;
+    flex: 1 !important;
+    min-width: 100% !important;
+  }
+
+  .notes-filter-btn, .notes-new-btn {
+    flex: 1 !important;
+    justify-content: center !important;
+  }
+}
+
+/* ================================================
+   MOBILE (max-width: 600px)
+   Everything single column, compact
+   ================================================ */
+@media (max-width: 600px) {
+  .notes-page {
+    padding: 16px 12px !important;
+  }
+
+  .notes-header-right {
+    gap: 8px !important;
+  }
+
+  .notes-search-bar {
+    padding: 8px 16px !important;
+  }
+
+  .notes-filter-btn, .notes-new-btn {
+    padding: 10px !important;
+    font-size: 13px !important;
+  }
+
+  .notes-stats-row {
+    grid-template-columns: 1fr !important;
+    gap: 8px !important;
+    margin-bottom: 16px !important;
+  }
+
+  .notes-stats-row > div {
+    padding: 16px !important;
+  }
+
+  .notes-grid-wrapper {
+    padding: 16px !important;
+    border-radius: 20px !important;
+    height: auto !important;
+    max-height: 600px !important;
+  }
+
+  .notes-grid {
+    grid-template-columns: 1fr !important;
+    gap: 16px !important;
+  }
+
+  /* Modals */
+  .notes-modal-overlay {
+    padding: 12px !important;
+    align-items: flex-end !important;
+  }
+
+  .notes-modal {
+    max-width: 100% !important;
+    padding: 24px 20px !important;
+    border-radius: 24px 24px 0 0 !important;
+    max-height: 90vh !important;
+    overflow-y: auto !important;
+  }
+}
+
+/* ================================================
+   VERY SMALL MOBILE (max-width: 400px)
+   Ultra compact
+   ================================================ */
+@media (max-width: 400px) {
+  .notes-page {
+    padding: 12px 8px !important;
+  }
+
+  .notes-filter-btn, .notes-new-btn {
+    padding: 8px !important;
+    font-size: 12px !important;
+  }
+
+  .notes-grid-wrapper {
+    padding: 12px !important;
+  }
+}

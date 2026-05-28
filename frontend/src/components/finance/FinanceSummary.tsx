@@ -72,32 +72,32 @@ export const FinanceSummary: React.FC<FinanceSummaryProps> = ({ summary }) => {
   };
 
   return (
-    <div style={styles.container}>
+    <div style={styles.container} className="finance-summary-grid">
       <div style={{ ...styles.card, ...styles.balanceCard }} className="hover-scale">
         <div style={styles.info}>
           <span style={styles.label}>Total Balance</span>
-          <h2 style={styles.value}>₹{summary.balance.toLocaleString()}</h2>
+          <h2 style={styles.value} className="finance-summary-value">₹{summary.balance.toLocaleString()}</h2>
           <span style={{ ...styles.trend, color: "#a855f7" }}>✨ Net Worth</span>
         </div>
-        <div style={styles.icon}>💰</div>
+        <div style={styles.icon} className="finance-summary-icon">💰</div>
       </div>
 
       <div style={{ ...styles.card, ...styles.incomeCard }} className="hover-scale">
         <div style={styles.info}>
           <span style={styles.label}>Monthly Income</span>
-          <h2 style={styles.value}>₹{summary.income.toLocaleString()}</h2>
+          <h2 style={styles.value} className="finance-summary-value">₹{summary.income.toLocaleString()}</h2>
           <span style={{ ...styles.trend, color: "#10b981" }}>↑ Positive flow</span>
         </div>
-        <div style={styles.icon}>📈</div>
+        <div style={styles.icon} className="finance-summary-icon">📈</div>
       </div>
 
       <div style={{ ...styles.card, ...styles.expenseCard }} className="hover-scale">
         <div style={styles.info}>
           <span style={styles.label}>Monthly Expense</span>
-          <h2 style={styles.value}>₹{summary.expense.toLocaleString()}</h2>
+          <h2 style={styles.value} className="finance-summary-value">₹{summary.expense.toLocaleString()}</h2>
           <span style={{ ...styles.trend, color: "#ef4444" }}>↓ Cash outflow</span>
         </div>
-        <div style={styles.icon}>📉</div>
+        <div style={styles.icon} className="finance-summary-icon">📉</div>
       </div>
     </div>
   );

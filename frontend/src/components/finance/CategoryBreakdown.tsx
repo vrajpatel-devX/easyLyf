@@ -139,9 +139,9 @@ export const CategoryBreakdown: React.FC<CategoryBreakdownProps> = ({
   };
 
   return (
-    <div style={styles.container}>
+    <div style={styles.container} className="finance-category-breakdown">
       <div style={styles.header}>
-        <h3 style={styles.title}>{title}</h3>
+        <h3 style={styles.title} className="finance-cat-title">{title}</h3>
         <div style={styles.period}>Monthly</div>
       </div>
 
@@ -154,7 +154,7 @@ export const CategoryBreakdown: React.FC<CategoryBreakdownProps> = ({
 
             return (
               <div key={cat.name} style={{ ...styles.item, opacity: isHidden ? 0.4 : 1 }}>
-                <div style={{ ...styles.iconBox, background: `${meta.color}20`, color: meta.color }}>
+                <div style={{ ...styles.iconBox, background: `${meta.color}20`, color: meta.color }} className="finance-cat-icon-box">
                   {meta.icon}
                 </div>
                 <div style={styles.mainInfo}>

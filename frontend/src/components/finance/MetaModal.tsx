@@ -23,7 +23,7 @@ export const MetaModal: React.FC<MetaModalProps> = ({
 
   return (
     <div className="finance-modal-overlay" onClick={onClose}>
-      <div className="finance-modal" onClick={e => e.stopPropagation()}>
+      <div className="finance-modal finance-meta-modal" onClick={e => e.stopPropagation()}>
         <div className="modal-header">
           <h2>Manage {type === "category" ? "Categories" : "Payment Methods"}</h2>
           <button className="close-btn" onClick={onClose}>✕</button>
