@@ -1,5 +1,7 @@
 "use client";
 
+import "./mobile-view.css";
+
 import { CSSProperties } from "react";
 
 interface Habit {
@@ -116,43 +118,43 @@ export default function HabitDetailPage({ habit, onBack }: HabitDetailPageProps)
   };
 
   return (
-    <div style={styles.overlay} className="custom-scrollbar">
-      <header style={styles.header}>
-        <button style={styles.backBtn} onClick={onBack}>← Back</button>
+    <div style={styles.overlay} className="custom-scrollbar habit-detail-overlay">
+      <header style={styles.header} className="habit-detail-header">
+        <button style={styles.backBtn} onClick={onBack} className="habit-detail-back-btn">← Back</button>
         <div>
-          <h1 style={styles.title}>{habit.name}</h1>
+          <h1 style={styles.title} className="habit-detail-title">{habit.name}</h1>
           <span style={{ color: habit.color, fontSize: "14px", fontWeight: 600 }}>{habit.category}</span>
         </div>
       </header>
 
-      <div style={styles.statsGrid}>
-        <div style={styles.statCard}>
-          <div style={styles.statValue}>{habit.streak}</div>
-          <div style={styles.statLabel}>Current Streak</div>
+      <div style={styles.statsGrid} className="habit-detail-stats-grid">
+        <div style={styles.statCard} className="habit-detail-stat-card">
+          <div style={styles.statValue} className="habit-detail-stat-value">{habit.streak}</div>
+          <div style={styles.statLabel} className="habit-detail-stat-label">Current Streak</div>
         </div>
-        <div style={styles.statCard}>
-          <div style={styles.statValue}>{Math.round((habit.progress.filter(Boolean).length / 7) * 100)}%</div>
-          <div style={styles.statLabel}>Completion Rate</div>
+        <div style={styles.statCard} className="habit-detail-stat-card">
+          <div style={styles.statValue} className="habit-detail-stat-value">{Math.round((habit.progress.filter(Boolean).length / 7) * 100)}%</div>
+          <div style={styles.statLabel} className="habit-detail-stat-label">Completion Rate</div>
         </div>
-        <div style={styles.statCard}>
-          <div style={styles.statValue}>{habit.progress.filter(Boolean).length}</div>
-          <div style={styles.statLabel}>Total Completed</div>
+        <div style={styles.statCard} className="habit-detail-stat-card">
+          <div style={styles.statValue} className="habit-detail-stat-value">{habit.progress.filter(Boolean).length}</div>
+          <div style={styles.statLabel} className="habit-detail-stat-label">Total Completed</div>
         </div>
-        <div style={styles.statCard}>
-          <div style={styles.statValue}>{habit.streak}d</div>
-          <div style={styles.statLabel}>Best Streak</div>
+        <div style={styles.statCard} className="habit-detail-stat-card">
+          <div style={styles.statValue} className="habit-detail-stat-value">{habit.streak}d</div>
+          <div style={styles.statLabel} className="habit-detail-stat-label">Best Streak</div>
         </div>
       </div>
 
       <div style={styles.mainSection}>
-        <div style={styles.calendarCard}>
+        <div style={styles.calendarCard} className="habit-detail-calendar-card">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <h3 style={styles.cardTitle}>Yearly Activity Heatmap</h3>
+            <h3 style={styles.cardTitle} className="habit-detail-card-title">Yearly Activity Heatmap</h3>
             <select style={{ background: "rgba(255, 255, 255, 0.05)", border: "1px solid var(--border-glass)", borderRadius: "10px", padding: "6px 12px", color: "white", fontSize: "12px", outline: "none" }}>
               <option>2026</option>
             </select>
           </div>
-          <div style={{ display: "flex", gap: "12px", width: "100%", overflowX: "auto", paddingBottom: "10px" }} className="custom-scrollbar-horizontal">
+          <div style={{ display: "flex", gap: "12px", width: "100%", overflowX: "auto", paddingBottom: "10px" }} className="custom-scrollbar-horizontal habit-detail-heatmap-scroll">
             {/* Left side day labels */}
             <div style={{ 
               display: "flex", 
@@ -165,76 +167,100 @@ export default function HabitDetailPage({ habit, onBack }: HabitDetailPageProps)
               textAlign: "right",
               minWidth: "25px"
             }}>
+              <div style={{ height: "11px", display: "flex", alignItems: "center", justifyContent: "flex-end" }}>SUN</div>
               <div style={{ height: "11px", display: "flex", alignItems: "center", justifyContent: "flex-end" }}></div>
-              <div style={{ height: "11px", display: "flex", alignItems: "center", justifyContent: "flex-end" }}>MON</div>
+              <div style={{ height: "11px", display: "flex", alignItems: "center", justifyContent: "flex-end" }}>TUE</div>
               <div style={{ height: "11px", display: "flex", alignItems: "center", justifyContent: "flex-end" }}></div>
-              <div style={{ height: "11px", display: "flex", alignItems: "center", justifyContent: "flex-end" }}>WED</div>
+              <div style={{ height: "11px", display: "flex", alignItems: "center", justifyContent: "flex-end" }}>THU</div>
               <div style={{ height: "11px", display: "flex", alignItems: "center", justifyContent: "flex-end" }}></div>
-              <div style={{ height: "11px", display: "flex", alignItems: "center", justifyContent: "flex-end" }}>FRI</div>
-              <div style={{ height: "11px", display: "flex", alignItems: "center", justifyContent: "flex-end" }}></div>
+              <div style={{ height: "11px", display: "flex", alignItems: "center", justifyContent: "flex-end" }}>SAT</div>
             </div>
 
             <div style={{ display: "flex", gap: "16px" }}>
               {(() => {
                 const year = new Date().getFullYear();
-                let cumulativeWeeks = 0;
-                return [
-                  { name: "JAN", weeks: 4 }, { name: "FEB", weeks: 4 }, { name: "MAR", weeks: 4 },
-                  { name: "APR", weeks: 4 }, { name: "MAY", weeks: 5 }, { name: "JUN", weeks: 4 },
-                  { name: "JUL", weeks: 4 }, { name: "AUG", weeks: 5 }, { name: "SEP", weeks: 4 },
-                  { name: "OCT", weeks: 4 }, { name: "NOV", weeks: 4 }, { name: "DEC", weeks: 5 }
-                ].map((month) => {
-                  const offset = cumulativeWeeks * 7;
-                  cumulativeWeeks += month.weeks;
-                  return { ...month, offset };
-                }).map((month) => (
-                  <div key={month.name} style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-                    <span style={{ fontSize: "10px", color: "var(--text-muted)", fontWeight: 600 }}>{month.name}</span>
-                    <div style={{ 
-                      display: "grid", 
-                      gridTemplateColumns: `repeat(${month.weeks}, 1fr)`, 
-                      gridTemplateRows: "repeat(7, 1fr)",
-                      gap: "4px",
-                      background: "rgba(255, 255, 255, 0.01)",
-                      padding: "8px",
-                      borderRadius: "8px"
-                    }}>
-                      {Array.from({ length: month.weeks * 7 }, (_, i) => {
-                        const dayOffset = month.offset + i;
-                        const dateForBox = new Date(year, 0, 1);
-                        dateForBox.setDate(dateForBox.getDate() + dayOffset);
-                        
-                        const dateString = new Date(dateForBox.getTime() - (dateForBox.getTimezoneOffset() * 60000)).toISOString().split('T')[0];
-                        const isCompleted = habit.completed_dates && habit.completed_dates.includes(dateString);
-                        const isFuture = dateForBox > new Date();
+                const monthsList = [
+                  { name: "JAN", index: 0 },
+                  { name: "FEB", index: 1 },
+                  { name: "MAR", index: 2 },
+                  { name: "APR", index: 3 },
+                  { name: "MAY", index: 4 },
+                  { name: "JUN", index: 5 },
+                  { name: "JUL", index: 6 },
+                  { name: "AUG", index: 7 },
+                  { name: "SEP", index: 8 },
+                  { name: "OCT", index: 9 },
+                  { name: "NOV", index: 10 },
+                  { name: "DEC", index: 11 }
+                ];
 
-                        return (
-                          <div 
-                            key={i} 
-                            style={{ 
-                              ...styles.heatBox, 
-                              background: isCompleted ? habit.color : "rgba(255, 255, 255, 0.05)",
-                              opacity: isCompleted ? 1 : (isFuture ? 0.15 : 1),
-                              boxShadow: isCompleted ? `0 0 8px ${habit.color}60` : "none"
-                            }} 
-                            title={`${dateString}${isCompleted ? ' (Completed)' : ''}`}
-                          />
-                        );
-                      })}
+                return monthsList.map((month) => {
+                  const startDate = new Date(year, month.index, 1);
+                  const startDay = startDate.getDay();
+                  const daysToRollBack = startDay; // Roll back to nearest Sunday
+                  startDate.setDate(startDate.getDate() - daysToRollBack);
+
+                  const endDate = new Date(year, month.index + 1, 0);
+                  const endDay = endDate.getDay();
+                  const daysToRollForward = 6 - endDay; // Roll forward to nearest Saturday
+                  endDate.setDate(endDate.getDate() + daysToRollForward);
+
+                  const daysInGrid: Date[] = [];
+                  const curr = new Date(startDate);
+                  while (curr <= endDate) {
+                    daysInGrid.push(new Date(curr));
+                    curr.setDate(curr.getDate() + 1);
+                  }
+
+                  const weeksCount = Math.ceil(daysInGrid.length / 7);
+
+                  return (
+                    <div key={month.name} style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                      <span style={{ fontSize: "10px", color: "var(--text-muted)", fontWeight: 600 }}>{month.name}</span>
+                      <div style={{ 
+                        display: "grid", 
+                        gridTemplateColumns: `repeat(${weeksCount}, 1fr)`, 
+                        gridTemplateRows: "repeat(7, 1fr)",
+                        gridAutoFlow: "column",
+                        gap: "4px",
+                        background: "rgba(255, 255, 255, 0.01)",
+                        padding: "8px",
+                        borderRadius: "8px"
+                      }}>
+                        {daysInGrid.map((dateForBox, i) => {
+                          const dateString = new Date(dateForBox.getTime() - (dateForBox.getTimezoneOffset() * 60000)).toISOString().split('T')[0];
+                          const isCompleted = habit.completed_dates && habit.completed_dates.includes(dateString);
+                          const isFuture = dateForBox > new Date();
+                          const isCurrentMonth = dateForBox.getMonth() === month.index;
+
+                          return (
+                            <div 
+                              key={i} 
+                              style={{ 
+                                ...styles.heatBox, 
+                                background: isCompleted ? habit.color : "rgba(255, 255, 255, 0.05)",
+                                opacity: !isCurrentMonth ? 0.15 : 1,
+                                boxShadow: isCompleted && isCurrentMonth ? `0 0 8px ${habit.color}60` : "none"
+                              }} 
+                              title={`${dateString}${isCompleted ? ' (Completed)' : ''}`}
+                            />
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
-                ));
+                  );
+                });
               })()}
             </div>
           </div>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "18px" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "18px" }} className="habit-detail-charts-grid">
           {/* Monthly Progress Bar Chart */}
-          <div style={{ ...styles.calendarCard, background: "rgba(255, 255, 255, 0.02)", border: "1px solid rgba(255, 255, 255, 0.05)" }}>
+          <div style={{ ...styles.calendarCard, background: "rgba(255, 255, 255, 0.02)", border: "1px solid rgba(255, 255, 255, 0.05)" }} className="habit-detail-calendar-card">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
               <div>
-                <h3 style={styles.cardTitle}>Monthly Progress</h3>
+                <h3 style={styles.cardTitle} className="habit-detail-card-title">Monthly Progress</h3>
                 <p style={{ fontSize: "12px", color: "var(--text-muted)", margin: "4px 0 0 0" }}>Activity breakdown by month</p>
               </div>
               <select style={{ background: "rgba(255, 255, 255, 0.05)", border: "1px solid rgba(255, 255, 255, 0.1)", borderRadius: "10px", padding: "6px 12px", color: "white", fontSize: "12px", outline: "none" }}>
@@ -337,12 +363,16 @@ export default function HabitDetailPage({ habit, onBack }: HabitDetailPageProps)
                         }} />
                       )}
                     </div>
-                    <span style={{ 
-                      fontSize: "10px", 
-                      color: item.p > 0 ? "white" : "var(--text-muted)", 
-                      fontWeight: item.p > 0 ? 600 : 400,
-                      letterSpacing: "0.3px"
-                    }}>{item.m.toUpperCase()}</span>
+                    <span 
+                      className="habit-bar-month-label"
+                      data-short={item.m.toUpperCase().charAt(0)}
+                      style={{ 
+                        fontSize: "10px", 
+                        color: item.p > 0 ? "white" : "var(--text-muted)", 
+                        fontWeight: item.p > 0 ? 600 : 400,
+                        letterSpacing: "0.3px"
+                      }}
+                    >{item.m.toUpperCase()}</span>
                   </div>
                 ))}
               </div>
@@ -350,8 +380,8 @@ export default function HabitDetailPage({ habit, onBack }: HabitDetailPageProps)
           </div>
 
           {/* Week Overview */}
-          <div style={styles.calendarCard}>
-            <h3 style={styles.cardTitle}>Week Overview</h3>
+          <div style={styles.calendarCard} className="habit-detail-calendar-card">
+            <h3 style={styles.cardTitle} className="habit-detail-card-title">Week Overview</h3>
             <div style={{ display: "flex", justifyContent: "space-between", marginTop: "20px" }}>
               {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day, i) => (
                 <div key={day} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "12px" }}>

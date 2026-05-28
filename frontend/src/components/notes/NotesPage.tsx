@@ -11,7 +11,6 @@ import { Note, Category } from "./types";
 import "./notes-mobile.css";
 
 export default function NotesPage() {
-  const [searchQuery, setSearchQuery] = useState("");
   const [notes, setNotes] = useState<Note[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
@@ -110,14 +109,9 @@ export default function NotesPage() {
     const isHidden = note.tags?.some(tag => hiddenCategories.includes(tag));
     if (isHidden) return false;
 
-    const searchLower = searchQuery.toLowerCase();
-    const titleMatch = note.title?.toLowerCase().includes(searchLower) ?? false;
-    const contentMatch = note.content?.toLowerCase().includes(searchLower) ?? false;
-    const matchesSearch = titleMatch || contentMatch || searchQuery === "";
-
     const matchesCategory = selectedCategory === "All" || note.tags?.includes(selectedCategory);
 
-    return matchesSearch && matchesCategory;
+    return matchesCategory;
   });
 
   const categoriesWithCounts = categories.map(cat => ({
@@ -129,10 +123,11 @@ export default function NotesPage() {
     page: {
       padding: "32px",
       height: "100%",
+      flex: 1,
+      overflow: "hidden",
       background: "#000000",
       display: "flex",
       flexDirection: "column",
-      overflow: "hidden",
     },
     container: {
       width: "100%",
@@ -140,41 +135,46 @@ export default function NotesPage() {
       display: "flex",
       flexDirection: "column",
       height: "100%",
+      overflow: "hidden",
     },
     layout: {
       display: "grid",
       gridTemplateColumns: "300px 1fr",
-      gap: "32px",
+      gridTemplateRows: "auto 1fr",
+      gridTemplateAreas: `
+        "sidebar stats"
+        "sidebar grid"
+      `,
+      gap: "0 32px",
       flex: 1,
       overflow: "hidden",
     },
-    main: {
-      display: "flex",
-      flexDirection: "column",
-    }
   };
 
   return (
     <div style={styles.page} className="notes-page">
       <div style={styles.container} className="notes-container">
         <NotesHeader
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
           onNewNote={() => { setEditingNote(null); setIsModalOpen(true); }}
         />
 
         <div style={styles.layout} className="notes-layout">
-          <NotesSidebar
-            categories={categoriesWithCounts}
-            onAddCategory={() => setIsCategoryModalOpen(true)}
-            hiddenCategories={hiddenCategories}
-            onToggleVisibility={toggleCategoryVisibility}
-            selectedCategory={selectedCategory}
-            onSelectCategory={setSelectedCategory}
-          />
+          <div style={{ gridArea: "sidebar", overflow: "hidden", display: "flex", flexDirection: "column" }} className="notes-sidebar-container">
+            <NotesSidebar
+              categories={categoriesWithCounts}
+              onAddCategory={() => setIsCategoryModalOpen(true)}
+              hiddenCategories={hiddenCategories}
+              onToggleVisibility={toggleCategoryVisibility}
+              selectedCategory={selectedCategory}
+              onSelectCategory={setSelectedCategory}
+            />
+          </div>
 
-          <div style={styles.main} className="notes-main">
+          <div style={{ gridArea: "stats" }} className="notes-stats-container">
             <NotesStats notesCount={notes.length} />
+          </div>
+
+          <div style={{ gridArea: "grid", overflow: "hidden", display: "flex", flexDirection: "column" }} className="notes-grid-container">
             {loading ? (
               <div style={{ color: "var(--text-secondary)", textAlign: "center", padding: "40px" }}>Loading notes...</div>
             ) : (

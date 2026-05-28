@@ -1,0 +1,559 @@
+/* ============================================
+   HABITS MODULE - MOBILE RESPONSIVE STYLES
+   Breakpoints: 1024px, 768px, 480px, 360px
+   ============================================ */
+
+/* ─────────────────────────────────────────────
+   TABLET LANDSCAPE & SMALL DESKTOP (≤1024px)
+   ───────────────────────────────────────────── */
+
+/* ─────────────────────────────────────────────
+   COMPACT VIEW (≤600px) – Detail Page charts
+   ───────────────────────────────────────────── */
+@media (max-width: 600px) {
+
+  /* Monthly Progress bar chart: shrink columns */
+  .habit-bar-month-label {
+    font-size: 0 !important;  /* hide full text */
+    letter-spacing: 0 !important;
+  }
+
+  /* Show single letter using data-short attribute */
+  .habit-bar-month-label::before {
+    content: attr(data-short);
+    font-size: 9px;
+  }
+
+  /* Heatmap boxes smaller */
+  .habit-detail-heatmap-scroll {
+    gap: 4px !important;
+  }
+}
+
+
+/* ─────────────────────────────────────────────
+   TABLET PORTRAIT (≤768px)
+   ───────────────────────────────────────────── */
+@media (max-width: 1260px) {
+
+  /* HabitsPage: stack layout vertically, hide sidebar by default */
+  .habits-page-layout {
+    grid-template-columns: 1fr !important;
+    gap: 20px !important;
+  }
+
+  .habits-page {
+    padding: 16px !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+  }
+
+  .habits-page-header {
+    margin-bottom: 16px !important;
+  }
+
+  .habits-page-title {
+    font-size: 24px !important;
+  }
+
+  .habits-page-subtitle {
+    font-size: 13px !important;
+  }
+
+  .habits-page-add-btn {
+    padding: 10px 20px !important;
+    font-size: 13px !important;
+  }
+
+  /* HabitSidebar: keep categories vertical */
+  .habit-sidebar {
+    gap: 16px !important;
+  }
+
+  .habit-sidebar-card {
+    padding: 20px !important;
+    border-radius: 24px !important;
+  }
+
+  .habit-sidebar-cat-list {
+    flex-direction: column !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    max-height: 145px !important;
+    gap: 8px !important;
+    padding-bottom: 0 !important;
+  }
+
+  .habit-sidebar-cat-item {
+    width: 100% !important;
+  }
+
+  .habit-sidebar-insights {
+    display: none !important;
+  }
+
+  /* HabitCard: switch to stacked layout */
+  .habit-card {
+    grid-template-columns: 1fr !important;
+    gap: 16px !important;
+    padding: 20px !important;
+    border-radius: 16px !important;
+  }
+
+  .habit-card-info {
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+  }
+
+  .habit-progress-grid {
+    gap: 8px !important;
+    justify-content: space-between !important;
+  }
+
+  .habit-day-circle {
+    width: 32px !important;
+    height: 32px !important;
+  }
+
+  .habit-streak-wrapper {
+    justify-content: space-between !important;
+    padding-right: 0 !important;
+  }
+
+  /* HabitCalendarStrip: stack vertically */
+  .habit-calendar-strip {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+    padding: 0 16px 8px 16px !important;
+  }
+
+  .habit-calendar-strip-title {
+    text-align: center !important;
+  }
+
+  .habit-calendar-dates-grid {
+    justify-content: space-between !important;
+  }
+
+  .habit-calendar-stats-label {
+    text-align: center !important;
+  }
+
+  /* HabitStats: 3 cols still work, just smaller */
+  .habit-stats-grid {
+    gap: 12px !important;
+  }
+
+  .habit-stat-card {
+    padding: 16px !important;
+    border-radius: 16px !important;
+  }
+
+  .habit-stat-value {
+    font-size: 20px !important;
+  }
+
+  /* Habits container */
+  .habits-container {
+    padding: 20px !important;
+    border-radius: 24px !important;
+  }
+
+  /* ── MODALS ── */
+  .habit-create-modal {
+    max-width: 90vw !important;
+    padding: 28px !important;
+    border-radius: 24px !important;
+    margin: 16px !important;
+  }
+
+  .habit-category-modal {
+    max-width: 90vw !important;
+    padding: 20px !important;
+    border-radius: 20px !important;
+    margin: 16px !important;
+  }
+
+  /* HabitDetailPage */
+  .habit-detail-overlay {
+    padding: 16px !important;
+    gap: 16px !important;
+  }
+
+  .habit-detail-title {
+    font-size: 22px !important;
+  }
+
+  .habit-detail-stats-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 12px !important;
+  }
+
+  .habit-detail-stat-card {
+    padding: 16px !important;
+    border-radius: 16px !important;
+  }
+
+  .habit-detail-stat-value {
+    font-size: 20px !important;
+  }
+
+  .habit-detail-charts-grid {
+    grid-template-columns: 1fr !important;
+    gap: 16px !important;
+  }
+
+  .habit-detail-calendar-card {
+    padding: 14px !important;
+    border-radius: 20px !important;
+  }
+
+  .habit-detail-heatmap-scroll {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+}
+
+/* ─────────────────────────────────────────────
+   MOBILE (≤480px)
+   ───────────────────────────────────────────── */
+@media (max-width: 480px) {
+
+  .habits-page {
+    padding: 12px !important;
+  }
+
+  .habits-page-header {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 12px !important;
+    margin-bottom: 16px !important;
+  }
+
+  .habits-page-title {
+    font-size: 22px !important;
+  }
+
+  .habits-page-add-btn {
+    width: 100% !important;
+    text-align: center !important;
+    padding: 12px 20px !important;
+    font-size: 14px !important;
+  }
+
+  /* HabitCard */
+  .habit-card {
+    padding: 16px !important;
+    border-radius: 14px !important;
+    gap: 14px !important;
+  }
+
+  .habit-card-name {
+    font-size: 15px !important;
+  }
+
+  .habit-progress-grid {
+    gap: 6px !important;
+  }
+
+  .habit-day-circle {
+    width: 24px !important;
+    height: 24px !important;
+  }
+
+  .habit-day-label {
+    font-size: 9px !important;
+  }
+
+  .habit-streak-value {
+    font-size: 16px !important;
+  }
+
+  /* HabitStats: 1 column on very small */
+  .habit-stats-grid {
+    grid-template-columns: 1fr 1fr 1fr !important;
+    gap: 8px !important;
+  }
+
+  .habit-stat-card {
+    padding: 12px !important;
+    border-radius: 14px !important;
+  }
+
+  .habit-stat-value {
+    font-size: 18px !important;
+  }
+
+  .habit-stat-label {
+    font-size: 11px !important;
+  }
+
+  /* Habits container */
+  .habits-container {
+    padding: 16px !important;
+    border-radius: 20px !important;
+  }
+
+  /* HabitSidebar: preserve vertical card styling */
+  .habit-sidebar-card {
+    padding: 16px !important;
+    border-radius: 20px !important;
+  }
+
+  .habit-sidebar-card-title {
+    font-size: 15px !important;
+    margin-bottom: 14px !important;
+  }
+
+  .habit-sidebar-cat-list {
+    gap: 8px !important;
+  }
+
+  .habit-sidebar-cat-name {
+    font-size: 13px !important;
+  }
+
+  /* HabitCalendarStrip */
+  .habit-calendar-strip {
+    padding: 0 12px 8px 12px !important;
+  }
+
+  .habit-calendar-month-title {
+    font-size: 14px !important;
+  }
+
+  .habit-calendar-dates-grid {
+    gap: 6px !important;
+  }
+
+  .habit-calendar-date-circle {
+    width: 28px !important;
+    height: 28px !important;
+    font-size: 12px !important;
+  }
+
+  .habit-calendar-day-name {
+    font-size: 9px !important;
+  }
+
+  /* Modals */
+  .habit-create-modal {
+    max-width: 100vw !important;
+    padding: 24px 20px !important;
+    border-radius: 20px !important;
+    margin: 12px !important;
+    gap: 24px !important;
+  }
+
+  .habit-create-modal-title {
+    font-size: 20px !important;
+  }
+
+  .habit-create-modal-input {
+    padding: 14px !important;
+    font-size: 14px !important;
+    border-radius: 14px !important;
+  }
+
+  .habit-create-modal-footer {
+    flex-direction: column !important;
+    gap: 8px !important;
+  }
+
+  .habit-create-modal-footer button {
+    width: 100% !important;
+    text-align: center !important;
+  }
+
+  .habit-category-modal {
+    max-width: 100vw !important;
+    padding: 16px !important;
+    border-radius: 16px !important;
+    margin: 12px !important;
+  }
+
+  .habit-category-input-group {
+    flex-wrap: wrap !important;
+  }
+
+  /* HabitDetailPage */
+  .habit-detail-overlay {
+    padding: 12px !important;
+    gap: 14px !important;
+  }
+
+  .habit-detail-header {
+    gap: 12px !important;
+  }
+
+  .habit-detail-back-btn {
+    padding: 8px 12px !important;
+    font-size: 13px !important;
+    border-radius: 10px !important;
+  }
+
+  .habit-detail-title {
+    font-size: 20px !important;
+  }
+
+  .habit-detail-stats-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 10px !important;
+  }
+
+  .habit-detail-stat-card {
+    padding: 14px !important;
+    border-radius: 14px !important;
+  }
+
+  .habit-detail-stat-value {
+    font-size: 18px !important;
+  }
+
+  .habit-detail-stat-label {
+    font-size: 12px !important;
+  }
+
+  .habit-detail-calendar-card {
+    padding: 12px !important;
+    border-radius: 16px !important;
+  }
+
+  .habit-detail-card-title {
+    font-size: 16px !important;
+  }
+
+  .habit-detail-week-day-circle {
+    width: 30px !important;
+    height: 30px !important;
+  }
+
+  .habit-detail-heatmap-scroll {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+}
+
+/* ─────────────────────────────────────────────
+   SMALL MOBILE (≤360px)
+   ───────────────────────────────────────────── */
+@media (max-width: 360px) {
+
+  .habits-page {
+    padding: 8px !important;
+  }
+
+  .habits-page-title {
+    font-size: 20px !important;
+  }
+
+  /* HabitCard: even more compact */
+  .habit-card {
+    padding: 14px !important;
+    border-radius: 12px !important;
+    gap: 12px !important;
+  }
+
+  .habit-card-name {
+    font-size: 14px !important;
+  }
+
+  .habit-card-category {
+    font-size: 10px !important;
+    padding: 2px 8px !important;
+  }
+
+  .habit-day-circle {
+    width: 20px !important;
+    height: 20px !important;
+  }
+
+  .habit-day-label {
+    font-size: 8px !important;
+  }
+
+  .habit-day-check {
+    font-size: 10px !important;
+  }
+
+  /* Stats */
+  .habit-stats-grid {
+    grid-template-columns: 1fr 1fr 1fr !important;
+    gap: 6px !important;
+  }
+
+  .habit-stat-card {
+    padding: 10px !important;
+  }
+
+  .habit-stat-value {
+    font-size: 16px !important;
+  }
+
+  .habit-stat-label {
+    font-size: 10px !important;
+  }
+
+  /* Habits container */
+  .habits-container {
+    padding: 12px !important;
+    border-radius: 16px !important;
+  }
+
+  .habits-list {
+    gap: 12px !important;
+  }
+
+  /* Calendar strip */
+  .habit-calendar-strip {
+    padding: 0 8px 6px 8px !important;
+  }
+
+  .habit-calendar-date-circle {
+    width: 24px !important;
+    height: 24px !important;
+    font-size: 11px !important;
+  }
+
+  /* Modals */
+  .habit-create-modal {
+    padding: 20px 16px !important;
+    border-radius: 18px !important;
+    margin: 8px !important;
+  }
+
+  .habit-category-modal {
+    padding: 14px !important;
+    border-radius: 14px !important;
+    margin: 8px !important;
+  }
+
+  /* Detail Page */
+  .habit-detail-overlay {
+    padding: 8px !important;
+    gap: 12px !important;
+  }
+
+  .habit-detail-title {
+    font-size: 18px !important;
+  }
+
+  .habit-detail-stats-grid {
+    gap: 8px !important;
+  }
+
+  .habit-detail-stat-card {
+    padding: 12px !important;
+    border-radius: 12px !important;
+  }
+
+  .habit-detail-stat-value {
+    font-size: 16px !important;
+  }
+
+  .habit-detail-week-day-circle {
+    width: 26px !important;
+    height: 26px !important;
+  }
+}

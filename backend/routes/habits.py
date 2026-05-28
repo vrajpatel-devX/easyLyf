@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from typing import List
 import json
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from db import get_db
 from models import Habit
@@ -112,10 +112,10 @@ def delete_habit(habit_id: int, db: Session = Depends(get_db)):
 @router.post("/{habit_id}/toggle-date", response_model=HabitResponse)
 def toggle_habit_date(habit_id: int, date: str, db: Session = Depends(get_db)):
     """Toggle a completed date for a habit."""
-    # Prevent toggling future dates
+    # Prevent toggling future dates (with timezone tolerance)
     try:
         parsed_date = datetime.strptime(date, "%Y-%m-%d").date()
-        if parsed_date > datetime.now().date():
+        if parsed_date > (datetime.now() + timedelta(days=1)).date():
             raise HTTPException(status_code=400, detail="Cannot mark habits complete for future dates.")
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid date format. Use YYYY-MM-DD.")

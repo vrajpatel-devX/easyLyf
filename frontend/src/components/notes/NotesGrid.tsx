@@ -18,7 +18,8 @@ export default function NotesGrid({ notes, onEdit, onDelete }: NotesGridProps) {
       border: "1px solid rgba(255, 255, 255, 0.05)",
       borderRadius: "28px",
       padding: "24px",
-      height: "592px", // 2 rows of 260px + 20px gap + 48px padding + 4px buffer
+      flex: 1,
+      minHeight: 0,
       overflowY: "auto",
     },
     grid: {

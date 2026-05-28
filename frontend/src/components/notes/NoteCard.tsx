@@ -111,6 +111,7 @@ export default function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
   return (
     <div
       style={styles.card}
+      className="note-card"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
@@ -119,11 +120,11 @@ export default function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
         <h3 style={styles.title}>{note.title || "Untitled Note"}</h3>
         <span style={{ fontSize: "16px", opacity: 0.3 }}>⋮</span>
       </div>
-      <div style={styles.content}>
+      <div style={styles.content} className="note-card-content">
         <p style={{ margin: 0, whiteSpace: "pre-wrap" }}>{note.content}</p>
       </div>
       <div style={styles.footer}>
-        <div style={styles.tags}>
+        <div style={styles.tags} className="note-card-tags">
           {note.tags.map(tag => (
             <span key={tag} style={styles.tag}>
               {tag}

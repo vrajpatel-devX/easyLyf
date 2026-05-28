@@ -1,5 +1,7 @@
 "use client";
 
+import "./mobile-view.css";
+
 import { CSSProperties } from "react";
 
 export default function HabitCalendarStrip() {
@@ -76,15 +78,15 @@ export default function HabitCalendarStrip() {
   };
 
   return (
-    <div style={styles.container}>
+    <div style={styles.container} className="habit-calendar-strip">
       <div style={styles.titleSection}>
-        <h2 style={styles.monthTitle}>This Week</h2>
+        <h2 style={styles.monthTitle} className="habit-calendar-month-title">This Week</h2>
       </div>
 
-      <div style={styles.datesGrid}>
+      <div style={styles.datesGrid} className="habit-calendar-dates-grid">
         {weekDates.map((d, idx) => (
           <div key={idx} style={styles.dateItem}>
-            <span style={styles.dayName}>{d.dayName}</span>
+            <span style={styles.dayName} className="habit-calendar-day-name">{d.dayName}</span>
             <div style={{
               ...styles.dateCircle,
               ...(d.isToday ? styles.activeCircle : styles.inactiveCircle)
@@ -96,7 +98,7 @@ export default function HabitCalendarStrip() {
       </div>
 
       <div style={{ textAlign: "right" }}>
-        <span style={{ fontSize: "11px", color: "var(--text-muted)", fontWeight: 600, textTransform: "uppercase" }}>Stats</span>
+        <span style={{ fontSize: "11px", color: "var(--text-muted)", fontWeight: 600, textTransform: "uppercase" }} className="habit-calendar-stats-label">Stats</span>
       </div>
     </div>
   );

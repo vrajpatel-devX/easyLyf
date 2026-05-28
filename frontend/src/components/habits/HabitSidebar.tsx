@@ -1,5 +1,7 @@
 "use client";
 
+import "./mobile-view.css";
+
 import { CSSProperties } from "react";
 
 interface Category {
@@ -105,10 +107,10 @@ export default function HabitSidebar({
   };
 
   return (
-    <aside style={styles.sidebar}>
-      <div style={styles.card}>
-        <h3 style={styles.cardTitle}>Categories</h3>
-        <div style={styles.catList} className="custom-scrollbar">
+    <aside style={styles.sidebar} className="habit-sidebar">
+      <div style={styles.card} className="habit-sidebar-card">
+        <h3 style={styles.cardTitle} className="habit-sidebar-card-title">Categories</h3>
+        <div style={styles.catList} className="custom-scrollbar habit-sidebar-cat-list">
           {categories.map(cat => (
             <div
               key={cat.name}
@@ -167,7 +169,7 @@ export default function HabitSidebar({
         </div>
       </div>
 
-      <div style={{ ...styles.card, background: "linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(17, 24, 39, 0) 100%)", borderColor: "rgba(59, 130, 246, 0.2)" }}>
+      <div style={{ ...styles.card, background: "linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(17, 24, 39, 0) 100%)", borderColor: "rgba(59, 130, 246, 0.2)" }} className="habit-sidebar-insights">
         <h3 style={styles.cardTitle}>Insights</h3>
         <div style={{ fontSize: "13px", color: "var(--text-secondary)", lineHeight: 1.6 }}>
           You're <span style={{ color: "var(--accent-green)", fontWeight: 600 }}>15%</span> more consistent than last week. Keep it up!

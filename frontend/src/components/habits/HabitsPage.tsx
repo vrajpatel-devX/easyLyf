@@ -1,5 +1,7 @@
 "use client";
 
+import "./mobile-view.css";
+
 import { useState, useEffect, CSSProperties } from "react";
 import HabitCard from "./HabitCard";
 import HabitStats from "./HabitStats";
@@ -224,11 +226,12 @@ export default function HabitsPage() {
       overflow: "hidden",
     },
     mainContent: {
-      overflowY: "auto",
+      overflow: "hidden",
       paddingRight: "8px",
       display: "flex",
       flexDirection: "column",
       gap: "24px",
+      flex: 1,
     },
     habitsContainer: {
       background: "rgba(255, 255, 255, 0.02)",
@@ -238,6 +241,8 @@ export default function HabitsPage() {
       display: "flex",
       flexDirection: "column",
       gap: "8px",
+      overflowY: "auto",
+      flex: 1,
     },
     habitsList: {
       display: "flex",
@@ -247,7 +252,7 @@ export default function HabitsPage() {
   };
 
   return (
-    <div style={styles.page}>
+    <div style={styles.page} className="habits-page">
       {selectedHabit && (
         <HabitDetailPage
           habit={selectedHabit}
@@ -274,22 +279,23 @@ export default function HabitsPage() {
         onRefresh={fetchCategories}
       />
 
-      <header style={styles.header}>
+      <header style={styles.header} className="habits-page-header">
         <div>
-          <h1 style={styles.title}>Habit Tracker</h1>
-          <p style={{ color: "var(--text-secondary)", fontSize: "14px", marginTop: "4px" }}>
+          <h1 style={styles.title} className="habits-page-title">Habit Tracker</h1>
+          <p style={{ color: "var(--text-secondary)", fontSize: "14px", marginTop: "4px" }} className="habits-page-subtitle">
             Consistency is the key to transformation.
           </p>
         </div>
         <button
           style={styles.addBtn}
+          className="habits-page-add-btn"
           onClick={() => setIsCreateModalOpen(true)}
         >
           + New Habit
         </button>
       </header>
 
-      <div style={styles.layout}>
+      <div style={styles.layout} className="habits-page-layout">
         <HabitSidebar
           categories={categories}
           selectedCategory={selectedCategory}
@@ -299,13 +305,13 @@ export default function HabitsPage() {
           onEditCategories={() => setIsCategoryModalOpen(true)}
         />
 
-        <div style={styles.mainContent} className="custom-scrollbar">
+        <div style={styles.mainContent} className="habits-page-main-content">
           <HabitStats
             filteredHabitsCount={filteredHabits.length}
             selectedCategory={selectedCategory}
           />
 
-          <div style={styles.habitsContainer}>
+          <div style={styles.habitsContainer} className="habits-container custom-scrollbar">
             <HabitCalendarStrip />
 
             {loading ? (
@@ -315,7 +321,7 @@ export default function HabitsPage() {
                 No habits found. Create your first habit!
               </div>
             ) : (
-              <div style={styles.habitsList}>
+              <div style={styles.habitsList} className="habits-list">
                 {filteredHabits.map(habit => (
                   <HabitCard
                     key={habit.id}

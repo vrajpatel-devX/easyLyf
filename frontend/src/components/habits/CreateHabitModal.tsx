@@ -1,5 +1,7 @@
 "use client";
 
+import "./mobile-view.css";
+
 import { useState, CSSProperties } from "react";
 
 interface Category {
@@ -201,9 +203,9 @@ export default function CreateHabitModal({ isOpen, onClose, onCreate, categories
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
         @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
       `}</style>
-      <div style={styles.modal} onClick={e => e.stopPropagation()}>
+      <div style={styles.modal} onClick={e => e.stopPropagation()} className="habit-create-modal">
         <header style={styles.header}>
-          <h2 style={styles.title}>Create New Habit</h2>
+          <h2 style={styles.title} className="habit-create-modal-title">Create New Habit</h2>
           <button style={styles.closeBtn} onClick={onClose}>✕</button>
         </header>
 
@@ -212,7 +214,7 @@ export default function CreateHabitModal({ isOpen, onClose, onCreate, categories
             <label style={styles.label}>HABIT NAME</label>
             <input
               style={styles.input}
-              placeholder="e.g. Morning Yoga, Read 30m..."
+              className="habit-create-modal-input"
               value={name}
               onChange={e => setName(e.target.value)}
               autoFocus
@@ -263,7 +265,7 @@ export default function CreateHabitModal({ isOpen, onClose, onCreate, categories
             </div>
           </div>
 
-          <div style={styles.footer}>
+          <div style={styles.footer} className="habit-create-modal-footer">
             <button type="button" style={styles.cancelBtn} onClick={onClose}>Cancel</button>
             <button type="submit" style={styles.createBtn}>Create Habit</button>
           </div>

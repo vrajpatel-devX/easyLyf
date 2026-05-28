@@ -1,5 +1,7 @@
 "use client";
 
+import "./mobile-view.css";
+
 import { useState, CSSProperties } from "react";
 
 interface Habit {
@@ -152,13 +154,13 @@ export default function HabitCard({ habit, days, toggleDay, onEdit, onDelete, on
   };
 
   return (
-    <div style={styles.habitCard}>
-      <div style={styles.habitInfo}>
-        <h3 style={styles.habitName}>{habit.name}</h3>
-        <span style={styles.habitCat}>{habit.category}</span>
+    <div style={styles.habitCard} className="habit-card">
+      <div style={styles.habitInfo} className="habit-card-info">
+        <h3 style={styles.habitName} className="habit-card-name">{habit.name}</h3>
+        <span style={styles.habitCat} className="habit-card-category">{habit.category}</span>
       </div>
 
-      <div style={styles.progressGrid}>
+      <div style={styles.progressGrid} className="habit-progress-grid">
         {days.map((day, idx) => {
           const today = new Date();
           const todayDayOfWeek = today.getDay();
@@ -167,7 +169,7 @@ export default function HabitCard({ habit, days, toggleDay, onEdit, onDelete, on
 
           return (
             <div key={day} style={styles.dayColumn}>
-              <span style={styles.dayLabel}>{day}</span>
+              <span style={styles.dayLabel} className="habit-day-label">{day}</span>
               <div
                 onClick={(e) => {
                   e.stopPropagation();
@@ -187,16 +189,16 @@ export default function HabitCard({ habit, days, toggleDay, onEdit, onDelete, on
                 }}
                 title={isFutureDay ? "Cannot mark future days" : ""}
               >
-                {habit.progress[idx] && <span style={{ color: "white", fontSize: "12px" }}>✓</span>}
+                {habit.progress[idx] && <span style={{ color: "white", fontSize: "12px" }} className="habit-day-check">✓</span>}
               </div>
             </div>
           );
         })}
       </div>
 
-      <div style={styles.streakWrapper}>
+      <div style={styles.streakWrapper} className="habit-streak-wrapper">
         <div style={styles.streakInfo}>
-          <div style={styles.streakValue}>{habit.streak}d</div>
+          <div style={styles.streakValue} className="habit-streak-value">{habit.streak}d</div>
           <div style={styles.streakLabel}>Streak</div>
         </div>
         

@@ -1,5 +1,7 @@
 "use client";
 
+import "./mobile-view.css";
+
 import { CSSProperties } from "react";
 
 interface HabitStatsProps {
@@ -36,18 +38,18 @@ export default function HabitStats({ filteredHabitsCount, selectedCategory }: Ha
   };
 
   return (
-    <div style={styles.statsGrid}>
-      <div style={styles.statCard}>
-        <div style={styles.statValue}>85%</div>
-        <div style={styles.statLabel}>Today's Progress</div>
+    <div style={styles.statsGrid} className="habit-stats-grid">
+      <div style={styles.statCard} className="habit-stat-card">
+        <div style={styles.statValue} className="habit-stat-value">85%</div>
+        <div style={styles.statLabel} className="habit-stat-label">Today's Progress</div>
       </div>
-      <div style={styles.statCard}>
-        <div style={styles.statValue}>12</div>
-        <div style={styles.statLabel}>Best Streak</div>
+      <div style={styles.statCard} className="habit-stat-card">
+        <div style={styles.statValue} className="habit-stat-value">12</div>
+        <div style={styles.statLabel} className="habit-stat-label">Best Streak</div>
       </div>
-      <div style={styles.statCard}>
-        <div style={styles.statValue}>{filteredHabitsCount}</div>
-        <div style={styles.statLabel}>{selectedCategory} Habits</div>
+      <div style={styles.statCard} className="habit-stat-card">
+        <div style={styles.statValue} className="habit-stat-value">{filteredHabitsCount}</div>
+        <div style={styles.statLabel} className="habit-stat-label">{selectedCategory} Habits</div>
       </div>
     </div>
   );

@@ -1,5 +1,7 @@
 "use client";
 
+import "./mobile-view.css";
+
 import { useState, CSSProperties } from "react";
 
 interface Category {
@@ -178,7 +180,7 @@ export default function HabitCategoryModal({ isOpen, onClose, categories, onRefr
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
         @keyframes slideUp { from { transform: translateY(10px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
       `}</style>
-      <div style={styles.modal} onClick={e => e.stopPropagation()}>
+      <div style={styles.modal} onClick={e => e.stopPropagation()} className="habit-category-modal">
         <div style={styles.header}>
           <h2 style={styles.title}>Manage Categories</h2>
           <button style={styles.closeBtn} onClick={onClose}>×</button>
@@ -186,7 +188,7 @@ export default function HabitCategoryModal({ isOpen, onClose, categories, onRefr
 
         <div style={styles.divider}></div>
 
-        <div style={styles.inputGroup}>
+        <div style={styles.inputGroup} className="habit-category-input-group">
           <input
             style={styles.input}
             placeholder="New category name..."
