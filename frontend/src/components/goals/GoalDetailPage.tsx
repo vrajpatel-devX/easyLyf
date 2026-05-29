@@ -1,4 +1,5 @@
 "use client";
+import "./mobile-view.css";
 
 import { useState, CSSProperties } from "react";
 import GoalRoadmap from "./GoalRoadmap";
@@ -553,58 +554,59 @@ export default function GoalDetailPage({ goal: initialGoal, onBack, onEdit }: Go
   };
 
   return (
-    <div style={styles.overlay} onScroll={handleScroll} className="custom-scrollbar">
-      <header style={styles.header}>
-        <button style={styles.backBtn} onClick={onBack}>
+    <div style={styles.overlay} onScroll={handleScroll} className="custom-scrollbar goal-detail-overlay">
+      <header style={styles.header} className="goal-detail-header">
+        <button style={styles.backBtn} onClick={onBack} className="goal-detail-back-btn">
           <span>←</span> Back to Goals
         </button>
-        <div style={{ display: "flex", gap: "12px" }}>
+        <div style={{ display: "flex", gap: "12px" }} className="goal-detail-header-actions">
           <button 
             style={{ ...styles.editBtn, color: "#ef4444", background: "rgba(239, 68, 68, 0.1)", border: "1px solid rgba(239, 68, 68, 0.2)" }} 
+            className="goal-detail-edit-btn" 
             onClick={handleDeleteGoal}
             onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(239, 68, 68, 0.2)'; }}
             onMouseLeave={(e) => { e.currentTarget.style.background = 'rgba(239, 68, 68, 0.1)'; }}
           >
             <span>🗑️</span> Delete Goal
           </button>
-          <button style={styles.editBtn} onClick={onEdit}>
+          <button style={styles.editBtn} onClick={onEdit} className="goal-detail-edit-btn">
             <span>✏️</span> Edit Goal
           </button>
-          <button style={{ ...styles.editBtn, padding: "8px 10px" }}>⋮</button>
+          <button style={{ ...styles.editBtn, padding: "8px 10px" }} className="goal-detail-edit-btn">⋮</button>
         </div>
       </header>
 
       {/* Hero Section (Fixed) */}
-      <div style={styles.heroCard}>
-        <div style={styles.heroContent}>
-          <div style={styles.iconCircle}>
+      <div style={styles.heroCard} className="goal-detail-hero">
+        <div style={styles.heroContent} className="goal-detail-hero-content">
+          <div style={styles.iconCircle} className="goal-detail-icon-circle">
             {categoryIcons[goal.category] || categoryIcons[goal.category + " Goal"] || "🎯"}
           </div>
           <div style={styles.heroText}>
-            <span style={styles.goalType}>{goal.category} GOAL</span>
-            <h1 style={styles.goalTitle}>{goal.title}</h1>
-            <p style={styles.goalDesc}>{goal.description}</p>
+            <span style={styles.goalType} className="goal-detail-goal-type">{goal.category} GOAL</span>
+            <h1 style={styles.goalTitle} className="goal-detail-title">{goal.title}</h1>
+            <p style={styles.goalDesc} className="goal-detail-desc">{goal.description}</p>
 
-            <div style={styles.metaGrid}>
+            <div style={styles.metaGrid} className="goal-detail-meta-grid">
               <div style={styles.metaItem}>
                 <span style={styles.metaIcon}>📅</span>
                 <div>
-                  <span style={styles.metaLabel}>Target Date</span>
-                  <span style={styles.metaValue}>{goal.dueDate}</span>
+                  <span style={styles.metaLabel} className="goal-detail-meta-label">Target Date</span>
+                  <span style={styles.metaValue} className="goal-detail-meta-value">{goal.dueDate}</span>
                 </div>
               </div>
               <div style={styles.metaItem}>
                 <span style={styles.metaIcon}>🚩</span>
                 <div>
-                  <span style={styles.metaLabel}>Priority</span>
-                  <span style={{ ...styles.metaValue, color: goal.priority === "High" ? "#ef4444" : "#f59e0b" }}>{goal.priority}</span>
+                  <span style={styles.metaLabel} className="goal-detail-meta-label">Priority</span>
+                  <span style={{ ...styles.metaValue, color: goal.priority === "High" ? "#ef4444" : "#f59e0b" }} className="goal-detail-meta-value">{goal.priority}</span>
                 </div>
               </div>
               <div style={styles.metaItem}>
                 <span style={styles.metaIcon}>📁</span>
                 <div>
-                  <span style={styles.metaLabel}>Category</span>
-                  <span style={styles.metaValue}>{goal.category}</span>
+                  <span style={styles.metaLabel} className="goal-detail-meta-label">Category</span>
+                  <span style={styles.metaValue} className="goal-detail-meta-value">{goal.category}</span>
                 </div>
               </div>
             </div>
@@ -634,24 +636,25 @@ export default function GoalDetailPage({ goal: initialGoal, onBack, onEdit }: Go
       </div>
 
       {/* Milestones Section (Scrollable Area) */}
-      <section style={styles.milestonesSection}>
+      <section style={styles.milestonesSection} className="goal-detail-milestones-section">
         <div style={styles.sectionHeader}>
-          <h2 style={styles.sectionTitle}>Milestones</h2>
-          <button style={styles.addMilestoneBtn}>+ Add Milestone</button>
+          <h2 style={styles.sectionTitle} className="goal-detail-section-title">Milestones</h2>
+          <button style={styles.addMilestoneBtn} className="goal-detail-add-milestone-btn">+ Add Milestone</button>
         </div>
 
         <div style={styles.milestonesScrollArea} className="custom-scrollbar">
-          <div style={styles.milestonesGrid}>
+          <div style={styles.milestonesGrid} className="goal-detail-milestones-grid">
             {goal.milestoneGroups && goal.milestoneGroups.length > 0 ? (
               goal.milestoneGroups.map((group, idx) => (
                 <div
                   key={group.id}
                   style={{ ...styles.milestoneCard, cursor: "pointer" }}
+                  className="goal-detail-milestone-card"
                   onClick={() => setSelectedMilestoneId(group.id)}
                 >
                   <div style={styles.msHeader}>
                     <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                      <span style={{ fontSize: "14px", fontWeight: 700, color: "white" }}>{idx + 1} {group.title}</span>
+                      <span style={{ fontSize: "14px", fontWeight: 700, color: "white" }} className="goal-detail-milestone-title">{idx + 1} {group.title}</span>
                     </div>
                     <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
                       <div 
@@ -688,7 +691,7 @@ export default function GoalDetailPage({ goal: initialGoal, onBack, onEdit }: Go
                           >
                             {task.completed && <span style={{ fontSize: "10px", color: "white" }}>✓</span>}
                           </div>
-                          <span style={{ color: task.completed ? "var(--text-muted)" : "white", textDecoration: "none", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          <span style={{ color: task.completed ? "var(--text-muted)" : "white", textDecoration: "none", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} className="goal-detail-task-text">
                             {task.text}
                           </span>
                         </div>
@@ -745,7 +748,7 @@ export default function GoalDetailPage({ goal: initialGoal, onBack, onEdit }: Go
 
       {/* Milestone Detail Overlay */}
       {selectedMilestone && (
-        <div style={styles.detailOverlay}>
+        <div style={styles.detailOverlay} className="goal-milestone-detail-overlay">
           <style>{`
             @keyframes slideInRight {
               from { transform: translateX(100%); opacity: 0; }
@@ -766,11 +769,11 @@ export default function GoalDetailPage({ goal: initialGoal, onBack, onEdit }: Go
 
           <div style={styles.detailTitleArea}>
             <span style={styles.detailStatus}>{selectedMilestone.status} MILESTONE</span>
-            <h2 style={styles.detailTitle}>{selectedMilestone.title}</h2>
+            <h2 style={styles.detailTitle} className="goal-milestone-detail-title">{selectedMilestone.title}</h2>
           </div>
 
-          <div style={styles.detailContent}>
-            <div style={styles.taskListLarge} className="custom-scrollbar">
+          <div style={styles.detailContent} className="goal-milestone-detail-content">
+            <div style={styles.taskListLarge} className="custom-scrollbar goal-milestone-task-list">
               <h3 style={{ fontSize: "18px", color: "white", marginBottom: "20px" }}>Sub-milestones</h3>
               {selectedMilestone.tasks.map((task, taskIdx) => (
                 <div key={task.id} style={{ ...styles.taskItem, padding: "16px", background: "rgba(255,255,255,0.02)", borderRadius: "16px" }}>
@@ -815,8 +818,8 @@ export default function GoalDetailPage({ goal: initialGoal, onBack, onEdit }: Go
               </button>
             </div>
 
-            <div style={styles.statsSidebar}>
-              <div style={styles.statBox}>
+            <div style={styles.statsSidebar} className="goal-milestone-stats-sidebar">
+              <div style={styles.statBox} className="goal-milestone-stat-box">
                 <span style={{ fontSize: "14px", color: "var(--text-secondary)" }}>Completion Progress</span>
                 <div style={{ fontSize: "32px", fontWeight: 700, color: "white" }}>
                   {selectedMilestone.tasks.length > 0 ? Math.round((selectedMilestone.tasks.filter(t => t.completed).length / selectedMilestone.tasks.length) * 100) : (selectedMilestone.status === "Completed" ? 100 : 0)}%
@@ -834,7 +837,7 @@ export default function GoalDetailPage({ goal: initialGoal, onBack, onEdit }: Go
                 </span>
               </div>
 
-              <div style={styles.statBox}>
+              <div style={styles.statBox} className="goal-milestone-stat-box">
                 <span style={{ fontSize: "14px", color: "var(--text-secondary)" }}>Milestone Notes</span>
                 <p style={{ fontSize: "14px", color: "var(--text-muted)", margin: 0, lineHeight: "1.6" }}>
                   Add specific notes for this milestone here. You can track progress details, blockers, or specific requirements for {selectedMilestone.title}.

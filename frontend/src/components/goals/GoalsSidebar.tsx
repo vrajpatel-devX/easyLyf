@@ -1,4 +1,5 @@
 "use client";
+import "./mobile-view.css";
 
 import { CSSProperties } from "react";
 
@@ -114,10 +115,10 @@ export default function GoalsSidebar({
   ];
 
   return (
-    <aside style={styles.sidebar}>
-      <div style={styles.card}>
-        <h3 style={styles.cardTitle}>Categories</h3>
-        <div style={styles.catList} className="custom-scrollbar">
+    <aside style={styles.sidebar} className="goals-sidebar">
+      <div style={styles.card} className="goals-sidebar-card">
+        <h3 style={styles.cardTitle} className="goals-sidebar-card-title">Categories</h3>
+        <div style={styles.catList} className="custom-scrollbar goals-sidebar-cat-list">
           {categories.map(cat => (
             <div 
               key={cat.name} 
@@ -136,7 +137,7 @@ export default function GoalsSidebar({
                   ...styles.catName, 
                   color: selectedCategory === cat.name ? "white" : "var(--text-secondary)",
                   fontWeight: selectedCategory === cat.name ? 600 : 400
-                }}>
+                }} className="goals-sidebar-cat-name">
                   {cat.name}
                 </span>
               </div>
@@ -176,7 +177,7 @@ export default function GoalsSidebar({
         </div>
       </div>
 
-      <div style={styles.card}>
+      <div style={styles.card} className="goals-sidebar-card">
         <h3 style={styles.cardTitle}>Priorities</h3>
         <div style={{ ...styles.catList, maxHeight: "none" }}>
           {priorities.map(p => (

@@ -1,4 +1,5 @@
 "use client";
+import "./mobile-view.css";
 
 import { useState, CSSProperties } from "react";
 
@@ -190,23 +191,24 @@ export default function CreateGoalPage({ onClose, onSave, metaCategories, onEdit
   };
 
   return (
-    <div style={styles.page}>
+    <div style={styles.page} className="create-goal-page">
       <header style={styles.header}>
-        <button style={styles.backBtn} onClick={onClose}>←</button>
+        <button style={styles.backBtn} onClick={onClose} className="create-goal-back-btn">←</button>
         <div>
-          <h1 style={{ fontSize: "28px", fontWeight: 700, color: "white", margin: 0 }}>Create New Goal</h1>
-          <p style={{ color: "#71717a", fontSize: "14px", marginTop: "4px" }}>Define your goal and set milestones to track progress.</p>
+          <h1 style={{ fontSize: "28px", fontWeight: 700, color: "white", margin: 0 }} className="create-goal-title">Create New Goal</h1>
+          <p style={{ color: "#71717a", fontSize: "14px", marginTop: "4px" }} className="create-goal-subtitle">Define your goal and set milestones to track progress.</p>
         </div>
       </header>
 
-      <div style={styles.content}>
+      <div style={styles.content} className="create-goal-content">
         {/* Left Side: Form */}
-        <div style={styles.formCard}>
+        <div style={styles.formCard} className="create-goal-form-card">
           <div>
             <label style={styles.label}>Goal Title</label>
             <div style={{ position: "relative" }}>
               <input
                 style={styles.input}
+                className="create-goal-input"
                 placeholder="e.g. Master Next.js 14"
                 value={goalData.title}
                 onChange={e => setGoalData({ ...goalData, title: e.target.value })}
@@ -215,7 +217,7 @@ export default function CreateGoalPage({ onClose, onSave, metaCategories, onEdit
             </div>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "20px" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "20px" }} className="create-goal-form-grid">
             <div>
               <div style={styles.catHeader}>
                 <label style={{ ...styles.label, marginBottom: 0 }}>Category</label>
@@ -223,6 +225,7 @@ export default function CreateGoalPage({ onClose, onSave, metaCategories, onEdit
               </div>
               <select 
                 style={{ ...styles.select, borderColor: goalData.color }} 
+                className="create-goal-select" 
                 value={goalData.category} 
                 onChange={e => handleCategoryChange(e.target.value)}
               >
@@ -233,7 +236,7 @@ export default function CreateGoalPage({ onClose, onSave, metaCategories, onEdit
             </div>
             <div>
               <label style={styles.label}>Priority</label>
-              <select style={styles.select} value={goalData.priority} onChange={e => setGoalData({ ...goalData, priority: e.target.value })}>
+              <select style={styles.select} className="create-goal-select" value={goalData.priority} onChange={e => setGoalData({ ...goalData, priority: e.target.value })}>
                 <option value="High">High</option>
                 <option value="Medium">Medium</option>
                 <option value="Low">Low</option>
@@ -247,6 +250,7 @@ export default function CreateGoalPage({ onClose, onSave, metaCategories, onEdit
               <input
                 type="date"
                 style={styles.input}
+                className="create-goal-input"
                 value={goalData.dueDate}
                 onChange={e => setGoalData({ ...goalData, dueDate: e.target.value })}
               />
@@ -259,7 +263,7 @@ export default function CreateGoalPage({ onClose, onSave, metaCategories, onEdit
               <span style={{ fontSize: "10px", color: "#71717a" }}>{goalData.milestones.length} / 10</span>
             </div>
             {goalData.milestones.map((m, i) => (
-              <div key={i} style={styles.milestoneItem}>
+              <div key={i} style={styles.milestoneItem} className="create-goal-milestone-item">
                 <div style={{ width: "18px", height: "18px", borderRadius: "50%", border: "2px solid #8b5cf6", background: m.completed ? "#8b5cf6" : "transparent", display: "flex", alignItems: "center", justifyItems: "center" }}>
                   {m.completed && <span style={{ color: "white", fontSize: "10px", margin: "auto" }}>✓</span>}
                 </div>
@@ -293,14 +297,14 @@ export default function CreateGoalPage({ onClose, onSave, metaCategories, onEdit
             </button>
           </div>
 
-          <div style={{ display: "flex", gap: "16px", marginTop: "20px" }}>
-            <button style={styles.cancelBtn} onClick={onClose}>Cancel</button>
-            <button style={styles.createBtn} onClick={handleSave}>Create Goal</button>
+          <div style={{ display: "flex", gap: "16px", marginTop: "20px" }} className="create-goal-btn-group">
+            <button style={styles.cancelBtn} className="create-goal-action-btn" onClick={onClose}>Cancel</button>
+            <button style={styles.createBtn} className="create-goal-action-btn" onClick={handleSave}>Create Goal</button>
           </div>
         </div>
 
         {/* Right Side: Preview */}
-        <div style={styles.previewCard}>
+        <div style={styles.previewCard} className="create-goal-preview-card">
           <h3 style={{ fontSize: "16px", fontWeight: 600, color: "white", marginBottom: "40px", width: "100%" }}>Goal Preview</h3>
 
           <div style={{

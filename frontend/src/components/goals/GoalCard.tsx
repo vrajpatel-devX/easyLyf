@@ -1,4 +1,5 @@
 "use client";
+import "./mobile-view.css";
 
 import { CSSProperties } from "react";
 
@@ -118,18 +119,18 @@ export default function GoalCard({ goal, onClick }: GoalCardProps) {
   };
 
   return (
-    <div style={{ ...styles.card, cursor: "pointer" }} className="goal-card-hover" onClick={onClick}>
+    <div style={{ ...styles.card, cursor: "pointer" }} className="goal-card-hover goal-card" onClick={onClick}>
       <div style={styles.header}>
         <div>
-          <span style={{ fontSize: "10px", fontWeight: 700, color: goal.color, textTransform: "uppercase", letterSpacing: "1px" }}>{goal.category}</span>
-          <h3 style={{ fontSize: "18px", fontWeight: 600, color: "white", margin: "4px 0" }}>{goal.title}</h3>
+          <span style={{ fontSize: "10px", fontWeight: 700, color: goal.color, textTransform: "uppercase", letterSpacing: "1px" }} className="goal-card-category">{goal.category}</span>
+          <h3 style={{ fontSize: "18px", fontWeight: 600, color: "white", margin: "4px 0" }} className="goal-card-title">{goal.title}</h3>
         </div>
-        <div style={styles.progressCircle}>
-          <svg style={styles.svg}>
+        <div style={styles.progressCircle} className="goal-card-progress-circle">
+          <svg style={styles.svg} className="goal-card-progress-svg" viewBox="0 0 60 60">
             <circle cx="30" cy="30" r="28" style={styles.circleBg} />
             <circle cx="30" cy="30" r="28" style={styles.circleFg} />
           </svg>
-          <span style={styles.percentText}>{actualProgress}%</span>
+          <span style={styles.percentText} className="goal-card-progress-text">{actualProgress}%</span>
         </div>
       </div>
 
@@ -149,7 +150,7 @@ export default function GoalCard({ goal, onClick }: GoalCardProps) {
               }}>
                 {group.status === "Completed" && <span style={{ color: "white", fontSize: "10px" }}>✓</span>}
               </div>
-              <span style={{ textDecoration: "none", opacity: group.status === "Completed" ? 0.5 : 1 }}>
+              <span style={{ textDecoration: "none", opacity: group.status === "Completed" ? 0.5 : 1 }} className="goal-card-milestone-text">
                 {group.title}
               </span>
             </div>
@@ -169,18 +170,18 @@ export default function GoalCard({ goal, onClick }: GoalCardProps) {
               }}>
                 {m.completed && <span style={{ color: "white", fontSize: "10px" }}>✓</span>}
               </div>
-              <span style={{ textDecoration: "none", opacity: m.completed ? 0.5 : 1 }}>{m.text}</span>
+              <span style={{ textDecoration: "none", opacity: m.completed ? 0.5 : 1 }} className="goal-card-milestone-text">{m.text}</span>
             </div>
           ))
         )}
       </div>
 
-      <div style={styles.footer}>
+      <div style={styles.footer} className="goal-card-footer">
         <div style={{ display: "flex", flexDirection: "column" }}>
-          <span style={{ fontSize: "10px", color: "var(--text-muted)", textTransform: "uppercase" }}>Deadline</span>
-          <span style={{ fontSize: "13px", color: "white", fontWeight: 500 }}>{goal.dueDate}</span>
+          <span style={{ fontSize: "10px", color: "var(--text-muted)", textTransform: "uppercase" }} className="goal-card-deadline-label">Deadline</span>
+          <span style={{ fontSize: "13px", color: "white", fontWeight: 500 }} className="goal-card-deadline-value">{goal.dueDate}</span>
         </div>
-        <span style={styles.priority}>{goal.priority}</span>
+        <span style={styles.priority} className="goal-card-priority">{goal.priority}</span>
       </div>
     </div>
   );

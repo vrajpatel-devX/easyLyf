@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useRef, useState, useEffect } from "react";
+import "./mobile-view.css";
 
 interface RoadmapStep {
   id: number | string;
@@ -40,9 +41,9 @@ export default function GoalRoadmap({ steps, goalColor }: GoalRoadmapProps) {
   };
 
   return (
-    <div style={styles.roadmapContainer}>
+    <div style={styles.roadmapContainer} className="goal-roadmap-container">
       {showLeftArrow && (
-        <button style={styles.scrollArrowLeft} onClick={() => scroll("left")}>
+        <button style={styles.scrollArrowLeft} className="goal-roadmap-scroll-arrow" onClick={() => scroll("left")}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
             <polyline points="15 18 9 12 15 6"></polyline>
           </svg>
@@ -53,7 +54,7 @@ export default function GoalRoadmap({ steps, goalColor }: GoalRoadmapProps) {
         ref={scrollContainerRef} 
         style={styles.scrollArea} 
         onScroll={checkScroll}
-        className="custom-scrollbar"
+        className="custom-scrollbar goal-roadmap-scroll"
       >
         <div style={styles.stepsWrapper}>
           {/* Connecting Line (Background) */}
@@ -70,7 +71,7 @@ export default function GoalRoadmap({ steps, goalColor }: GoalRoadmapProps) {
           />
 
           {steps.map((step, index) => (
-            <div key={step.id} style={styles.stepNode}>
+            <div key={step.id} style={styles.stepNode} className="goal-roadmap-step">
               <div 
                 style={{
                   ...styles.circle,
@@ -88,6 +89,7 @@ export default function GoalRoadmap({ steps, goalColor }: GoalRoadmapProps) {
                     borderColor: "rgba(255, 255, 255, 0.1)"
                   } : {})
                 }}
+                className="goal-roadmap-circle"
               >
                 {step.status === "completed" ? (
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
@@ -103,7 +105,7 @@ export default function GoalRoadmap({ steps, goalColor }: GoalRoadmapProps) {
                 ...styles.label,
                 color: step.status === "upcoming" ? "rgba(255, 255, 255, 0.4)" : "white",
                 fontWeight: step.status === "active" ? 700 : 500
-              }}>
+              }} className="goal-roadmap-label">
                 {step.label}
               </div>
             </div>
@@ -112,7 +114,7 @@ export default function GoalRoadmap({ steps, goalColor }: GoalRoadmapProps) {
       </div>
 
       {showRightArrow && (
-        <button style={styles.scrollArrowRight} onClick={() => scroll("right")}>
+        <button style={styles.scrollArrowRight} className="goal-roadmap-scroll-arrow" onClick={() => scroll("right")}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
             <polyline points="9 18 15 12 9 6"></polyline>
           </svg>

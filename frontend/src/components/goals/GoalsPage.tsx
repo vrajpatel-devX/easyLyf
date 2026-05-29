@@ -1,4 +1,5 @@
 "use client";
+import "./mobile-view.css";
 
 import { useState, useEffect, CSSProperties } from "react";
 import GoalCard from "./GoalCard";
@@ -247,17 +248,17 @@ export default function GoalsPage() {
   };
 
   return (
-    <div style={styles.page}>
-      <header style={styles.header}>
+    <div style={styles.page} className="goals-page">
+      <header style={styles.header} className="goals-page-header">
         <div>
-          <h1 style={styles.title}>Goals Center</h1>
+          <h1 style={styles.title} className="goals-page-title">Goals Center</h1>
         </div>
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "24px" }}>
-          <button style={styles.addBtn} onClick={() => setIsCreating(true)}>+ Create New Goal</button>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "24px" }} className="goals-page-header-right">
+          <button style={styles.addBtn} className="goals-page-add-btn" onClick={() => setIsCreating(true)}>+ Create New Goal</button>
         </div>
       </header>
 
-      <div style={styles.layout}>
+      <div style={styles.layout} className="goals-page-layout">
         <GoalsSidebar
           categories={categories}
           selectedCategory={selectedCategory}
@@ -269,29 +270,29 @@ export default function GoalsPage() {
           onToggleVisibility={handleToggleVisibility}
         />
 
-        <div style={{ ...styles.mainContent, overflowY: "hidden" }}>
-          <div style={styles.statsGrid}>
-            <div style={styles.statCard}>
-              <div style={styles.statValue}>{goals.filter(g => g.progress < 100).length}</div>
-              <div style={styles.statLabel}>Active Goals</div>
+        <div style={{ ...styles.mainContent, overflowY: "hidden" }} className="goals-main-content">
+          <div style={styles.statsGrid} className="goals-stats-grid">
+            <div style={styles.statCard} className="goals-stat-card">
+              <div style={styles.statValue} className="goals-stat-value">{goals.filter(g => g.progress < 100).length}</div>
+              <div style={styles.statLabel} className="goals-stat-label">Active Goals</div>
             </div>
-            <div style={styles.statCard}>
-              <div style={styles.statValue}>{goals.length ? Math.round(goals.reduce((acc, curr) => acc + curr.progress, 0) / goals.length) : 0}%</div>
-              <div style={styles.statLabel}>Average Progress</div>
+            <div style={styles.statCard} className="goals-stat-card">
+              <div style={styles.statValue} className="goals-stat-value">{goals.length ? Math.round(goals.reduce((acc, curr) => acc + curr.progress, 0) / goals.length) : 0}%</div>
+              <div style={styles.statLabel} className="goals-stat-label">Average Progress</div>
             </div>
-            <div style={styles.statCard}>
-              <div style={{ ...styles.statValue, color: "var(--accent-green)" }}>{goals.filter(g => g.progress === 100).length}</div>
-              <div style={styles.statLabel}>Completed Goals</div>
+            <div style={styles.statCard} className="goals-stat-card">
+              <div style={{ ...styles.statValue, color: "var(--accent-green)" }} className="goals-stat-value">{goals.filter(g => g.progress === 100).length}</div>
+              <div style={styles.statLabel} className="goals-stat-label">Completed Goals</div>
             </div>
           </div>
 
-          <div style={styles.goalsContainer} className="custom-scrollbar">
+          <div style={styles.goalsContainer} className="custom-scrollbar goals-container">
             {loading ? (
               <div style={{ color: "var(--text-secondary)", textAlign: "center", padding: "40px" }}>Loading goals...</div>
             ) : filteredGoals.length === 0 ? (
                <div style={{ color: "var(--text-muted)", textAlign: "center", padding: "40px" }}>No goals found. Set your first big goal!</div>
             ) : (
-              <div style={styles.goalsList}>
+              <div style={styles.goalsList} className="goals-list">
                 {filteredGoals.map(goal => (
                   <GoalCard
                     key={goal.id}

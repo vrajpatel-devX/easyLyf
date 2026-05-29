@@ -1,4 +1,5 @@
 "use client";
+import "./mobile-view.css";
 
 import { useState, CSSProperties } from "react";
 
@@ -142,9 +143,9 @@ export default function GoalModal({ isOpen, onClose, onSave }: GoalModalProps) {
 
   return (
     <div style={styles.overlay} onClick={onClose}>
-      <div style={styles.modal} onClick={e => e.stopPropagation()}>
+      <div style={styles.modal} onClick={e => e.stopPropagation()} className="goal-modal">
         <header style={styles.header}>
-          <h2 style={styles.title}>Create New Goal</h2>
+          <h2 style={styles.title} className="goal-modal-title">Create New Goal</h2>
           <button onClick={onClose} style={{ background: "none", border: "none", color: "var(--text-muted)", cursor: "pointer", fontSize: "20px" }}>×</button>
         </header>
 
@@ -153,13 +154,14 @@ export default function GoalModal({ isOpen, onClose, onSave }: GoalModalProps) {
             <label style={styles.label}>Goal Title</label>
             <input
               style={styles.input}
+              className="goal-modal-input"
               placeholder="e.g. Master Next.js 14"
               value={goalData.title}
               onChange={e => setGoalData({ ...goalData, title: e.target.value })}
             />
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }} className="goal-modal-form-grid">
             <div>
               <label style={styles.label}>Category</label>
               <select
@@ -234,7 +236,7 @@ export default function GoalModal({ isOpen, onClose, onSave }: GoalModalProps) {
           </div>
         </div>
 
-        <footer style={styles.footer}>
+        <footer style={styles.footer} className="goal-modal-footer">
           <button style={styles.cancelBtn} onClick={onClose}>Discard</button>
           <button style={styles.saveBtn} onClick={() => onSave(goalData)}>Launch Goal</button>
         </footer>

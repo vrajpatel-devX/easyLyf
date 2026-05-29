@@ -1,4 +1,5 @@
 "use client";
+import "./mobile-view.css";
 
 import { useState, CSSProperties } from "react";
 
@@ -117,15 +118,16 @@ export default function GoalCategoryModal({ isOpen, onClose, categories, onAddCa
 
   return (
     <div style={styles.overlay} onClick={onClose}>
-      <div style={styles.modal} onClick={e => e.stopPropagation()}>
+      <div style={styles.modal} onClick={e => e.stopPropagation()} className="goal-category-modal">
         <header style={styles.header}>
-          <h2 style={styles.title}>Manage Categories</h2>
+          <h2 style={styles.title} className="goal-category-modal-title">Manage Categories</h2>
           <button onClick={onClose} style={{ background: "none", border: "none", color: "var(--text-muted)", cursor: "pointer", fontSize: "20px" }}>✕</button>
         </header>
 
-        <div style={styles.form}>
+        <div style={styles.form} className="goal-category-form">
           <input 
             style={styles.input}
+            className="goal-category-input"
             placeholder="New category name..."
             value={newName}
             onChange={e => setNewName(e.target.value)}
@@ -137,14 +139,14 @@ export default function GoalCategoryModal({ isOpen, onClose, categories, onAddCa
             value={selectedColor}
             onChange={e => setSelectedColor(e.target.value)}
           />
-          <button style={styles.addBtn} onClick={handleAdd}>Add</button>
+          <button style={styles.addBtn} className="goal-category-add-btn" onClick={handleAdd}>Add</button>
         </div>
 
 
 
         <div style={styles.list} className="custom-scrollbar">
           {categories.map(cat => (
-            <div key={cat.id} style={styles.item}>
+            <div key={cat.id} style={styles.item} className="goal-category-item">
               <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
                 <div style={{ width: "8px", height: "8px", borderRadius: "50%", background: cat.color }}></div>
                 <span style={{ fontSize: "14px", color: "white" }}>{cat.name}</span>
