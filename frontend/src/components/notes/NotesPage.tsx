@@ -94,8 +94,12 @@ export default function NotesPage() {
   };
 
   const toggleCategoryVisibility = (categoryName: string) => {
-    if (categoryName === "__all__") {
-      setHiddenCategories([]);
+    if (categoryName === "All") {
+      if (hiddenCategories.length > 0) {
+        setHiddenCategories([]);
+      } else {
+        setHiddenCategories(categories.map(c => c.name));
+      }
       return;
     }
     setHiddenCategories(prev =>
@@ -114,10 +118,13 @@ export default function NotesPage() {
     return matchesCategory;
   });
 
-  const categoriesWithCounts = categories.map(cat => ({
-    ...cat,
-    count: notes.filter(n => n.tags?.includes(cat.name)).length
-  }));
+  const categoriesWithCounts = [
+    { name: "All", count: notes.length, color: "var(--accent-blue)" },
+    ...categories.map(cat => ({
+      ...cat,
+      count: notes.filter(n => n.tags?.includes(cat.name)).length
+    }))
+  ];
 
   const styles: { [key: string]: CSSProperties } = {
     page: {

@@ -143,22 +143,19 @@ export default function CalendarPage() {
 
   const visibleEvents = events.filter(event => {
     const casualCat = categories.find(c => c.name.toLowerCase() === "casual");
-    const isCasualHidden = casualCat ? hiddenCategoryIds.includes(casualCat.id) : false;
+    const catId = event.category ? event.category.id : casualCat?.id;
+    
+    if (catId && hiddenCategoryIds.includes(catId)) return false;
+    
+    if (selectedCategoryId !== "all" && catId !== selectedCategoryId) return false;
 
-    // If it has a category, check if that category is hidden
-    if (event.category) {
-      return !hiddenCategoryIds.includes(event.category.id);
-    }
-
-    // If it has NO category, treat it as "Casual" and check if Casual is hidden
-    return !isCasualHidden;
+    return true;
   });
 
   const handleDayClick = (day: number) => {
     const clickedDate = new Date(currentDate.getFullYear(), currentDate.getMonth(), day);
     const dateStr = clickedDate.toISOString().split("T")[0];
 
-    // Filter events for this day, only visible ones
     const dayEvents = visibleEvents.filter(event => {
       const d = new Date(event.start_time);
       return d.getDate() === day && d.getMonth() === currentDate.getMonth() && d.getFullYear() === currentDate.getFullYear();
@@ -196,14 +193,16 @@ export default function CalendarPage() {
     }
   };
 
-  const augmentedCategories = categories.map(cat => {
-    if (cat.name.toLowerCase() === "casual") {
-      // Only count unassigned events that are NOT already in the database with this category ID
-      const unassignedCount = events.filter(e => !e.category).length;
-      return { ...cat, count: cat.count + unassignedCount };
-    }
-    return cat;
-  });
+  const augmentedCategories = [
+    { id: 'all' as any, name: "All", color: "#3b82f6", count: events.length },
+    ...categories.map(cat => {
+      if (cat.name.toLowerCase() === "casual") {
+        const unassignedCount = events.filter(e => !e.category).length;
+        return { ...cat, count: cat.count + unassignedCount };
+      }
+      return cat;
+    })
+  ];
 
   return (
     <div className="calendar-page flex h-full w-full bg-[#050507] text-[#f1f5f9] overflow-hidden font-sans selection:bg-blue-500/30">
@@ -211,6 +210,8 @@ export default function CalendarPage() {
         categories={augmentedCategories}
         hiddenCategoryIds={hiddenCategoryIds}
         onToggleVisibility={toggleCategoryVisibility}
+        selectedCategoryId={selectedCategoryId}
+        onSelectCategory={setSelectedCategoryId}
       />
 
       <CalendarMain

@@ -108,48 +108,6 @@ export default function NotesSidebar({
       <div style={styles.card}>
         <h3 style={styles.cardTitle}>Categories</h3>
         <div style={styles.catList} className="custom-scrollbar catList">
-          {/* All Categories Item */}
-          <div
-            style={{
-              ...styles.catItem,
-              background: selectedCategory === "All" ? "rgba(255, 255, 255, 0.05)" : "transparent"
-            }}
-            onClick={() => onSelectCategory("All")}
-          >
-            <div style={styles.catInfo}>
-              <span style={{ ...styles.catDot, backgroundColor: "var(--accent-blue)" }}></span>
-              <span style={{
-                ...styles.catName,
-                color: selectedCategory === "All" ? "white" : "var(--text-secondary)",
-                fontWeight: selectedCategory === "All" ? 600 : 400
-              }}>
-                All
-              </span>
-            </div>
-            <div style={styles.catRight}>
-              <span style={styles.catCount}>{totalNotesCount}</span>
-              <button
-                style={{
-                  ...styles.eyeIcon,
-                  background: "none",
-                  border: "none",
-                  padding: "4px",
-                  display: "flex",
-                  alignItems: "center",
-                  color: "var(--text-secondary)",
-                }}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  // For "All", clicking the eye can clear all hidden categories
-                  onToggleVisibility("__all__");
-                }}
-                title="Show all hidden categories"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-              </button>
-            </div>
-          </div>
-
           {categories.map(cat => (
             <div
               key={cat.name}
@@ -161,7 +119,7 @@ export default function NotesSidebar({
               onClick={() => onSelectCategory(cat.name)}
             >
               <div style={styles.catInfo}>
-                <span style={{ ...styles.catDot, backgroundColor: cat.color }}></span>
+                <span style={{ ...styles.catDot, backgroundColor: cat.color || "var(--accent-blue)" }}></span>
                 <span style={{
                   ...styles.catName,
                   color: selectedCategory === cat.name ? "white" : "var(--text-secondary)",
@@ -180,15 +138,15 @@ export default function NotesSidebar({
                     padding: "4px",
                     display: "flex",
                     alignItems: "center",
-                    color: hiddenCategories.includes(cat.name) ? "var(--text-muted)" : "var(--text-secondary)",
+                    color: (cat.name === "All" ? (categories.length > 1 && hiddenCategories.length === categories.length - 1) : hiddenCategories.includes(cat.name)) ? "var(--text-muted)" : "var(--text-secondary)",
                   }}
                   onClick={(e) => {
                     e.stopPropagation();
                     onToggleVisibility(cat.name);
                   }}
-                  title={hiddenCategories.includes(cat.name) ? "Show notes" : "Hide notes"}
+                  title={(cat.name === "All" ? (categories.length > 1 && hiddenCategories.length === categories.length - 1) : hiddenCategories.includes(cat.name)) ? "Show notes" : "Hide notes"}
                 >
-                  {hiddenCategories.includes(cat.name) ? (
+                  {(cat.name === "All" ? (categories.length > 1 && hiddenCategories.length === categories.length - 1) : hiddenCategories.includes(cat.name)) ? (
                     <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
                   ) : (
                     <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>

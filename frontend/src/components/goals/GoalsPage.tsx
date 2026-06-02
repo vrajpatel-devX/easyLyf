@@ -153,6 +153,14 @@ export default function GoalsPage() {
   };
 
   const handleToggleVisibility = (name: string) => {
+    if (name === "All") {
+      if (hiddenCategories.length > 0) {
+        setHiddenCategories([]);
+      } else {
+        setHiddenCategories(metaCategories.map(c => c.name));
+      }
+      return;
+    }
     setHiddenCategories(prev =>
       prev.includes(name)
         ? prev.filter(c => c !== name)
@@ -258,6 +266,23 @@ export default function GoalsPage() {
         </div>
       </header>
 
+      <div style={{ marginBottom: "32px" }}>
+        <div style={styles.statsGrid} className="goals-stats-grid">
+          <div style={styles.statCard} className="goals-stat-card">
+            <div style={styles.statValue} className="goals-stat-value">{goals.filter(g => g.progress < 100).length}</div>
+            <div style={styles.statLabel} className="goals-stat-label">Active Goals</div>
+          </div>
+          <div style={styles.statCard} className="goals-stat-card">
+            <div style={styles.statValue} className="goals-stat-value">{goals.length ? Math.round(goals.reduce((acc, curr) => acc + curr.progress, 0) / goals.length) : 0}%</div>
+            <div style={styles.statLabel} className="goals-stat-label">Average Progress</div>
+          </div>
+          <div style={styles.statCard} className="goals-stat-card">
+            <div style={{ ...styles.statValue, color: "var(--accent-green)" }} className="goals-stat-value">{goals.filter(g => g.progress === 100).length}</div>
+            <div style={styles.statLabel} className="goals-stat-label">Completed Goals</div>
+          </div>
+        </div>
+      </div>
+
       <div style={styles.layout} className="goals-page-layout">
         <GoalsSidebar
           categories={categories}
@@ -271,20 +296,6 @@ export default function GoalsPage() {
         />
 
         <div style={{ ...styles.mainContent, overflowY: "hidden" }} className="goals-main-content">
-          <div style={styles.statsGrid} className="goals-stats-grid">
-            <div style={styles.statCard} className="goals-stat-card">
-              <div style={styles.statValue} className="goals-stat-value">{goals.filter(g => g.progress < 100).length}</div>
-              <div style={styles.statLabel} className="goals-stat-label">Active Goals</div>
-            </div>
-            <div style={styles.statCard} className="goals-stat-card">
-              <div style={styles.statValue} className="goals-stat-value">{goals.length ? Math.round(goals.reduce((acc, curr) => acc + curr.progress, 0) / goals.length) : 0}%</div>
-              <div style={styles.statLabel} className="goals-stat-label">Average Progress</div>
-            </div>
-            <div style={styles.statCard} className="goals-stat-card">
-              <div style={{ ...styles.statValue, color: "var(--accent-green)" }} className="goals-stat-value">{goals.filter(g => g.progress === 100).length}</div>
-              <div style={styles.statLabel} className="goals-stat-label">Completed Goals</div>
-            </div>
-          </div>
 
           <div style={styles.goalsContainer} className="custom-scrollbar goals-container">
             {loading ? (

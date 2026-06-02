@@ -39,7 +39,7 @@ export default function HabitsPage() {
     const currentDayIndex = today.getDay() === 0 ? 6 : today.getDay() - 1; // Mon=0, Sun=6
     const monday = new Date(today);
     monday.setDate(today.getDate() - currentDayIndex);
-    
+
     const progress = Array(7).fill(false);
     for (let i = 0; i < 7; i++) {
       const d = new Date(monday);
@@ -103,6 +103,14 @@ export default function HabitsPage() {
   ];
 
   const onToggleVisibility = (categoryName: string) => {
+    if (categoryName === "All") {
+      if (hiddenCategories.length > 0) {
+        setHiddenCategories([]);
+      } else {
+        setHiddenCategories(dbCategories.map(c => c.name));
+      }
+      return;
+    }
     setHiddenCategories(prev =>
       prev.includes(categoryName)
         ? prev.filter(c => c !== categoryName)
@@ -161,7 +169,7 @@ export default function HabitsPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       });
-      
+
       if (res.ok) {
         fetchHabits();
         setIsCreateModalOpen(false);
@@ -295,6 +303,13 @@ export default function HabitsPage() {
         </button>
       </header>
 
+      <div style={{ marginBottom: "32px" }}>
+        <HabitStats
+          filteredHabitsCount={filteredHabits.length}
+          selectedCategory={selectedCategory}
+        />
+      </div>
+
       <div style={styles.layout} className="habits-page-layout">
         <HabitSidebar
           categories={categories}
@@ -306,11 +321,6 @@ export default function HabitsPage() {
         />
 
         <div style={styles.mainContent} className="habits-page-main-content">
-          <HabitStats
-            filteredHabitsCount={filteredHabits.length}
-            selectedCategory={selectedCategory}
-          />
-
           <div style={styles.habitsContainer} className="habits-container custom-scrollbar">
             <HabitCalendarStrip />
 
