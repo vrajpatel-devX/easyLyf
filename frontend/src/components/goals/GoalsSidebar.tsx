@@ -53,7 +53,7 @@ export default function GoalsSidebar({
       display: "flex",
       flexDirection: "column",
       gap: "12px",
-      maxHeight: "280px",
+      maxHeight: "250px",
       overflowY: "auto",
       paddingRight: "4px",
     },
@@ -167,14 +167,14 @@ export default function GoalsSidebar({
               </div>
             </div>
           ))}
-
-          <button 
-            style={styles.addCatBtn}
-            onClick={onEditCategories}
-          >
-            <span>+</span> Add Categories
-          </button>
         </div>
+
+        <button 
+          style={styles.addCatBtn}
+          onClick={onEditCategories}
+        >
+          <span>+</span> Add Categories
+        </button>
       </div>
 
       <div style={styles.card} className="goals-sidebar-card">

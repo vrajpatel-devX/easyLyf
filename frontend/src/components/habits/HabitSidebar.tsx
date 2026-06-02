@@ -50,7 +50,7 @@ export default function HabitSidebar({
       display: "flex",
       flexDirection: "column",
       gap: "12px",
-      maxHeight: "320px",
+      maxHeight: "250px",
       overflowY: "auto",
       paddingRight: "4px",
     },
@@ -159,14 +159,14 @@ export default function HabitSidebar({
               </div>
             </div>
           ))}
-
-          <button
-            style={styles.addCatBtn}
-            onClick={onEditCategories}
-          >
-            <span>+</span> Add Categories
-          </button>
         </div>
+
+        <button
+          style={styles.addCatBtn}
+          onClick={onEditCategories}
+        >
+          <span>+</span> Add Categories
+        </button>
       </div>
 
       <div style={{ ...styles.card, background: "linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(17, 24, 39, 0) 100%)", borderColor: "rgba(59, 130, 246, 0.2)" }} className="habit-sidebar-insights">

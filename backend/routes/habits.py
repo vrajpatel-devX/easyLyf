@@ -134,8 +134,39 @@ def toggle_habit_date(habit_id: int, date: str, db: Session = Depends(get_db)):
     completed_dates.sort()
     db_habit.completed_dates = json.dumps(completed_dates)
     
-    # Calculate streak (simple consecutive days backwards from latest entry or today)
-    # This calculation might need to be refined, but we will update streaks based on completion array
+    # Calculate current streak: consecutive days backwards from today
+    today = datetime.now().date()
+    current_streak = 0
+    check_date = today
+    
+    # Build a set for O(1) lookup
+    completed_set = set(completed_dates)
+    
+    # If today is not completed, start checking from yesterday
+    if today.strftime("%Y-%m-%d") not in completed_set:
+        check_date = today - timedelta(days=1)
+    
+    while check_date.strftime("%Y-%m-%d") in completed_set:
+        current_streak += 1
+        check_date -= timedelta(days=1)
+    
+    db_habit.current_streak = current_streak
+    
+    # Calculate longest streak
+    longest = 0
+    if completed_dates:
+        streak = 1
+        for i in range(1, len(completed_dates)):
+            prev = datetime.strptime(completed_dates[i-1], "%Y-%m-%d").date()
+            curr = datetime.strptime(completed_dates[i], "%Y-%m-%d").date()
+            if (curr - prev).days == 1:
+                streak += 1
+            else:
+                longest = max(longest, streak)
+                streak = 1
+        longest = max(longest, streak)
+    
+    db_habit.longest_streak = longest
     
     db.commit()
     db.refresh(db_habit)

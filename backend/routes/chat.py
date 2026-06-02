@@ -1,6 +1,6 @@
 import json
 import asyncio
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
@@ -8,88 +8,162 @@ from db import get_db
 from models import Conversation
 from schemas import ChatRequest
 from services.ai_service import get_ai_response
+from services.memory_service import (
+    add_memory,
+    search_memory,
+)
+from services.mongo_service import (
+    create_chat_session,
+    save_message_to_mongo,
+    get_recent_chat_sessions,
+    get_session_messages,
+    search_chat_messages,
+    update_chat_session_title,
+    delete_chat_session,
+)
 
 router = APIRouter(prefix="/api/chat", tags=["Chat"])
 
 
+USER_ID = "user_1"  # Mem0 user identifier
+
+
+# ──────────────────────── Multi-Session MongoDB Chat ────────────────────────
+
 @router.post("/")
 async def chat(request: ChatRequest, db: Session = Depends(get_db)):
     """
-    Main chat endpoint. Receives user message, processes via OpenAI (with tool calling),
-    and streams the response back using Server-Sent Events (SSE).
+    Main chat endpoint. Receives user message, processes via Gemini,
+    stores everything in MongoDB (multi-session context) and Mem0 (long-term facts),
+    and streams response back.
     """
     user_message = request.message
+    session_id = request.session_id
 
-    # 1. Save user message to conversation history
-    db_user_msg = Conversation(user_id=1, role="user", message=user_message)
-    db.add(db_user_msg)
-    db.commit()
+    # 1. If no session is active or passed, create a new one in MongoDB
+    if not session_id:
+        # Generate initial title from first few words
+        title = user_message[:30] + "..." if len(user_message) > 30 else user_message
+        session_id = create_chat_session(title=title, user_id=1)
 
-    # 2. Load last 10 conversation turns for context (L0 Working Memory)
-    # We filter out any past messages that contain the invalid "<function" format
-    recent_messages = (
-        db.query(Conversation)
-        .filter(Conversation.user_id == 1, ~Conversation.message.contains("<function"))
-        .order_by(Conversation.created_at.desc())
-        .limit(10)
-        .all()
-    )
-    # Reverse so oldest is first
-    recent_messages = list(reversed(recent_messages))
+    # 2. Save user message to MongoDB Session
+    save_message_to_mongo(session_id, role="user", message=user_message, user_id=1)
 
-    # Convert to OpenAI message format
-    history = [{"role": msg.role, "content": msg.message} for msg in recent_messages]
+    # 3. Load last 10 messages from this specific MongoDB Session for Gemini context
+    recent_msgs = get_session_messages(session_id, user_id=1)
+    # Get last 10 turns
+    recent_msgs = recent_msgs[-10:]
+    history = [{"role": msg["role"], "content": msg["content"]} for msg in recent_msgs]
 
-    # 3. Get AI response (with tool calling support)
+    # 4. Fetch relevant long-term memories from Mem0
+    relevant_memories = search_memory(user_message, user_id=USER_ID, limit=5)
+
+    # Inject memories into context
+    if relevant_memories:
+        memory_texts = []
+        for mem in relevant_memories:
+            text = mem.get("memory") or mem.get("text") or str(mem)
+            memory_texts.append(f"- {text}")
+
+        memory_context = (
+            "[LONG-TERM MEMORY — Things you remember about this user]\n"
+            + "\n".join(memory_texts)
+            + "\n[END MEMORY]\n\n"
+            "Use this context naturally. Don't explicitly say 'from my memory' — "
+            "just use the information when relevant."
+        )
+        history.insert(0, {"role": "user", "content": memory_context})
+        history.insert(1, {"role": "assistant", "content": "Understood, I'll keep this context in mind."})
+
+    # 5. Get AI response (Gemini with tool-calling)
     ai_result = await get_ai_response(history, db, model_name=request.model)
+    ai_reply = ai_result["reply"]
 
-    # 4. Save assistant response to conversation history (only if no error)
-    if "Sorry, I encountered an error" not in ai_result["reply"]:
-        db_ai_msg = Conversation(user_id=1, role="assistant", message=ai_result["reply"])
-        db.add(db_ai_msg)
-        db.commit()
+    # 6. Save assistant reply to MongoDB
+    if "Sorry, I encountered an error" not in ai_reply:
+        save_message_to_mongo(session_id, role="assistant", message=ai_reply, user_id=1)
 
-    # 5. Stream the response using SSE
+    # 7. Add turn to Mem0 asynchronously
+    try:
+        conversation_turn = [
+            {"role": "user", "content": user_message},
+            {"role": "assistant", "content": ai_reply},
+        ]
+        add_memory(conversation_turn, user_id=USER_ID)
+    except Exception as e:
+        print(f"[Chat] Mem0 extraction non-critical error: {e}")
+
+    # 8. Stream using SSE (injecting session_id so frontend can lock onto it)
     async def event_stream():
-        # Send tool info first if a tool was used
+        # Yield the active/new session_id first so frontend is aware of it
+        yield f"data: {json.dumps({'type': 'session', 'session_id': session_id})}\n\n"
+
+        if relevant_memories:
+            yield f"data: {json.dumps({'type': 'memory', 'count': len(relevant_memories)})}\n\n"
+
         if ai_result.get("tool_used"):
             yield f"data: {json.dumps({'type': 'tool', 'tool': ai_result['tool_used'], 'result': ai_result['tool_result']})}\n\n"
 
-        # Stream the text reply word-by-word for a ChatGPT-like effect
-        words = ai_result["reply"].split(" ")
+        # Stream text words
+        words = ai_reply.split(" ")
         for i, word in enumerate(words):
             separator = "" if i == len(words) - 1 else " "
             yield f"data: {json.dumps({'type': 'text', 'content': word + separator})}\n\n"
-            await asyncio.sleep(0.01)  # Faster streaming effect
+            await asyncio.sleep(0.01)
 
         yield f"data: {json.dumps({'type': 'done'})}\n\n"
 
     return StreamingResponse(event_stream(), media_type="text/event-stream")
 
 
-@router.get("/history")
-def get_chat_history(limit: int = 50, db: Session = Depends(get_db)):
-    """Fetch recent chat history for the current user."""
-    messages = (
-        db.query(Conversation)
-        .filter(Conversation.user_id == 1)
-        .order_by(Conversation.created_at.desc())
-        .limit(limit)
-        .all()
-    )
-    return [
-        {
-            "id": msg.id,
-            "role": msg.role,
-            "message": msg.message,
-            "created_at": msg.created_at.isoformat() if msg.created_at else None,
-        }
-        for msg in reversed(messages)
-    ]
+# ──────────────────────── Chat Sessions & History ────────────────────────
 
-@router.delete("/history")
-def clear_chat_history(db: Session = Depends(get_db)):
-    """Clear all chat history for the current user."""
-    db.query(Conversation).filter(Conversation.user_id == 1).delete()
-    db.commit()
-    return {"success": True, "message": "Chat history cleared"}
+@router.get("/sessions")
+def get_sessions():
+    """Fetches all recent chat session headers for the sidebar list."""
+    sessions = get_recent_chat_sessions(user_id=1)
+    return {"success": True, "sessions": sessions}
+
+
+@router.post("/sessions")
+def create_session(title: str = Query("New Chat")):
+    """Manually creates a new chat session."""
+    session_id = create_chat_session(title=title, user_id=1)
+    return {"success": True, "session_id": session_id}
+
+
+@router.get("/session/{session_id}")
+def get_session_history(session_id: str):
+    """Loads all historic messages of a specific conversation session."""
+    messages = get_session_messages(session_id, user_id=1)
+    formatted = []
+    for msg in messages:
+        formatted.append({
+            "id": msg.get("id"),
+            "role": msg.get("role"),
+            "message": msg.get("content"),
+            "created_at": msg.get("timestamp")
+        })
+    return formatted
+
+
+@router.put("/session/{session_id}")
+def rename_session(session_id: str, title: str = Query(..., description="The new title for the session")):
+    """Renames an existing chat session."""
+    success = update_chat_session_title(session_id, new_title=title, user_id=1)
+    return {"success": success, "message": "Session renamed successfully" if success else "Failed to rename session"}
+
+
+@router.delete("/session/{session_id}")
+def delete_session(session_id: str):
+    """Deletes a specific chat session."""
+    success = delete_chat_session(session_id, user_id=1)
+    return {"success": success, "message": "Session deleted successfully" if success else "Failed to delete session"}
+
+
+@router.get("/search")
+def search_chats(q: str = Query(..., description="Query string to search in message text")):
+    """Searches matching words/topics inside all chat histories."""
+    results = search_chat_messages(q, user_id=1)
+    return {"success": True, "results": results}
+

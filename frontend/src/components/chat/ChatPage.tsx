@@ -4,11 +4,13 @@ import { useState, useRef, useEffect } from "react";
 import TaskWidget from "../tasks/TaskWidget";
 import ReminderWidget from "../reminders/ReminderWidget";
 import CalendarWidget from "../calendar/CalendarWidget";
+import ChatSidebar from "./ChatSidebar";
+import "./mobile-view.css";
 
 const API_BASE = "http://localhost:8000";
 
 interface Message {
-  id: number;
+  id: number | string;
   role: "user" | "assistant";
   content: string;
   toolUsed?: string;
@@ -23,17 +25,19 @@ const DESKTOP_SUGGESTIONS = [
   "I need to prepare a presentation by Friday",
 ];
 
-const MOBILE_SUGGESTIONS = [
-  { icon: "🖼️", text: "Create an image" },
-  { icon: "✏️", text: "Write or edit" },
-  { icon: "🌐", text: "Look something up" },
-];
-
 export default function ChatPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [selectedModel, setSelectedModel] = useState("gemini-2.5-flash-lite");
   const [isLoading, setIsLoading] = useState(false);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
+  
+  // Search Overlay States
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<any[]>([]);
+
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -45,10 +49,38 @@ export default function ChatPage() {
     }
   }, [input]);
 
-  // Auto-scroll to bottom when new messages arrive
+  // Auto-scroll to bottom
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
+
+  // Load history when session changes
+  useEffect(() => {
+    if (currentSessionId) {
+      loadSessionHistory(currentSessionId);
+    } else {
+      setMessages([]);
+    }
+  }, [currentSessionId]);
+
+  const loadSessionHistory = async (sessionId: string) => {
+    try {
+      const res = await fetch(`${API_BASE}/api/chat/session/${sessionId}`);
+      const data = await res.json();
+      if (Array.isArray(data)) {
+        setMessages(
+          data.map((m) => ({
+            id: m.id || Math.random().toString(),
+            role: m.role,
+            content: m.message,
+            time: m.created_at ? new Date(m.created_at).toLocaleTimeString() : undefined
+          }))
+        );
+      }
+    } catch (e) {
+      console.error("Error loading session history", e);
+    }
+  };
 
   const sendMessage = async (text?: string) => {
     const messageText = text || input.trim();
@@ -60,7 +92,6 @@ export default function ChatPage() {
       hour12: true,
     });
 
-    // Add user message
     const userMsg: Message = {
       id: Date.now(),
       role: "user",
@@ -77,7 +108,8 @@ export default function ChatPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message: messageText,
-          model: selectedModel
+          model: selectedModel,
+          session_id: currentSessionId,
         }),
       });
 
@@ -91,7 +123,6 @@ export default function ChatPage() {
       let toolUsed: string | undefined;
       let toolResult: any;
 
-      // Create placeholder assistant message
       const assistantId = Date.now() + 1;
       setMessages((prev) => [
         ...prev,
@@ -103,7 +134,6 @@ export default function ChatPage() {
         },
       ]);
 
-      // Read SSE stream
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
@@ -115,21 +145,25 @@ export default function ChatPage() {
           if (!line.startsWith("data: ")) continue;
           const data = JSON.parse(line.slice(6));
 
-          if (data.type === "tool") {
+          if (data.type === "session") {
+            // Lock current session ID so subsequent inputs go to the same thread
+            if (!currentSessionId) {
+              setCurrentSessionId(data.session_id);
+            }
+          } else if (data.type === "tool") {
             toolUsed = data.tool;
             toolResult = data.result;
           } else if (data.type === "text") {
             assistantContent += data.content;
-            // Update the assistant message in real-time
             setMessages((prev) =>
               prev.map((msg) =>
                 msg.id === assistantId
                   ? {
-                    ...msg,
-                    content: assistantContent,
-                    toolUsed,
-                    toolResult,
-                  }
+                      ...msg,
+                      content: assistantContent,
+                      toolUsed,
+                      toolResult,
+                    }
                   : msg
               )
             );
@@ -143,13 +177,8 @@ export default function ChatPage() {
         {
           id: Date.now() + 2,
           role: "assistant",
-          content:
-            "⚠️ Could not connect to the backend. Make sure the FastAPI server is running on http://localhost:8000",
-          time: new Date().toLocaleTimeString("en-US", {
-            hour: "numeric",
-            minute: "2-digit",
-            hour12: true,
-          }),
+          content: "⚠️ Could not connect to backend server.",
+          time: now,
         },
       ]);
     } finally {
@@ -157,220 +186,283 @@ export default function ChatPage() {
     }
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      sendMessage();
+  const handleSearch = async () => {
+    if (!searchQuery.trim()) return;
+    try {
+      const res = await fetch(`${API_BASE}/api/chat/search?q=${encodeURIComponent(searchQuery)}`);
+      const data = await res.json();
+      if (data.success) {
+        setSearchResults(data.results);
+      }
+    } catch (e) {
+      console.error("Search error", e);
     }
   };
 
   const clearChat = async () => {
-    try {
-      await fetch(`${API_BASE}/api/chat/history`, { method: "DELETE" });
-      setMessages([]);
-    } catch (error) {
-      console.error("Failed to clear chat:", error);
-    }
+    // Treat as "New Chat" locally
+    setCurrentSessionId(null);
+    setMessages([]);
   };
 
   return (
-    <>
-      {/* Desktop Header */}
-      <div className="chat-header desktop-only">
-        <div>
-          <h1>Hey there! 👋</h1>
-          <div className="greeting">How can I help you today?</div>
-        </div>
-
-        <div className="header-actions">
-          <button className="new-chat-btn" onClick={clearChat}>
-            ✨ New Chat
+    <div className="flex h-full w-full relative">
+      <ChatSidebar
+        isOpen={isSidebarOpen}
+        onToggle={() => setIsSidebarOpen(!isSidebarOpen)}
+        currentSessionId={currentSessionId}
+        onSelectSession={(id) => setCurrentSessionId(id)}
+        onNewChat={clearChat}
+        onSearchClick={() => setIsSearchOpen(true)}
+      />
+      {isSidebarOpen && (
+        <div 
+          className="chat-sidebar-overlay" 
+          onClick={() => setIsSidebarOpen(false)}
+        />
+      )}
+      <div className="flex-1 flex flex-col relative h-full overflow-hidden">
+        {!isSidebarOpen && (
+          <button
+            onClick={() => setIsSidebarOpen(true)}
+            style={{
+              position: "absolute",
+              left: 24,
+              top: 24,
+              zIndex: 20,
+              padding: 8,
+              borderRadius: 8,
+              backgroundColor: "#111827",
+              border: "1px solid #1f222e",
+              color: "#9ca3af",
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              transition: "all 0.2s",
+            }}
+            className="chat-sidebar-open-btn"
+            title="Open Sidebar"
+            onMouseEnter={(e) => {
+              e.currentTarget.style.backgroundColor = "#1a1f2e";
+              e.currentTarget.style.color = "#ffffff";
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.backgroundColor = "#111827";
+              e.currentTarget.style.color = "#9ca3af";
+            }}
+          >
+            <svg style={{ width: 20, height: 20 }} fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+              <line x1="9" y1="3" x2="9" y2="21" />
+            </svg>
           </button>
-        </div>
-      </div>
+        )}
 
-      {/* Mobile Header (ChatGPT Style) */}
-      <div className="chatgpt-header mobile-only">
-        <div className="chatgpt-header-left" style={{ width: '100%', justifyContent: 'center', position: 'relative' }}>
-          <div className="chatgpt-header-logo">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-          </div>
-          <button className="chatgpt-new-chat-btn" onClick={clearChat} title="New Chat" style={{ position: 'absolute', right: 0 }}>
-            <svg stroke="currentColor" fill="none" strokeWidth="2" viewBox="0 0 24 24" strokeLinecap="round" strokeLinejoin="round" height="20" width="20" xmlns="http://www.w3.org/2000/svg"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-          </button>
-        </div>
-      </div>
 
-      {/* Messages */}
-      <div className="chat-messages">
-        {messages.length === 0 ? (
-          <>
-            {/* Desktop Welcome Container */}
+
+        {/* Messages */}
+        <div className="chat-messages">
+          {messages.length === 0 ? (
             <div className="welcome-container desktop-only">
               <div className="welcome-icon">⚡</div>
               <h2>Welcome to easyLyf</h2>
               <p>
-                I&apos;m your Personal AI Operating System. I can help you manage
-                tasks, remember conversations, and organize your daily life. Just
-                start talking!
+                I&apos;m your Personal AI Operating System. I remember context and help organize your daily life!
               </p>
               <div className="suggestion-chips">
                 {DESKTOP_SUGGESTIONS.map((s, i) => (
-                  <button
-                    key={i}
-                    className="suggestion-chip"
-                    onClick={() => sendMessage(s)}
-                  >
+                  <button key={i} className="suggestion-chip" onClick={() => sendMessage(s)}>
                     {s}
                   </button>
                 ))}
               </div>
             </div>
-
-            {/* Mobile Welcome Container (ChatGPT Style) */}
-            <div className="chatgpt-welcome-container mobile-only">
-              <h2 className="chatgpt-welcome-text">What do you want to know?</h2>
-            </div>
-          </>
-        ) : (
-          messages.map((msg) => (
-            <div key={msg.id} className={`message ${msg.role}`}>
-              <div className="message-avatar">
-                {msg.role === "assistant" ? "⚡" : "👤"}
-              </div>
-              <div>
-                <div className="message-bubble">
-                  {msg.content}
-                  {/* Render TaskWidget if AI returned tasks */}
-                  {msg.toolUsed === "get_tasks" && msg.toolResult?.tasks && (
-                    <TaskWidget tasks={msg.toolResult.tasks} />
-                  )}
-                  {msg.toolUsed === "create_task" &&
-                    msg.toolResult?.task && (
-                      <TaskWidget tasks={[msg.toolResult.task]} />
-                    )}
-
-                  {/* Render ReminderWidget if AI returned reminders */}
-                  {msg.toolUsed === "get_reminders" && msg.toolResult?.reminders && (
-                    <ReminderWidget reminders={msg.toolResult.reminders} />
-                  )}
-                  {msg.toolUsed === "create_reminder" &&
-                    msg.toolResult?.reminder && (
-                      <ReminderWidget reminders={[msg.toolResult.reminder]} />
-                    )}
-
-                  {/* Render CalendarWidget if AI returned events */}
-                  {msg.toolUsed === "get_calendar_events" && msg.toolResult?.events && (
-                    <CalendarWidget events={msg.toolResult.events} />
-                  )}
-                  {msg.toolUsed === "create_calendar_event" &&
-                    msg.toolResult?.event && (
-                      <CalendarWidget events={[msg.toolResult.event]} />
-                    )}
+          ) : (
+            messages.map((msg) => (
+              <div key={msg.id} className={`message ${msg.role}`}>
+                <div className="message-avatar">{msg.role === "assistant" ? "⚡" : "👤"}</div>
+                <div>
+                  <div className="message-bubble">
+                    {msg.content}
+                    {msg.toolUsed === "get_tasks" && msg.toolResult?.tasks && <TaskWidget tasks={msg.toolResult.tasks} />}
+                    {msg.toolUsed === "create_task" && msg.toolResult?.task && <TaskWidget tasks={[msg.toolResult.task]} />}
+                    {msg.toolUsed === "get_reminders" && msg.toolResult?.reminders && <ReminderWidget reminders={msg.toolResult.reminders} />}
+                    {msg.toolUsed === "create_reminder" && msg.toolResult?.reminder && <ReminderWidget reminders={[msg.toolResult.reminder]} />}
+                    {msg.toolUsed === "get_calendar_events" && msg.toolResult?.events && <CalendarWidget events={msg.toolResult.events} />}
+                    {msg.toolUsed === "create_calendar_event" && msg.toolResult?.event && <CalendarWidget events={[msg.toolResult.event]} />}
+                  </div>
+                  {msg.time && <div className="message-time">{msg.time}</div>}
                 </div>
-                {msg.time && <div className="message-time">{msg.time}</div>}
+              </div>
+            ))
+          )}
+          {isLoading && (
+            <div className="message assistant">
+              <div className="message-avatar">⚡</div>
+              <div className="message-bubble">
+                <div className="typing-indicator">
+                  <span></span>
+                  <span></span>
+                  <span></span>
+                </div>
               </div>
             </div>
-          ))
-        )}
+          )}
+          <div ref={messagesEndRef} />
+        </div>
 
-        {isLoading && (
-          <div className="message assistant">
-            <div className="message-avatar">⚡</div>
-            <div className="message-bubble">
-              <div className="typing-indicator">
-                <span></span>
-                <span></span>
-                <span></span>
-              </div>
-            </div>
-          </div>
-        )}
-
-        <div ref={messagesEndRef} />
-      </div>
-
-      {/* Input (Box style card as requested) */}
-      <div className="chatgpt-input-area">
-        <div className="chatgpt-box-input-wrapper">
-          <textarea
-            ref={textareaRef}
-            className="chatgpt-box-textarea"
-            placeholder="Type @ for connectors and sources"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                sendMessage();
-              }
-            }}
-            disabled={isLoading}
-            rows={1}
-            style={{ resize: "none" }}
-          />
-          <div className="chatgpt-box-bottom-bar">
-            {/* Left Actions */}
-            <div className="chatgpt-box-left-actions">
-              <button className="chatgpt-box-plus-btn" title="Attach file">
-                <svg stroke="currentColor" fill="none" strokeWidth="2" viewBox="0 0 24 24" strokeLinecap="round" strokeLinejoin="round" height="16" width="16" xmlns="http://www.w3.org/2000/svg"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-              </button>
-              
-              <div className="chatgpt-box-search-pill" title="Search options">
-                <svg stroke="currentColor" fill="none" strokeWidth="2" viewBox="0 0 24 24" strokeLinecap="round" strokeLinejoin="round" height="14" width="14" xmlns="http://www.w3.org/2000/svg"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                <span className="search-text">Search</span>
-                <svg stroke="currentColor" fill="none" strokeWidth="2" viewBox="0 0 24 24" strokeLinecap="round" strokeLinejoin="round" height="12" width="12" xmlns="http://www.w3.org/2000/svg"><polyline points="6 9 12 15 18 9"></polyline></svg>
+        {/* Input */}
+        <div className="chatgpt-input-area">
+          <div className="chatgpt-box-input-wrapper">
+            <textarea
+              ref={textareaRef}
+              className="chatgpt-box-textarea"
+              placeholder="Type your message..."
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  sendMessage();
+                }
+              }}
+              disabled={isLoading}
+              rows={1}
+              style={{ resize: "none" }}
+            />
+            <div className="chatgpt-box-bottom-bar">
+              <div className="chatgpt-box-left-actions">
+                <button className="chatgpt-box-plus-btn" title="Attach file">
+                  <svg stroke="currentColor" fill="none" strokeWidth="2" viewBox="0 0 24 24" strokeLinecap="round" strokeLinejoin="round" height="16" width="16"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                </button>
               </div>
 
-              <button className="chatgpt-box-doc-btn" title="Document sources">
-                <svg stroke="currentColor" fill="none" strokeWidth="2" viewBox="0 0 24 24" strokeLinecap="round" strokeLinejoin="round" height="16" width="16" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
-              </button>
-            </div>
+              <div className="chatgpt-box-right-actions">
+                <div className="chatgpt-box-model-selector">
+                  <span className="chatgpt-box-model-logo">⚡</span>
+                  <select
+                    className="chatgpt-box-model-select-inline"
+                    value={selectedModel}
+                    onChange={(e) => setSelectedModel(e.target.value)}
+                  >
+                    <option value="gemini-2.5-flash-lite">Flash Lite</option>
+                    <option value="gemini-2.5-flash">Gemini 2.5</option>
+                  </select>
+                </div>
 
-            {/* Right Actions */}
-            <div className="chatgpt-box-right-actions">
-              <div className="chatgpt-box-model-selector">
-                <span className="chatgpt-box-model-logo">⚡</span>
-                <select 
-                  className="chatgpt-box-model-select-inline"
-                  value={selectedModel}
-                  onChange={(e) => setSelectedModel(e.target.value)}
+                <button
+                  className={`chatgpt-box-soundwave-btn ${input.trim() ? "active" : ""}`}
+                  onClick={() => sendMessage()}
+                  disabled={!input.trim() && !isLoading}
                 >
-                  <option value="gemini-3.1-flash-lite-preview">Gemini 3.1</option>
-                  <option value="gemini-2.5-flash">Gemini 2.5</option>
-                  <option value="gemini-2.5-flash-lite">Flash Lite</option>
-                </select>
-                <svg stroke="currentColor" fill="none" strokeWidth="2" viewBox="0 0 24 24" strokeLinecap="round" strokeLinejoin="round" height="12" width="12" className="select-chevron" xmlns="http://www.w3.org/2000/svg"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                  <svg stroke="currentColor" fill="none" strokeWidth="2" viewBox="0 0 24 24" strokeLinecap="round" strokeLinejoin="round" height="16" width="16"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg>
+                </button>
               </div>
-
-              <button className="chatgpt-box-mic-btn" title="Voice input">
-                <svg stroke="currentColor" fill="none" strokeWidth="2" viewBox="0 0 24 24" strokeLinecap="round" strokeLinejoin="round" height="16" width="16" xmlns="http://www.w3.org/2000/svg"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
-              </button>
-
-              <button
-                className={`chatgpt-box-soundwave-btn ${input.trim() ? 'active' : ''}`}
-                onClick={() => sendMessage()}
-                disabled={!input.trim() && !isLoading}
-                title="Send / Voice mode"
-              >
-                {input.trim() ? (
-                  /* Send Arrow */
-                  <svg stroke="currentColor" fill="none" strokeWidth="2" viewBox="0 0 24 24" strokeLinecap="round" strokeLinejoin="round" height="16" width="16" xmlns="http://www.w3.org/2000/svg"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg>
-                ) : (
-                  /* Soundwave Bars SVG */
-                  <svg viewBox="0 0 24 24" fill="currentColor" height="16" width="16" xmlns="http://www.w3.org/2000/svg">
-                    <rect x="3" y="9" width="2" height="6" rx="1" />
-                    <rect x="7" y="5" width="2" height="14" rx="1" />
-                    <rect x="11" y="2" width="2" height="20" rx="1" />
-                    <rect x="15" y="6" width="2" height="12" rx="1" />
-                    <rect x="19" y="10" width="2" height="4" rx="1" />
-                  </svg>
-                )}
-              </button>
             </div>
           </div>
         </div>
       </div>
-    </>
+
+      {/* Modern Search Overlay Modal */}
+      {isSearchOpen && (
+        <div style={{
+          position: "fixed",
+          top: 0,
+          left: 0,
+          width: "100vw",
+          height: "100vh",
+          backgroundColor: "rgba(0, 0, 0, 0.8)",
+          backdropFilter: "blur(8px)",
+          zIndex: 100,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          fontFamily: "system-ui, sans-serif"
+        }}>
+          <div style={{
+            width: 550,
+            maxHeight: "80vh",
+            backgroundColor: "#1e1e24",
+            border: "1px solid rgba(255, 255, 255, 0.1)",
+            borderRadius: 16,
+            padding: 24,
+            display: "flex",
+            flexDirection: "column",
+            boxShadow: "0 10px 30px rgba(0,0,0,0.5)"
+          }}>
+            <div style={{ display: "flex", justifyContent: "between", alignItems: "center", marginBottom: 16 }}>
+              <h3 style={{ margin: 0, color: "#fff", fontSize: 18 }}>Search Messages</h3>
+              <button 
+                onClick={() => { setIsSearchOpen(false); setSearchResults([]); }}
+                style={{ background: "none", border: "none", color: "#6b7280", cursor: "pointer", fontSize: 14 }}
+              >
+                Close
+              </button>
+            </div>
+            <div style={{ display: "flex", gap: 12, marginBottom: 16 }}>
+              <input
+                type="text"
+                placeholder="Search keywords..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+                style={{
+                  flex: 1,
+                  padding: "10px 14px",
+                  borderRadius: 8,
+                  backgroundColor: "rgba(255, 255, 255, 0.05)",
+                  border: "1px solid rgba(255,255,255,0.1)",
+                  color: "#fff",
+                  outline: "none"
+                }}
+              />
+              <button 
+                onClick={handleSearch}
+                style={{
+                  padding: "10px 16px",
+                  borderRadius: 8,
+                  backgroundColor: "#a5b4fc",
+                  color: "#1e1e24",
+                  fontWeight: 600,
+                  border: "none",
+                  cursor: "pointer"
+                }}
+              >
+                Search
+              </button>
+            </div>
+            <div style={{ flex: 1, overflowY: "auto", display: "flex", flexDirection: "column", gap: 10 }}>
+              {searchResults.length === 0 ? (
+                <div style={{ color: "#6b7280", textAlign: "center", padding: "20px 0" }}>No results found.</div>
+              ) : (
+                searchResults.map((res, i) => (
+                  <div 
+                    key={i} 
+                    onClick={() => {
+                      setCurrentSessionId(res.session_id);
+                      setIsSearchOpen(false);
+                    }}
+                    style={{
+                      padding: 12,
+                      borderRadius: 8,
+                      backgroundColor: "rgba(255, 255, 255, 0.02)",
+                      border: "1px solid rgba(255, 255, 255, 0.05)",
+                      cursor: "pointer",
+                      transition: "all 0.2s"
+                    }}
+                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "rgba(255,255,255,0.05)"}
+                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "rgba(255,255,255,0.02)"}
+                  >
+                    <div style={{ fontSize: 12, color: "#a5b4fc", marginBottom: 4 }}>{res.session_title}</div>
+                    <div style={{ fontSize: 13, color: "#fff" }}>{res.content}</div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

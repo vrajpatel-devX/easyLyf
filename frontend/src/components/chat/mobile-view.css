@@ -1,0 +1,118 @@
+/* mobile-view.css for Chat Component */
+
+/* ================================================
+   SMALL TABLET / LARGE MOBILE (max-width: 1110px)
+   ================================================ */
+@media (max-width: 1110px) {
+  .chat-sidebar-container {
+    position: absolute !important;
+    left: 0;
+    top: 0 !important;
+    height: 100vh !important;
+    z-index: 30 !important;
+    background-color: #0a0e1a !important; 
+    border-right: 1px solid rgba(255, 255, 255, 0.1) !important;
+    box-shadow: 4px 0 15px rgba(0, 0, 0, 0.5) !important;
+  }
+
+  .chat-sidebar-overlay {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 28 !important;
+    backdrop-filter: blur(2px);
+  }
+
+  .chat-messages {
+    padding: 16px 12px;
+    gap: 16px;
+  }
+
+  .message {
+    max-width: 95%;
+  }
+
+  .message-bubble {
+    padding: 10px 14px;
+    font-size: 13px;
+  }
+
+  .welcome-container {
+    padding: 16px;
+    display: flex !important; /* Override desktop-only if needed */
+  }
+
+  .welcome-container h2 {
+    font-size: 20px;
+    text-align: center;
+  }
+
+  .welcome-container p {
+    font-size: 13px;
+    text-align: center;
+    padding: 0 10px;
+  }
+
+  .suggestion-chips {
+    flex-direction: column;
+    width: 100%;
+    padding: 0 10px;
+  }
+
+  .suggestion-chip {
+    width: 100%;
+    text-align: left;
+    padding: 12px 16px;
+  }
+
+  .chatgpt-input-area {
+    padding: 10px 12px 20px;
+  }
+
+  .chatgpt-box-input-wrapper {
+    max-width: 100%;
+    padding: 12px 12px 8px;
+    border-radius: 16px;
+  }
+
+  .chatgpt-box-bottom-bar {
+    gap: 8px;
+  }
+}
+
+/* ================================================
+   MOBILE (max-width: 480px)
+   ================================================ */
+@media (max-width: 480px) {
+  .message {
+    max-width: 100%;
+  }
+
+  .chatgpt-box-left-actions .chatgpt-box-plus-btn {
+    display: none !important;
+  }
+
+  .chatgpt-box-search-pill {
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+  
+  .chatgpt-box-right-actions {
+    gap: 6px;
+  }
+}
+
+.chat-sidebar-overlay {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .chat-sidebar-open-btn {
+    top: 55px !important;
+    left: 16px !important;
+  }
+}

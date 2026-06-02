@@ -239,7 +239,7 @@ export default function HabitDetailPage({ habit, onBack }: HabitDetailPageProps)
                               style={{ 
                                 ...styles.heatBox, 
                                 background: isCompleted ? habit.color : "rgba(255, 255, 255, 0.05)",
-                                opacity: !isCurrentMonth ? 0.15 : 1,
+                                opacity: !isCurrentMonth ? 0 : 1,
                                 boxShadow: isCompleted && isCurrentMonth ? `0 0 8px ${habit.color}60` : "none"
                               }} 
                               title={`${dateString}${isCompleted ? ' (Completed)' : ''}`}
