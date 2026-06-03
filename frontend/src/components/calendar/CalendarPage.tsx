@@ -7,6 +7,7 @@ import CalendarModals from "./CalendarModals";
 import CalendarCategoryModal from "./CalendarCategoryModal";
 
 import "./calendar-mobile.css";
+import "./calendar.css";
 
 const API_BASE = "http://localhost:8000";
 

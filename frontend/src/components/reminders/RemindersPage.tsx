@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import "./reminders-desktop.css";
+import "./reminders.css";
 import "./reminders-mobile.css";
 
 const API_BASE = "http://localhost:8000";

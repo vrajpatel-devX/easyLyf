@@ -4,8 +4,8 @@ import { useState, useEffect, useCallback } from "react";
 import TaskCard from "./TaskCard";
 import TaskSidebar from "./TaskSidebar";
 import TaskModal from "./TaskModal";
-import "./tasks-desktop.css";
 import "./tasks-mobile.css";
+import "./tasks.css";
 
 const API_BASE = "http://localhost:8000";
 

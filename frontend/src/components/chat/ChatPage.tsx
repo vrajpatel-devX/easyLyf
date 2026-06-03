@@ -6,6 +6,7 @@ import ReminderWidget from "../reminders/ReminderWidget";
 import CalendarWidget from "../calendar/CalendarWidget";
 import ChatSidebar from "./ChatSidebar";
 import "./mobile-view.css";
+import "./chat.css";
 
 const API_BASE = "http://localhost:8000";
 
