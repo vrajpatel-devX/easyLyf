@@ -13,6 +13,7 @@ from routes.finance_meta import router as finance_meta_router
 from routes.notes import router as notes_router
 from routes.habits import router as habits_router
 from routes.goals import router as goals_router
+from routes.planner import router as planner_router
 
 # ──────────────────────── Start Scheduler ────────────────────────
 from scheduler import start_scheduler
@@ -84,6 +85,7 @@ app.include_router(finance_meta_router)
 app.include_router(notes_router)
 app.include_router(habits_router)
 app.include_router(goals_router)
+app.include_router(planner_router)
 
 
 @app.get("/")

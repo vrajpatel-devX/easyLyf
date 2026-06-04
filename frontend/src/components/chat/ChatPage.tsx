@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import TaskWidget from "../tasks/TaskWidget";
 import ReminderWidget from "../reminders/ReminderWidget";
 import CalendarWidget from "../calendar/CalendarWidget";
+import PlannerCard, { PlannerLoading } from "./PlannerCard";
 import ChatSidebar from "./ChatSidebar";
 import "./mobile-view.css";
 import "./chat.css";
@@ -16,6 +17,7 @@ interface Message {
   content: string;
   toolUsed?: string;
   toolResult?: any;
+  plannerData?: any;
   time?: string;
 }
 
@@ -41,6 +43,9 @@ export default function ChatPage() {
   
   // Plus Menu State
   const [isPlusMenuOpen, setIsPlusMenuOpen] = useState(false);
+  
+  // Planner State
+  const [isPlannerLoading, setIsPlannerLoading] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -209,6 +214,99 @@ export default function ChatPage() {
     setMessages([]);
   };
 
+  // ── AI Day Planner ──
+  const triggerPlanner = async () => {
+    setIsPlusMenuOpen(false);
+    setIsPlannerLoading(true);
+
+    const now = new Date().toLocaleTimeString("en-US", {
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    });
+
+    // Add user message
+    const userMsg: Message = {
+      id: Date.now(),
+      role: "user",
+      content: "Plan my day",
+      time: now,
+    };
+    setMessages((prev) => [...prev, userMsg]);
+
+    try {
+      const response = await fetch(`${API_BASE}/api/planner/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+      });
+
+      if (!response.ok) throw new Error("Planner API failed");
+
+      const reader = response.body?.getReader();
+      if (!reader) throw new Error("No reader");
+
+      const decoder = new TextDecoder();
+      const assistantId = Date.now() + 1;
+
+      // Add placeholder assistant message
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: assistantId,
+          role: "assistant",
+          content: "",
+          time: now,
+        },
+      ]);
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        const chunk = decoder.decode(value, { stream: true });
+        const lines = chunk.split("\n");
+
+        for (const line of lines) {
+          if (!line.startsWith("data: ")) continue;
+          try {
+            const data = JSON.parse(line.slice(6));
+
+            if (data.type === "plan") {
+              setMessages((prev) =>
+                prev.map((msg) =>
+                  msg.id === assistantId
+                    ? { ...msg, content: "day_plan", plannerData: data.data }
+                    : msg
+                )
+              );
+            } else if (data.type === "error") {
+              setMessages((prev) =>
+                prev.map((msg) =>
+                  msg.id === assistantId
+                    ? { ...msg, content: `Could not generate plan: ${data.message}` }
+                    : msg
+                )
+              );
+            }
+          } catch { /* skip parse errors */ }
+        }
+      }
+    } catch (error) {
+      console.error("Planner error:", error);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: Date.now() + 2,
+          role: "assistant",
+          content: "Could not connect to planner. Please check the backend.",
+          time: new Date().toLocaleTimeString(),
+        },
+      ]);
+    } finally {
+      setIsPlannerLoading(false);
+    }
+  };
+
   return (
     <div className="flex h-full w-full relative">
       <ChatSidebar
@@ -288,13 +386,27 @@ export default function ChatPage() {
                 <div className="message-avatar">{msg.role === "assistant" ? "⚡" : "👤"}</div>
                 <div>
                   <div className="message-bubble">
-                    {msg.content}
-                    {msg.toolUsed === "get_tasks" && msg.toolResult?.tasks && <TaskWidget tasks={msg.toolResult.tasks} />}
-                    {msg.toolUsed === "create_task" && msg.toolResult?.task && <TaskWidget tasks={[msg.toolResult.task]} />}
-                    {msg.toolUsed === "get_reminders" && msg.toolResult?.reminders && <ReminderWidget reminders={msg.toolResult.reminders} />}
-                    {msg.toolUsed === "create_reminder" && msg.toolResult?.reminder && <ReminderWidget reminders={[msg.toolResult.reminder]} />}
-                    {msg.toolUsed === "get_calendar_events" && msg.toolResult?.events && <CalendarWidget events={msg.toolResult.events} />}
-                    {msg.toolUsed === "create_calendar_event" && msg.toolResult?.event && <CalendarWidget events={[msg.toolResult.event]} />}
+                    {msg.plannerData ? (
+                      <PlannerCard
+                        data={msg.plannerData}
+                        onAccept={() => {
+                          sendMessage("I accept this day plan. Please add all the events to my calendar.");
+                        }}
+                        onModify={() => {
+                          textareaRef.current?.focus();
+                        }}
+                      />
+                    ) : (
+                      <>
+                        {msg.content}
+                        {msg.toolUsed === "get_tasks" && msg.toolResult?.tasks && <TaskWidget tasks={msg.toolResult.tasks} />}
+                        {msg.toolUsed === "create_task" && msg.toolResult?.task && <TaskWidget tasks={[msg.toolResult.task]} />}
+                        {msg.toolUsed === "get_reminders" && msg.toolResult?.reminders && <ReminderWidget reminders={msg.toolResult.reminders} />}
+                        {msg.toolUsed === "create_reminder" && msg.toolResult?.reminder && <ReminderWidget reminders={[msg.toolResult.reminder]} />}
+                        {msg.toolUsed === "get_calendar_events" && msg.toolResult?.events && <CalendarWidget events={msg.toolResult.events} />}
+                        {msg.toolUsed === "create_calendar_event" && msg.toolResult?.event && <CalendarWidget events={[msg.toolResult.event]} />}
+                      </>
+                    )}
                   </div>
                   {msg.time && <div className="message-time">{msg.time}</div>}
                 </div>
@@ -310,6 +422,14 @@ export default function ChatPage() {
                   <span></span>
                   <span></span>
                 </div>
+              </div>
+            </div>
+          )}
+          {isPlannerLoading && (
+            <div className="message assistant">
+              <div className="message-avatar">⚡</div>
+              <div className="message-bubble">
+                <PlannerLoading />
               </div>
             </div>
           )}
@@ -362,10 +482,7 @@ export default function ChatPage() {
                     zIndex: 50
                   }}>
                     <button
-                      onClick={() => {
-                        setIsPlusMenuOpen(false);
-                        sendMessage("Plan my day");
-                      }}
+                      onClick={triggerPlanner}
                       style={{
                         background: "none",
                         border: "none",

@@ -884,7 +884,7 @@ def get_safe_text(response) -> str:
         print(f"[get_safe_text Error] {e}")
         return ""
 
-async def get_ai_response(history: list[dict], db: Session, model_name: str = "gemini-2.5-flash-lite") -> dict:
+async def get_ai_response(history: list[dict], db: Session, model_name: str = "gemini-3.5-flash") -> dict:
     """
     Send conversation history to Gemini with tool definitions.
     """
