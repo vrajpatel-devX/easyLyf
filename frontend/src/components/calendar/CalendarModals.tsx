@@ -158,7 +158,7 @@ export default function CalendarModals({
                             {event.priority === 'Low' && <span className="text-[9px] bg-emerald-500/20 text-emerald-500 px-1.5 py-0.5 rounded border border-emerald-500/30 font-bold uppercase">LOW</span>}
                           </div>
                           <p className="text-zinc-500 text-[10px] font-bold mt-1 uppercase tracking-wider">
-                            {new Date(event.start_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                            {new Date(event.date_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                           </p>
                         </div>
                       </div>
@@ -274,8 +274,8 @@ export default function CalendarModals({
                   type="datetime-local"
                   style={{ ...inputStyle, cursor: 'pointer' }}
                   className="[color-scheme:dark]"
-                  value={newEvent.start_time}
-                  onChange={e => setNewEvent({ ...newEvent, start_time: e.target.value, end_time: e.target.value })}
+                  value={newEvent.date_time}
+                  onChange={e => setNewEvent({ ...newEvent, date_time: e.target.value })}
                 />
               </div>
             </div>

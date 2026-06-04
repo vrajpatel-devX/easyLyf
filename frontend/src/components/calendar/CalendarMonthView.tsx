@@ -5,10 +5,7 @@ import React from "react";
 interface CalendarEvent {
   id: number;
   title: string;
-  description: string | null;
-  location: string | null;
-  start_time: string;
-  end_time: string;
+  date_time: string;
   priority?: string;
   category?: {
     id: number;
@@ -50,7 +47,7 @@ export default function CalendarMonthView({
   const getEventsForDay = (day: number, isCurrentMonth: boolean) => {
     if (!isCurrentMonth) return [];
     return events.filter(event => {
-      const d = new Date(event.start_time);
+      const d = new Date(event.date_time);
       return d.getDate() === day && d.getMonth() === month && d.getFullYear() === year;
     });
   };

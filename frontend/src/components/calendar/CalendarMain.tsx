@@ -8,10 +8,7 @@ import CalendarDayView from "./CalendarDayView";
 interface CalendarEvent {
   id: number;
   title: string;
-  description: string | null;
-  location: string | null;
-  start_time: string;
-  end_time: string;
+  date_time: string;
   category?: {
     id: number;
     name: string;

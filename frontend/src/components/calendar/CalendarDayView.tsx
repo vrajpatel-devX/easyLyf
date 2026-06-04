@@ -5,10 +5,7 @@ import React from "react";
 interface CalendarEvent {
   id: number;
   title: string;
-  description: string | null;
-  location: string | null;
-  start_time: string;
-  end_time: string;
+  date_time: string;
   category?: {
     id: number;
     name: string;
@@ -29,7 +26,7 @@ export default function CalendarDayView({
 
   const getEventsForHour = (hour: number) => {
     return events.filter(event => {
-      const start = new Date(event.start_time);
+      const start = new Date(event.date_time);
       return start.getDate() === currentDate.getDate() &&
         start.getMonth() === currentDate.getMonth() &&
         start.getFullYear() === currentDate.getFullYear() &&
@@ -102,7 +99,7 @@ export default function CalendarDayView({
                         <h4 style={{ fontSize: '18px', fontWeight: 'bold', color: '#fff' }}>{event.title}</h4>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                           <span style={{ fontSize: '12px', color: 'rgba(255,255,255,0.5)', fontWeight: 'bold' }}>
-                            {new Date(event.start_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                            {new Date(event.date_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                           </span>
                           {event.category && (
                             <span style={{ fontSize: '10px', backgroundColor: 'rgba(255,255,255,0.05)', padding: '4px 10px', borderRadius: '4px', color: '#94a3b8', fontWeight: 'bold', textTransform: 'uppercase' }}>
@@ -110,9 +107,6 @@ export default function CalendarDayView({
                             </span>
                           )}
                         </div>
-                        {event.description && (
-                          <p style={{ fontSize: '13px', color: '#94a3b8', marginTop: '5px', lineHeight: '1.5' }}>{event.description}</p>
-                        )}
                       </div>
                     ))
                   )}

@@ -3,9 +3,7 @@
 interface CalendarEvent {
   id: number;
   title: string;
-  start_time: string;
-  end_time: string;
-  location?: string;
+  date_time: string;
 }
 
 interface CalendarWidgetProps {
@@ -28,14 +26,9 @@ export default function CalendarWidget({ events }: CalendarWidgetProps) {
             <span className="task-widget-title">
               {event.title}
             </span>
-            {event.location && (
-              <span style={{ fontSize: '0.7rem', opacity: 0.7 }}>
-                📍 {event.location}
-              </span>
-            )}
           </div>
           <span className="task-priority high" style={{ fontSize: '0.65rem' }}>
-            {new Date(event.start_time).toLocaleTimeString([], {
+            {new Date(event.date_time).toLocaleTimeString([], {
               hour: '2-digit',
               minute: '2-digit'
             })}

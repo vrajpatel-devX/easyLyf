@@ -783,6 +783,11 @@
   -webkit-appearance: none;
 }
 
+.chatgpt-box-model-select-inline option {
+  background-color: #1e1e24;
+  color: #ececec;
+}
+
 .chatgpt-box-model-selector .select-chevron {
   pointer-events: none;
   color: inherit;

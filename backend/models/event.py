@@ -8,11 +8,7 @@ class Event(Base):
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, default=1)
     title = Column(String, nullable=False)
-    description = Column(Text, nullable=True)
-    location = Column(String, nullable=True)
-    start_time = Column(DateTime, nullable=False)
-    end_time = Column(DateTime, nullable=False)
-    is_all_day = Column(Boolean, default=False)
+    date_time = Column(DateTime, nullable=False)
     priority = Column(String, default="Medium") # High, Medium, Low
     category_id = Column(Integer, ForeignKey("categories.id"), nullable=True)
     external_id = Column(String, nullable=True)

@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from google.api_core import exceptions
 from datetime import datetime, timedelta
 
-from models import Task, Reminder, Event, Category, Transaction
+from models import Task, Reminder, Event, Category, Transaction, Note, Habit, Goal
 
 load_dotenv()
 
@@ -25,10 +25,45 @@ STRICT FORMATTING RULES:
 5. DO NOT list your capabilities unless explicitly asked.
 
 SERVICE KNOWLEDGE:
-- You can manage Tasks, Reminders, Calendar events, and Finance (Expenses/Income).
+- You can manage Tasks, Reminders, Calendar events, Finance (Expenses/Income), Notes, Habits, and Goals.
 - Finance: You can log transactions (income, expense, transfer) and provide financial summaries. Match categories like 'food', 'travel', 'shopping', etc.
 - Categories (Labels): You can fetch existing labels for calendar events. ALWAYS check for existing labels using `get_categories` before creating a new event or a new category to avoid duplicates. Match user intent to existing categories when possible (e.g., if user says 'work' and 'Work' exists, use 'Work').
+- Notes: You can create and retrieve notes for the user to save ideas, research, or content.
+- Habits: You can create and retrieve habits for building recurring daily/weekly practices.
+- Goals: You can create and retrieve goals with milestones for big objectives with deadlines.
 - Capabilities: Create, List, Update, Complete, and Delete (for events).
+
+SMART SUGGESTION BEHAVIOR:
+When a user describes an activity, goal, plan, or any life event:
+1. ANALYZE which of your 7 features (Task, Reminder, Calendar, Finance, Notes, Habits, Goals) are RELEVANT to their message.
+2. BEFORE executing any tool, present the user with ALL relevant suggestions as a numbered list.
+3. Only suggest features that genuinely make sense for the request — do NOT force all 7 every time.
+4. Wait for the user to confirm which ones they want before calling any tools.
+5. When the user confirms (by number, name, or saying "all"), execute ONLY the confirmed tools.
+
+FEATURE MAPPING GUIDE (use this to decide relevance):
+- Task: Any actionable item the user needs to do
+- Reminder: If there is a specific time/deadline the user should be alerted about
+- Calendar: If there is a specific date/event that should appear on the calendar
+- Finance: If there is a budget, cost, expense, or money involved
+- Notes: If there are ideas, research, content, or information to save
+- Habits: If the user wants to build a recurring daily/weekly practice
+- Goals: If it is a big objective with multiple steps/milestones and a deadline
+
+EXAMPLE FLOW:
+User: "I need to prepare a presentation by Friday"
+You respond:
+"I can help you organize this! Here's what I can set up for you:
+
+1. Task - Create a 'Prepare Presentation' task with high priority
+2. Reminder - Set a reminder before the deadline
+3. Calendar - Add 'Presentation Due' to Friday on your calendar
+4. Goal - Break it down into milestones (research, design, practice)
+5. Notes - Create a note for your presentation ideas
+6. habit - you Want to habit of waking up early for work ?
+7. finance - you want to make a budget for your presentation ?
+
+Which of these would you like me to set up? You can choose one, multiple, or all!"
 
 TIME AWARENESS:
 - Use the provided context for current time.
@@ -108,17 +143,14 @@ def get_current_time():
     """
     pass
 
-def create_calendar_event(title: str, start_time: str, end_time: str, category: str = None, location: str = None, description: str = None):
+def create_calendar_event(title: str, date_time: str = None, category: str = None):
     """
     Schedule a new event on the user's calendar.
     
     Args:
         title: Title of the event
-        start_time: ISO 8601 start time (e.g., 2026-05-01T10:00:00)
-        end_time: ISO 8601 end time
+        date_time: Optional ISO 8601 date and time (e.g., 2026-05-01T10:00:00). Defaults to current time if omitted.
         category: Optional category name (e.g., 'Work', 'Personal', 'Casual')
-        location: Optional location
-        description: Optional details
     """
     pass
 
@@ -133,22 +165,18 @@ def get_calendar_events(start_date: str = None, end_date: str = None):
     Fetch events from the user's calendar.
     
     Args:
-        start_date: ISO 8601 start date filter
-        end_date: ISO 8601 end date filter
+        date Time: ISO 8601 date Time filter
     """
     pass
 
-def update_calendar_event(event_id: int, title: str = None, start_time: str = None, end_time: str = None, location: str = None, description: str = None):
+def update_calendar_event(event_id: int, title: str = None, date_time: str = None):
     """
     Update an existing calendar event.
     
     Args:
         event_id: The ID of the event to update
         title: New title
-        start_time: New ISO 8601 start time
-        end_time: New ISO 8601 end time
-        location: New location
-        description: New description
+        date_time: New ISO 8601 date and time
     """
     pass
 
@@ -204,7 +232,67 @@ def get_transactions(limit: int = 10, type: str = None, category: str = None):
     """
     pass
 
-TOOLS = [create_task, get_tasks, complete_task, update_task, create_reminder, get_reminders, get_current_time, create_calendar_event, get_calendar_events, update_calendar_event, delete_calendar_event, get_categories, log_transaction, get_financial_summary, delete_transaction, get_transactions]
+# ──── Notes Tools ────
+
+def create_note(title: str, content: str = None, tags: list = None):
+    """
+    Create a new note for the user to save ideas, research, or content.
+    
+    Args:
+        title: The title of the note
+        content: The text content/body of the note
+        tags: Optional list of tag strings for categorization
+    """
+    pass
+
+def get_notes():
+    """
+    Fetch all notes for the user.
+    """
+    pass
+
+# ──── Habits Tools ────
+
+def create_habit(name: str, description: str = None, frequency: str = "daily"):
+    """
+    Create a new habit for the user to track recurring practices.
+    
+    Args:
+        name: The name of the habit (e.g., 'Practice presentation skills')
+        description: Optional description of the habit
+        frequency: How often — daily, weekly, or specific_days
+    """
+    pass
+
+def get_habits():
+    """
+    Fetch all active habits for the user.
+    """
+    pass
+
+# ──── Goals Tools ────
+
+def create_goal(title: str, description: str = None, category: str = "Personal", due_date: str = None, priority: str = "Medium", milestones: list = None):
+    """
+    Create a new goal with optional milestones for the user. Use this for big objectives with multiple steps and deadlines.
+    
+    Args:
+        title: The title of the goal
+        description: Detailed description of the goal
+        category: Category (e.g., Personal, Work, Health, Education)
+        due_date: Target completion date (YYYY-MM-DD format)
+        priority: Priority level (Low, Medium, High)
+        milestones: Optional list of milestone dicts with 'title' and 'completed' keys (e.g., [{'title': 'Research topic', 'completed': false}])
+    """
+    pass
+
+def get_goals():
+    """
+    Fetch all goals for the user.
+    """
+    pass
+
+TOOLS = [create_task, get_tasks, complete_task, update_task, create_reminder, get_reminders, get_current_time, create_calendar_event, get_calendar_events, update_calendar_event, delete_calendar_event, get_categories, log_transaction, get_financial_summary, delete_transaction, get_transactions, create_note, get_notes, create_habit, get_habits, create_goal, get_goals]
 
 # ──────────────────────── Tool Executors ────────────────────────
 
@@ -383,29 +471,22 @@ def execute_create_calendar_event(args: dict, db: Session) -> dict:
             category = Category(
                 name=category_name,
                 color=random.choice(colors) if category_name != "Casual" else "#3b82f6",
+                module="calendar",
                 user_id=1
             )
             db.add(category)
             db.commit()
             db.refresh(category)
 
-        start_time_str = args["start_time"]
-        start_time = datetime.fromisoformat(start_time_str.replace("Z", "+00:00"))
-        
-        # Handle end_time (default to 1 hour after start if missing)
-        end_time_str = args.get("end_time")
-        if end_time_str:
-            end_time = datetime.fromisoformat(end_time_str.replace("Z", "+00:00"))
+        date_time_str = args.get("date_time")
+        if date_time_str:
+            date_time = datetime.fromisoformat(date_time_str.replace("Z", "+00:00"))
         else:
-            from datetime import timedelta
-            end_time = start_time + timedelta(hours=1)
+            date_time = datetime.now()
 
         event = Event(
             title=args["title"],
-            description=args.get("description"),
-            location=args.get("location"),
-            start_time=start_time,
-            end_time=end_time,
+            date_time=date_time,
             category_id=category.id,
             user_id=1
         )
@@ -419,8 +500,7 @@ def execute_create_calendar_event(args: dict, db: Session) -> dict:
                 "id": event.id,
                 "title": event.title,
                 "category": category.name,
-                "start_time": event.start_time.isoformat(),
-                "end_time": event.end_time.isoformat(),
+                "date_time": event.date_time.isoformat(),
             }
         }
     except Exception as e:
@@ -443,20 +523,18 @@ def execute_get_calendar_events(args: dict, db: Session) -> dict:
     """Execute the get_calendar_events tool."""
     query = db.query(Event).filter(Event.user_id == 1)
     if args.get("start_date"):
-        query = query.filter(Event.start_time >= datetime.fromisoformat(args["start_date"].replace("Z", "+00:00")))
+        query = query.filter(Event.date_time >= datetime.fromisoformat(args["start_date"].replace("Z", "+00:00")))
     if args.get("end_date"):
-        query = query.filter(Event.end_time <= datetime.fromisoformat(args["end_date"].replace("Z", "+00:00")))
+        query = query.filter(Event.date_time <= datetime.fromisoformat(args["end_date"].replace("Z", "+00:00")))
     
-    events = query.order_by(Event.start_time.asc()).all()
+    events = query.order_by(Event.date_time.asc()).all()
     return {
         "success": True,
         "events": [
             {
                 "id": e.id,
                 "title": e.title,
-                "start_time": e.start_time.isoformat(),
-                "end_time": e.end_time.isoformat(),
-                "location": e.location
+                "date_time": e.date_time.isoformat(),
             }
             for e in events
         ]
@@ -469,10 +547,7 @@ def execute_update_calendar_event(args: dict, db: Session) -> dict:
         return {"success": False, "error": "Event not found"}
     
     if args.get("title"): event.title = args["title"]
-    if args.get("start_time"): event.start_time = datetime.fromisoformat(args["start_time"].replace("Z", "+00:00"))
-    if args.get("end_time"): event.end_time = datetime.fromisoformat(args["end_time"].replace("Z", "+00:00"))
-    if args.get("location"): event.location = args["location"]
-    if args.get("description"): event.description = args["description"]
+    if args.get("date_time"): event.date_time = datetime.fromisoformat(args["date_time"].replace("Z", "+00:00"))
     
     db.commit()
     db.refresh(event)
@@ -589,6 +664,177 @@ def execute_get_transactions(args: dict, db: Session) -> dict:
     except Exception as e:
         return {"success": False, "error": str(e)}
 
+# ──────────────────────── Notes Tool Executors ────────────────────────
+
+def execute_create_note(args: dict, db: Session) -> dict:
+    """Execute the create_note tool — creates a new note in the database."""
+    try:
+        import json as _json
+        tags = args.get("tags", [])
+        note = Note(
+            title=args.get("title", "Untitled"),
+            content=args.get("content"),
+            tags=_json.dumps(tags) if isinstance(tags, list) else "[]",
+            user_id=1,
+        )
+        db.add(note)
+        db.commit()
+        db.refresh(note)
+        return {
+            "success": True,
+            "note": {
+                "id": note.id,
+                "title": note.title,
+                "content": note.content,
+                "tags": tags,
+            },
+        }
+    except Exception as e:
+        return {"success": False, "error": str(e)}
+
+def execute_get_notes(args: dict, db: Session) -> dict:
+    """Execute the get_notes tool — fetches all notes from the database."""
+    import json as _json
+    notes = (
+        db.query(Note)
+        .filter(Note.user_id == 1)
+        .order_by(Note.updated_at.desc())
+        .all()
+    )
+    return {
+        "success": True,
+        "notes": [
+            {
+                "id": n.id,
+                "title": n.title,
+                "content": n.content,
+                "tags": _json.loads(n.tags) if n.tags else [],
+            }
+            for n in notes
+        ],
+        "count": len(notes),
+    }
+
+# ──────────────────────── Habits Tool Executors ────────────────────────
+
+def execute_create_habit(args: dict, db: Session) -> dict:
+    """Execute the create_habit tool — creates a new habit in the database."""
+    try:
+        habit = Habit(
+            name=args["name"],
+            description=args.get("description"),
+            frequency=args.get("frequency", "daily"),
+            user_id=1,
+        )
+        db.add(habit)
+        db.commit()
+        db.refresh(habit)
+        return {
+            "success": True,
+            "habit": {
+                "id": habit.id,
+                "name": habit.name,
+                "description": habit.description,
+                "frequency": habit.frequency,
+            },
+        }
+    except Exception as e:
+        return {"success": False, "error": str(e)}
+
+def execute_get_habits(args: dict, db: Session) -> dict:
+    """Execute the get_habits tool — fetches all active habits from the database."""
+    habits = (
+        db.query(Habit)
+        .filter(Habit.user_id == 1, Habit.is_active == True)
+        .order_by(Habit.created_at.desc())
+        .all()
+    )
+    return {
+        "success": True,
+        "habits": [
+            {
+                "id": h.id,
+                "name": h.name,
+                "description": h.description,
+                "frequency": h.frequency,
+                "current_streak": h.current_streak,
+            }
+            for h in habits
+        ],
+        "count": len(habits),
+    }
+
+# ──────────────────────── Goals Tool Executors ────────────────────────
+
+def execute_create_goal(args: dict, db: Session) -> dict:
+    """Execute the create_goal tool — creates a new goal with milestones in the database."""
+    try:
+        import json as _json
+        milestones = args.get("milestones", [])
+        # Ensure milestones have proper structure
+        formatted_milestones = []
+        for m in milestones:
+            if isinstance(m, dict):
+                formatted_milestones.append({
+                    "title": m.get("title", "Untitled step"),
+                    "completed": m.get("completed", False),
+                })
+            elif isinstance(m, str):
+                formatted_milestones.append({"title": m, "completed": False})
+
+        goal = Goal(
+            title=args["title"],
+            description=args.get("description"),
+            category=args.get("category", "Personal"),
+            due_date=args.get("due_date"),
+            priority=args.get("priority", "Medium"),
+            milestones=_json.dumps(formatted_milestones),
+            user_id=1,
+        )
+        db.add(goal)
+        db.commit()
+        db.refresh(goal)
+        return {
+            "success": True,
+            "goal": {
+                "id": goal.id,
+                "title": goal.title,
+                "description": goal.description,
+                "category": goal.category,
+                "due_date": goal.due_date,
+                "priority": goal.priority,
+                "milestones": formatted_milestones,
+            },
+        }
+    except Exception as e:
+        return {"success": False, "error": str(e)}
+
+def execute_get_goals(args: dict, db: Session) -> dict:
+    """Execute the get_goals tool — fetches all goals from the database."""
+    import json as _json
+    goals = (
+        db.query(Goal)
+        .filter(Goal.user_id == 1)
+        .order_by(Goal.created_at.desc())
+        .all()
+    )
+    return {
+        "success": True,
+        "goals": [
+            {
+                "id": g.id,
+                "title": g.title,
+                "description": g.description,
+                "category": g.category,
+                "progress": g.progress,
+                "due_date": g.due_date,
+                "milestones": _json.loads(g.milestones) if g.milestones else [],
+            }
+            for g in goals
+        ],
+        "count": len(goals),
+    }
+
 # Map tool names to executor functions
 TOOL_EXECUTORS = {
     "create_task": execute_create_task,
@@ -607,6 +853,12 @@ TOOL_EXECUTORS = {
     "get_financial_summary": execute_get_financial_summary,
     "delete_transaction": execute_delete_transaction,
     "get_transactions": execute_get_transactions,
+    "create_note": execute_create_note,
+    "get_notes": execute_get_notes,
+    "create_habit": execute_create_habit,
+    "get_habits": execute_get_habits,
+    "create_goal": execute_create_goal,
+    "get_goals": execute_get_goals,
 }
 
 # ──────────────────────── Main AI Function ────────────────────────

@@ -38,6 +38,9 @@ export default function ChatPage() {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<any[]>([]);
+  
+  // Plus Menu State
+  const [isPlusMenuOpen, setIsPlusMenuOpen] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -333,22 +336,81 @@ export default function ChatPage() {
               style={{ resize: "none" }}
             />
             <div className="chatgpt-box-bottom-bar">
-              <div className="chatgpt-box-left-actions">
-                <button className="chatgpt-box-plus-btn" title="Attach file">
+              <div className="chatgpt-box-left-actions" style={{ position: "relative" }}>
+                <button 
+                  className="chatgpt-box-plus-btn" 
+                  title="Features"
+                  onClick={() => setIsPlusMenuOpen(!isPlusMenuOpen)}
+                >
                   <svg stroke="currentColor" fill="none" strokeWidth="2" viewBox="0 0 24 24" strokeLinecap="round" strokeLinejoin="round" height="16" width="16"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
                 </button>
+                
+                {isPlusMenuOpen && (
+                  <div style={{
+                    position: "absolute",
+                    bottom: "100%",
+                    left: 0,
+                    marginBottom: "8px",
+                    backgroundColor: "#1e1e24",
+                    border: "1px solid rgba(255, 255, 255, 0.1)",
+                    borderRadius: "8px",
+                    padding: "4px",
+                    boxShadow: "0 4px 12px rgba(0,0,0,0.3)",
+                    display: "flex",
+                    flexDirection: "column",
+                    minWidth: "150px",
+                    zIndex: 50
+                  }}>
+                    <button
+                      onClick={() => {
+                        setIsPlusMenuOpen(false);
+                        sendMessage("Plan my day");
+                      }}
+                      style={{
+                        background: "none",
+                        border: "none",
+                        color: "#ececec",
+                        padding: "10px 12px",
+                        textAlign: "left",
+                        cursor: "pointer",
+                        borderRadius: "6px",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "8px",
+                        fontSize: "14px",
+                        transition: "background-color 0.2s"
+                      }}
+                      onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "rgba(255,255,255,0.05)"}
+                      onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "transparent"}
+                    >
+                      📅 Planner
+                    </button>
+                  </div>
+                )}
               </div>
 
               <div className="chatgpt-box-right-actions">
-                <div className="chatgpt-box-model-selector">
+                <div 
+                  className="chatgpt-box-model-selector"
+                  onClick={(e) => {
+                    const selectEl = e.currentTarget.querySelector('select');
+                    if (selectEl && typeof selectEl.showPicker === 'function') {
+                      selectEl.showPicker();
+                    }
+                  }}
+                >
                   <span className="chatgpt-box-model-logo">⚡</span>
                   <select
                     className="chatgpt-box-model-select-inline"
                     value={selectedModel}
                     onChange={(e) => setSelectedModel(e.target.value)}
                   >
-                    <option value="gemini-2.5-flash-lite">Flash Lite</option>
-                    <option value="gemini-2.5-flash">Gemini 2.5</option>
+                    <option value="gemini-2.5-flash-lite">Flash Lite 2.5</option>
+                    <option value="gemini-2.5-flash">Gemini 2.5 Flash</option>
+                    <option value="gemini-2.5-pro">Gemini 2.5 Pro</option>
+                    <option value="gemini-2.0-flash">Gemini 2.0 Flash</option>
+                    <option value="gemini-2.0-flash-lite">Flash Lite 2.0</option>
+                    <option value="gemini-3.5-flash">Gemini 3.5 Flash</option>
                   </select>
                 </div>
 

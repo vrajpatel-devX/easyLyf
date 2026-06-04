@@ -13,10 +13,10 @@ router = APIRouter(prefix="/api/calendar", tags=["Calendar"])
 def get_events(start_date: datetime = None, end_date: datetime = None, db: Session = Depends(get_db)):
     query = db.query(Event).options(joinedload(Event.category)).filter(Event.user_id == 1)
     if start_date:
-        query = query.filter(Event.start_time >= start_date)
+        query = query.filter(Event.date_time >= start_date)
     if end_date:
-        query = query.filter(Event.end_time <= end_date)
-    return query.order_by(Event.start_time.asc()).all()
+        query = query.filter(Event.date_time <= end_date)
+    return query.order_by(Event.date_time.asc()).all()
 
 @router.post("/events", response_model=EventResponse)
 def create_event(event: EventCreate, db: Session = Depends(get_db)):

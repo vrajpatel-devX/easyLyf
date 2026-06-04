@@ -14,10 +14,7 @@ const API_BASE = "http://localhost:8000";
 export interface CalendarEvent {
   id: number;
   title: string;
-  description: string | null;
-  location: string | null;
-  start_time: string;
-  end_time: string;
+  date_time: string;
   category?: {
     id: number;
     name: string;
@@ -47,10 +44,7 @@ export default function CalendarPage() {
   
   const [newEvent, setNewEvent] = useState({
     title: "",
-    description: "",
-    location: "",
-    start_time: "",
-    end_time: "",
+    date_time: "",
     priority: "Medium",
     category_id: undefined as number | undefined,
   });
@@ -158,7 +152,7 @@ export default function CalendarPage() {
     const dateStr = clickedDate.toISOString().split("T")[0];
 
     const dayEvents = visibleEvents.filter(event => {
-      const d = new Date(event.start_time);
+      const d = new Date(event.date_time);
       return d.getDate() === day && d.getMonth() === currentDate.getMonth() && d.getFullYear() === currentDate.getFullYear();
     });
 
@@ -168,10 +162,7 @@ export default function CalendarPage() {
 
     setNewEvent({
       title: "",
-      description: "",
-      location: "",
-      start_time: `${dateStr}T09:00`,
-      end_time: `${dateStr}T10:00`,
+      date_time: `${dateStr}T09:00`,
       priority: "Medium",
       category_id: categories.length > 0 ? categories[0].id : undefined
     });
@@ -228,10 +219,7 @@ export default function CalendarPage() {
             const dateStr = new Date().toISOString().split("T")[0];
             setNewEvent({
               title: "",
-              description: "",
-              location: "",
-              start_time: `${dateStr}T09:00`,
-              end_time: `${dateStr}T10:00`,
+              date_time: `${dateStr}T09:00`,
               priority: "Medium",
               category_id: categories.length > 0 ? categories[0].id : undefined
             });

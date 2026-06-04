@@ -5,10 +5,7 @@ import React from "react";
 interface CalendarEvent {
   id: number;
   title: string;
-  description: string | null;
-  location: string | null;
-  start_time: string;
-  end_time: string;
+  date_time: string;
   category?: {
     id: number;
     name: string;
@@ -46,7 +43,7 @@ export default function CalendarWeekView({
 
   const getEventsForDayAndHour = (date: Date, hour: number) => {
     return events.filter(event => {
-      const start = new Date(event.start_time);
+      const start = new Date(event.date_time);
       return start.getDate() === date.getDate() &&
         start.getMonth() === date.getMonth() &&
         start.getFullYear() === date.getFullYear() &&
@@ -131,7 +128,7 @@ export default function CalendarWeekView({
                       >
                         {event.title}
                         <div style={{ fontSize: '9px', opacity: 0.6, marginTop: '2px' }}>
-                          {new Date(event.start_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          {new Date(event.date_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </div>
                       </div>
                     ))}
