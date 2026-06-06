@@ -56,7 +56,7 @@ export default function GoalDetailPage({ goal: initialGoal, onBack, onEdit }: Go
 
   const saveToBackend = async (newGroups: MilestoneGroup[]) => {
     try {
-      await fetch(`http://localhost:8000/api/goals/${goal.id}`, {
+      await fetch(`http://127.0.0.1:8000/api/goals/${goal.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ milestone_groups: newGroups })
@@ -127,7 +127,7 @@ export default function GoalDetailPage({ goal: initialGoal, onBack, onEdit }: Go
   const handleDeleteGoal = async () => {
     if (window.confirm("Are you sure you want to delete this goal? This cannot be undone.")) {
       try {
-        await fetch(`http://localhost:8000/api/goals/${goal.id}`, { method: 'DELETE' });
+        await fetch(`http://127.0.0.1:8000/api/goals/${goal.id}`, { method: 'DELETE' });
         onBack();
       } catch (e) {
         console.error("Error deleting goal", e);

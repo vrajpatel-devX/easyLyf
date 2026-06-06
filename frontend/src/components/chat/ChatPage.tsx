@@ -9,7 +9,7 @@ import ChatSidebar from "./ChatSidebar";
 import "./mobile-view.css";
 import "./chat.css";
 
-const API_BASE = "http://localhost:8000";
+const API_BASE = "http://127.0.0.1:8000";
 
 interface Message {
   id: number | string;
@@ -78,12 +78,29 @@ export default function ChatPage() {
       const data = await res.json();
       if (Array.isArray(data)) {
         setMessages(
-          data.map((m) => ({
-            id: m.id || Math.random().toString(),
-            role: m.role,
-            content: m.message,
-            time: m.created_at ? new Date(m.created_at).toLocaleTimeString() : undefined
-          }))
+          data.map((m) => {
+            let content = m.message;
+            let plannerData = undefined;
+            
+            // Attempt to parse as plan JSON if it looks like one
+            if (content.trim().startsWith('{') && content.includes('"schedule"')) {
+               try {
+                 const parsed = JSON.parse(content);
+                 if (parsed.greeting && parsed.schedule) {
+                    content = "day_plan";
+                    plannerData = parsed;
+                 }
+               } catch(e) {}
+            }
+            
+            return {
+              id: m.id || Math.random().toString(),
+              role: m.role,
+              content: content,
+              plannerData: plannerData,
+              time: m.created_at ? new Date(m.created_at).toLocaleTimeString() : undefined
+            };
+          })
         );
       }
     } catch (e) {
@@ -238,6 +255,7 @@ export default function ChatPage() {
       const response = await fetch(`${API_BASE}/api/planner/`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ model: selectedModel, session_id: currentSessionId }),
       });
 
       if (!response.ok) throw new Error("Planner API failed");
@@ -271,7 +289,11 @@ export default function ChatPage() {
           try {
             const data = JSON.parse(line.slice(6));
 
-            if (data.type === "plan") {
+            if (data.type === "session") {
+              if (!currentSessionId) {
+                setCurrentSessionId(data.session_id);
+              }
+            } else if (data.type === "plan") {
               setMessages((prev) =>
                 prev.map((msg) =>
                   msg.id === assistantId

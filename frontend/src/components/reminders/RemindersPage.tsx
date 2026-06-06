@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import "./reminders.css";
 import "./reminders-mobile.css";
 
-const API_BASE = "http://localhost:8000";
+const API_BASE = "http://127.0.0.1:8000";
 
 interface Reminder {
   id: number;

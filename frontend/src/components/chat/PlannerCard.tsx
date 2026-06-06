@@ -119,15 +119,7 @@ export default function PlannerCard({ data, onAccept, onModify }: PlannerCardPro
         </div>
       )}
 
-      {/* Action Buttons */}
-      <div className="planner-actions">
-        <button className="planner-btn planner-btn-accept" onClick={onAccept}>
-          ✓ Accept Plan
-        </button>
-        <button className="planner-btn planner-btn-modify" onClick={onModify}>
-          ✎ Modify
-        </button>
-      </div>
+
     </div>
   );
 }

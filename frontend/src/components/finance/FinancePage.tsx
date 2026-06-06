@@ -8,7 +8,7 @@ import { TransactionModal } from "./TransactionModal";
 import { MetaModal } from "./MetaModal";
 import "./finance-mobile.css";
 
-const API_BASE = "http://localhost:8000";
+const API_BASE = "http://127.0.0.1:8000";
 
 interface Transaction {
   id: number;

@@ -22,7 +22,7 @@ export default function NotesPage() {
 
   const fetchNotes = async () => {
     try {
-      const response = await fetch("http://localhost:8000/api/notes/");
+      const response = await fetch("http://127.0.0.1:8000/api/notes/");
       if (response.ok) {
         const data = await response.json();
         setNotes(data);
@@ -36,7 +36,7 @@ export default function NotesPage() {
 
   const fetchCategories = async () => {
     try {
-      const response = await fetch("http://localhost:8000/api/categories/?module=notes");
+      const response = await fetch("http://127.0.0.1:8000/api/categories/?module=notes");
       if (response.ok) {
         const data = await response.json();
         setCategories(data);
@@ -54,8 +54,8 @@ export default function NotesPage() {
   const handleSaveNote = async (noteData: any) => {
     try {
       const url = editingNote
-        ? `http://localhost:8000/api/notes/${editingNote.id}`
-        : "http://localhost:8000/api/notes/";
+        ? `http://127.0.0.1:8000/api/notes/${editingNote.id}`
+        : "http://127.0.0.1:8000/api/notes/";
 
       const method = editingNote ? "PUT" : "POST";
 
@@ -82,7 +82,7 @@ export default function NotesPage() {
   const handleDeleteNote = async (id: number) => {
     if (!confirm("Are you sure you want to delete this note?")) return;
     try {
-      const response = await fetch(`http://localhost:8000/api/notes/${id}`, {
+      const response = await fetch(`http://127.0.0.1:8000/api/notes/${id}`, {
         method: "DELETE"
       });
       if (response.ok) {

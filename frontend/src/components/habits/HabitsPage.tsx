@@ -64,7 +64,7 @@ export default function HabitsPage() {
 
   const fetchHabits = async () => {
     try {
-      const response = await fetch("http://localhost:8000/api/habits/");
+      const response = await fetch("http://127.0.0.1:8000/api/habits/");
       if (response.ok) {
         const data = await response.json();
         setHabits(data.map(transformHabit));
@@ -78,7 +78,7 @@ export default function HabitsPage() {
 
   const fetchCategories = async () => {
     try {
-      const res = await fetch("http://localhost:8000/api/categories/?module=habits");
+      const res = await fetch("http://127.0.0.1:8000/api/categories/?module=habits");
       if (res.ok) {
         const data = await res.json();
         setDbCategories(data);
@@ -144,7 +144,7 @@ export default function HabitsPage() {
     }));
 
     try {
-      await fetch(`http://localhost:8000/api/habits/${habitId}/toggle-date?date=${dateStr}`, {
+      await fetch(`http://127.0.0.1:8000/api/habits/${habitId}/toggle-date?date=${dateStr}`, {
         method: "POST"
       });
       fetchHabits(); // Re-fetch to synchronize streak counts correctly
@@ -161,7 +161,7 @@ export default function HabitsPage() {
         color: habitData.color,
       };
 
-      const url = habitToEdit ? `http://localhost:8000/api/habits/${habitData.id}` : "http://localhost:8000/api/habits/";
+      const url = habitToEdit ? `http://127.0.0.1:8000/api/habits/${habitData.id}` : "http://127.0.0.1:8000/api/habits/";
       const method = habitToEdit ? "PUT" : "POST";
 
       const res = await fetch(url, {
@@ -183,7 +183,7 @@ export default function HabitsPage() {
   const onDeleteHabit = async (id: number) => {
     if (window.confirm("Are you sure you want to delete this habit?")) {
       try {
-        await fetch(`http://localhost:8000/api/habits/${id}`, { method: "DELETE" });
+        await fetch(`http://127.0.0.1:8000/api/habits/${id}`, { method: "DELETE" });
         setHabits(prev => prev.filter(h => h.id !== id));
       } catch (error) {
         console.error(error);

@@ -40,7 +40,7 @@ export default function GoalsPage() {
 
   const fetchGoals = async () => {
     try {
-      const res = await fetch("http://localhost:8000/api/goals/");
+      const res = await fetch("http://127.0.0.1:8000/api/goals/");
       if (res.ok) {
         const data = await res.json();
         const mapped = data.map((g: any) => ({
@@ -68,7 +68,7 @@ export default function GoalsPage() {
 
   const fetchCategories = async () => {
     try {
-      const res = await fetch("http://localhost:8000/api/categories/?module=goals");
+      const res = await fetch("http://127.0.0.1:8000/api/categories/?module=goals");
       if (res.ok) {
         setMetaCategories(await res.json());
       }
@@ -116,7 +116,7 @@ export default function GoalsPage() {
     };
     
     try {
-      const res = await fetch("http://localhost:8000/api/goals/", {
+      const res = await fetch("http://127.0.0.1:8000/api/goals/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
@@ -132,7 +132,7 @@ export default function GoalsPage() {
 
   const handleAddCategory = async (name: string, color: string = "#8b5cf6") => {
     try {
-      const res = await fetch("http://localhost:8000/api/categories/", {
+      const res = await fetch("http://127.0.0.1:8000/api/categories/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -147,7 +147,7 @@ export default function GoalsPage() {
 
   const handleDeleteCategory = async (id: number) => {
     try {
-      const res = await fetch(`http://localhost:8000/api/categories/${id}`, { method: "DELETE" });
+      const res = await fetch(`http://127.0.0.1:8000/api/categories/${id}`, { method: "DELETE" });
       if (res.ok) fetchCategories();
     } catch (e) { console.error(e); }
   };

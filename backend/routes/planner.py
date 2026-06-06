@@ -6,15 +6,22 @@ from fastapi import APIRouter, Depends
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from dotenv import load_dotenv
+from pydantic import BaseModel
+from typing import Optional
 import google.generativeai as genai
 
 from db import get_db
 from models import Task, Reminder, Event, Category, Transaction, Habit, Goal
+from services.mongo_service import create_chat_session, save_message_to_mongo
 
 load_dotenv()
 genai.configure(api_key=os.getenv("GEMINI_API_KEY"))
 
 router = APIRouter(prefix="/api/planner", tags=["Planner"])
+
+class PlannerRequest(BaseModel):
+    model: Optional[str] = None
+    session_id: Optional[str] = None
 
 # ──────────────────────── Planner System Prompt ────────────────────────
 
@@ -27,7 +34,7 @@ STRICT RULES:
 2. Allocate realistic time slots based on task priority and event times.
 3. Never overlap fixed events (calendar entries). Schedule tasks in free gaps.
 4. Place high-priority tasks in the morning/early afternoon (peak productivity).
-5. Include existing habits at their natural times.
+5. Include existing habits at their natural times, BUT DO NOT schedule any habit that has "completed_today": true.
 6. Add breaks — don't overload the user.
 7. Detect conflicts and warn about them.
 8. Be culturally aware — support Hindi/Hinglish naturally in greetings.
@@ -191,15 +198,22 @@ def _fetch_all_user_data(db: Session) -> dict:
 # ──────────────────────── Main Planner Endpoint ────────────────────────
 
 @router.post("/")
-async def plan_my_day(db: Session = Depends(get_db)):
+async def plan_my_day(request: Optional[PlannerRequest] = None, db: Session = Depends(get_db)):
     """
     Fetches all user data, sends to Gemini with a Day Planner prompt,
     and streams a structured day plan response.
     """
-    # 1. Fetch everything
+    # 1. Handle session and store user message
+    session_id = request.session_id if request else None
+    if not session_id:
+        session_id = create_chat_session(title="Day Planner", user_id=1)
+    
+    save_message_to_mongo(session_id, role="user", message="Plan my day", user_id=1)
+
+    # 2. Fetch everything
     user_data = _fetch_all_user_data(db)
 
-    # 2. Build the prompt
+    # 3. Build the prompt
     user_prompt = f"""Here is the user's complete data for today ({user_data['current_time']}):
 
 CALENDAR EVENTS:
@@ -213,6 +227,7 @@ REMINDERS:
 
 HABITS:
 {json.dumps(user_data['habits'], indent=2) if user_data['habits'] else 'No habits tracked.'}
+(CRITICAL: DO NOT schedule any habit where "completed_today" is true! They are already done. You can praise the user for completing them in your insights.)
 
 GOALS:
 {json.dumps(user_data['goals'], indent=2) if user_data['goals'] else 'No goals set.'}
@@ -225,8 +240,13 @@ FINANCE:
 
 Create an optimized day plan. Respond with ONLY valid JSON."""
 
-    # 3. Call Gemini (Use gemini-3.5-flash since 2.5 is out of daily quota)
-    models_to_try = ["gemini-3.5-flash"]
+    # 3. Call Gemini
+    models_to_try = []
+    if request and request.model:
+        models_to_try.append(request.model)
+    else:
+        models_to_try.extend(["gemini-1.5-flash", "gemini-2.0-flash"])
+        
     reply_text = ""
     last_error = None
 
@@ -282,9 +302,13 @@ Create an optimized day plan. Respond with ONLY valid JSON."""
             clean_text = "\n".join(lines)
 
         plan_data = json.loads(clean_text)
+        
+        # Save to DB
+        save_message_to_mongo(session_id, role="assistant", message=json.dumps(plan_data), user_id=1)
 
         # 4. Stream response via SSE
         async def event_stream():
+            yield f"data: {json.dumps({'type': 'session', 'session_id': session_id})}\n\n"
             yield f"data: {json.dumps({'type': 'plan', 'data': plan_data})}\n\n"
             await asyncio.sleep(0.05)
             yield f"data: {json.dumps({'type': 'done'})}\n\n"
@@ -292,9 +316,9 @@ Create an optimized day plan. Respond with ONLY valid JSON."""
         return StreamingResponse(event_stream(), media_type="text/event-stream")
 
     except json.JSONDecodeError:
-        # If JSON parsing fails, return the raw text as a fallback
+        # If JSON parsing fails, return a clean error instead of displaying raw text
         async def fallback_stream():
-            yield f"data: {json.dumps({'type': 'plan', 'data': {'greeting': 'Here is your day plan!', 'summary': 'Generated plan', 'schedule': [], 'warnings': [], 'insights': [reply_text if reply_text else 'Could not parse plan.'], 'finance_note': None}})}\n\n"
+            yield f"data: {json.dumps({'type': 'error', 'message': 'The AI generated an incomplete response. Please try again.'})}\n\n"
             yield f"data: {json.dumps({'type': 'done'})}\n\n"
         return StreamingResponse(fallback_stream(), media_type="text/event-stream")
 
