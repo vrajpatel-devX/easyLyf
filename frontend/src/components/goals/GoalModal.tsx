@@ -14,7 +14,7 @@ export default function GoalModal({ isOpen, onClose, onSave }: GoalModalProps) {
     title: "",
     category: "Personal",
     priority: "Medium",
-    dueDate: "",
+    dueDate: new Date().toISOString().split('T')[0],
     color: "#3b82f6",
     milestones: [""]
   });
@@ -192,7 +192,7 @@ export default function GoalModal({ isOpen, onClose, onSave }: GoalModalProps) {
           <div>
             <label style={styles.label}>Target Deadline</label>
             <input
-              type="month"
+              type="date"
               style={styles.input}
               value={goalData.dueDate}
               onChange={e => setGoalData({ ...goalData, dueDate: e.target.value })}

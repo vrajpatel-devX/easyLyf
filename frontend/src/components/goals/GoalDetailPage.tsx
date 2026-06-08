@@ -15,6 +15,7 @@ interface MilestoneGroup {
   id: number;
   title: string;
   status: "Completed" | "In Progress" | "Upcoming";
+  dueDate?: string;
   tasks: MilestoneTask[];
 }
 
@@ -706,6 +707,7 @@ export default function GoalDetailPage({ goal: initialGoal, onBack, onEdit }: Go
                   <div style={styles.msFooter}>
                     <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12px", color: "var(--text-muted)" }}>
                       <span>{group.tasks.length > 0 ? `${group.tasks.filter(t => t.completed).length} / ${group.tasks.length} completed` : (group.status === "Completed" ? "1 / 1 completed" : "0 / 1 completed")}</span>
+                      {group.dueDate && <span>📅 {new Date(group.dueDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span>}
                     </div>
                     <div style={styles.msProgressContainer}>
                       <div style={{

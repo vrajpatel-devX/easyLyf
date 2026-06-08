@@ -18,7 +18,7 @@ export default function CreateGoalPage({ onClose, onSave, metaCategories, onEdit
     dueDate: new Date().toISOString().split('T')[0],
     color: (metaCategories && metaCategories.length > 0) ? metaCategories[0].color : "#8b5cf6",
     milestones: [
-      { text: "", completed: false }
+      { text: "", completed: false, dueDate: "" }
     ]
   });
 
@@ -39,6 +39,7 @@ export default function CreateGoalPage({ onClose, onSave, metaCategories, onEdit
         id: Date.now() + idx,
         title: m.text,
         status: "Upcoming",
+        dueDate: m.dueDate,
         tasks: [] // No sub-tasks created here, user adds them in the detail page!
       }));
     
@@ -277,6 +278,16 @@ export default function CreateGoalPage({ onClose, onSave, metaCategories, onEdit
                     setGoalData({ ...goalData, milestones: newM });
                   }}
                 />
+                <input
+                  type="date"
+                  style={{ background: "rgba(255, 255, 255, 0.05)", border: "1px solid rgba(255, 255, 255, 0.1)", color: "#71717a", outline: "none", fontSize: "12px", borderRadius: "8px", padding: "6px 10px", width: "120px", colorScheme: "dark" }}
+                  value={m.dueDate || ""}
+                  onChange={e => {
+                    const newM = [...goalData.milestones];
+                    newM[i].dueDate = e.target.value;
+                    setGoalData({ ...goalData, milestones: newM });
+                  }}
+                />
                 <button 
                    style={{ background: "none", border: "none", color: "#71717a", cursor: "pointer" }}
                    onClick={() => {
@@ -291,7 +302,7 @@ export default function CreateGoalPage({ onClose, onSave, metaCategories, onEdit
             ))}
             <button
               style={{ background: "none", border: "none", color: "#8b5cf6", fontSize: "13px", fontWeight: 600, cursor: "pointer", marginTop: "12px" }}
-              onClick={() => setGoalData({ ...goalData, milestones: [...goalData.milestones, { text: "", completed: false }] })}
+              onClick={() => setGoalData({ ...goalData, milestones: [...goalData.milestones, { text: "", completed: false, dueDate: "" }] })}
             >
               + Add Milestone
             </button>
