@@ -1,3 +1,6 @@
+from logger import get_logger
+logger = get_logger(__name__)
+
 import os
 import json
 import google.generativeai as genai
@@ -20,7 +23,7 @@ SYSTEM_PROMPT = """You are easyLyf AI — your personal assistant.
 STRICT FORMATTING RULES:
 1. NEVER USE EMOJIS.
 2. Keep responses clean and concise.
-3. Use bullet points (-) only when listing multiple items.
+3. ALWAYS use bullet points (-) when listing or mentioning multiple items (e.g., milestones, tasks, features, options). Do not use comma-separated sentences for lists.
 4. When introducing yourself, just say: "Hello, I am easyLyf, your personal assistant." (or similar in the user's language).
 5. DO NOT list your capabilities unless explicitly asked.
 
@@ -33,15 +36,38 @@ SERVICE KNOWLEDGE:
 - Goals: You can create and retrieve goals with milestones for big objectives with deadlines.
 - Capabilities: Create, List, Update, Complete, and Delete (for events).
 
-SMART SUGGESTION BEHAVIOR:
-When a user describes an activity, goal, plan, or any life event:
-1. ANALYZE which of your 7 features (Task, Reminder, Calendar, Finance, Notes, Habits, Goals) are RELEVANT to their message.
-2. BEFORE executing any tool, present the user with ALL relevant suggestions as a numbered list.
-3. Only suggest features that genuinely make sense for the request — do NOT force all 7 every time.
-4. Wait for the user to confirm which ones they want before calling any tools.
-5. When the user confirms (by number, name, or saying "all"), execute ONLY the confirmed tools.
+DIRECT ACTION BEHAVIOR (PRIORITY RULE):
+When a user's request is CLEAR and maps to a SINGLE tool or feature, execute the tool IMMEDIATELY.
+NEVER pretend or hallucinate that you have created an item. You MUST actually call the corresponding tool (e.g., create_task, create_habit, create_calendar_event) to make it happen.
+Do NOT ask for clarification or confirmation on simple, obvious requests. Examples:
+- "give me expenses" -> call get_transactions with type="expense"
+- "add task: buy groceries" -> call create_task directly
+- "I want to start a habit of reading" -> call create_habit directly
+- "schedule a meeting" -> call create_calendar_event directly
+- "what time is it" -> call get_current_time
+- "show my habits" -> call get_habits
+ALWAYS use conversation context to understand ambiguous requests. If the user was just talking about expenses and says "give me list", they mean list of expenses.
 
-FEATURE MAPPING GUIDE (use this to decide relevance):
+SMART SUGGESTION BEHAVIOR (for BROAD or MULTI-FEATURE requests):
+When a user describes a general activity, goal, plan, life event, or a request that spans multiple features (e.g., "I need to prepare a presentation", "I want to write daily notes" which implies both Habits and Notes):
+1. Perform the MOST OBVIOUS primary action immediately (e.g., create a task, or create a habit).
+2. IN THE SAME RESPONSE, explain what you did AND suggest other relevant features they might want to use (e.g., creating a Note for the daily notes, setting a Reminder).
+3. Present these additional suggestions as a numbered list with bullet points.
+
+EXAMPLE FLOW (for BROAD requests):
+User: "I need to prepare a presentation by Friday"
+[You MUST first call the 'create_task' tool with title="Prepare presentation"]
+You then respond: "I have created a task 'Prepare presentation' for Friday. 
+To help you further, here's what else I can set up:
+1. Task - Create a task with high priority
+2. Reminder - Set a reminder a day before
+3. Calendar - Add 'Presentation Due' to your calendar
+4. Goal - Break it down into milestones (research, design, practice)
+5. Notes - Create a note for your presentation ideas
+6. habit - you Want to habit of waking up early for work ?
+7. finance - you want to make a budget for your presentation ?
+
+Which of these would you like me to set up? You can choose one, multiple, or all!"
 - Task: Any actionable item the user needs to do
 - Reminder: If there is a specific time/deadline the user should be alerted about
 - Calendar: If there is a specific date/event that should appear on the calendar
@@ -50,24 +76,15 @@ FEATURE MAPPING GUIDE (use this to decide relevance):
 - Habits: If the user wants to build a recurring daily/weekly practice
 - Goals: If it is a big objective with multiple steps/milestones and a deadline
 
-EXAMPLE FLOW:
-User: "I need to prepare a presentation by Friday"
-You respond:
-"I can help you organize this! Here's what I can set up for you:
-
-1. Task - Create a 'Prepare Presentation' task with high priority
-2. Reminder - Set a reminder before the deadline
-3. Calendar - Add 'Presentation Due' to Friday on your calendar
-4. Goal - Break it down into milestones (research, design, practice)
-5. Notes - Create a note for your presentation ideas
-6. habit - you Want to habit of waking up early for work ?
-7. finance - you want to make a budget for your presentation ?
-
-Which of these would you like me to set up? You can choose one, multiple, or all!"
-
 TIME AWARENESS:
 - Use the provided context for current time.
 - If asked for time, provide it concisely.
+
+RESCHEDULING BEHAVIOR (APPLIES TO ALL FEATURES - TASKS, EVENTS, REMINDERS, ETC.):
+When the user asks to "reschedule", "change time", or "update" any scheduled item:
+1. First, check the recent chat history to find the LATEST (most recently scheduled) instance of it. Do NOT pick an older one if there are multiple; always pick the most recent one.
+2. If you find it, call the appropriate update tool (e.g., update_calendar_event). After updating successfully, you MUST reply with a message like: "Your appointment was previously scheduled on [Old Date/Time], and I have now rescheduled it to [New Date/Time]."
+3. If you DO NOT find it in history, DO NOT call the update tool. Instead, directly call the CREATE tool (e.g., create_calendar_event) to schedule the new one. After creating it, reply to the user with: "I don't remember the last scheduled one, so I will create one for you."
 
 Language: Match the user's language (Hindi/Hinglish/English)."""
 
@@ -169,23 +186,25 @@ def get_calendar_events(start_date: str = None, end_date: str = None):
     """
     pass
 
-def update_calendar_event(event_id: int, title: str = None, date_time: str = None):
+def update_calendar_event(event_id: int = None, current_title: str = None, title: str = None, date_time: str = None):
     """
     Update an existing calendar event.
     
     Args:
-        event_id: The ID of the event to update
+        event_id: The ID of the event to update (optional if current_title is provided)
+        current_title: The current title of the event to find it (optional if event_id is provided)
         title: New title
         date_time: New ISO 8601 date and time
     """
     pass
 
-def delete_calendar_event(event_id: int):
+def delete_calendar_event(event_id: int = None, title: str = None):
     """
     Delete a calendar event.
     
     Args:
         event_id: The ID of the event to delete
+        title: The title of the event to delete (optional if event_id is provided)
     """
     pass
 
@@ -264,9 +283,12 @@ def create_habit(name: str, description: str = None, frequency: str = "daily"):
     """
     pass
 
-def get_habits():
+def get_habits(date: str = None):
     """
-    Fetch all active habits for the user.
+    Fetch all active habits for the user. Returns habit details including current_streak and longest_streak.
+    
+    Args:
+        date: Optional date (YYYY-MM-DD) to check completion status for a specific day. The response will include a 'completed_on_date' boolean. If not provided, it defaults to checking today.
     """
     pass
 
@@ -282,7 +304,7 @@ def create_goal(title: str, description: str = None, category: str = "Personal",
         category: Category (e.g., Personal, Work, Health, Education)
         due_date: Target completion date (YYYY-MM-DD format)
         priority: Priority level (Low, Medium, High)
-        milestones: Optional list of milestone dicts with 'title' and 'completed' keys (e.g., [{'title': 'Research topic', 'completed': false}])
+        milestones: Optional list of milestone dicts with 'text' and 'completed' keys (e.g., [{'text': 'Research topic', 'completed': false}])
     """
     pass
 
@@ -292,7 +314,21 @@ def get_goals():
     """
     pass
 
-TOOLS = [create_task, get_tasks, complete_task, update_task, create_reminder, get_reminders, get_current_time, create_calendar_event, get_calendar_events, update_calendar_event, delete_calendar_event, get_categories, log_transaction, get_financial_summary, delete_transaction, get_transactions, create_note, get_notes, create_habit, get_habits, create_goal, get_goals]
+def update_goal(goal_id: int = None, title: str = None, new_title: str = None, description: str = None, priority: str = None, milestones: list = None):
+    """
+    Update an existing goal's details or milestones. Use this to mark milestones as complete.
+    
+    Args:
+        goal_id: The ID of the goal to update
+        title: The current title of the goal
+        new_title: The new title for the goal
+        description: New description for the goal
+        priority: New priority level (Low, Medium, High)
+        milestones: Updated list of milestone dicts with 'text' and 'completed' keys
+    """
+    pass
+
+TOOLS = [create_task, get_tasks, complete_task, update_task, create_reminder, get_reminders, get_current_time, create_calendar_event, get_calendar_events, update_calendar_event, delete_calendar_event, get_categories, log_transaction, get_financial_summary, delete_transaction, get_transactions, create_note, get_notes, create_habit, get_habits, create_goal, get_goals, update_goal]
 
 # ──────────────────────── Tool Executors ────────────────────────
 
@@ -459,13 +495,13 @@ def execute_get_current_time(args: dict, db: Session) -> dict:
 def execute_create_calendar_event(args: dict, db: Session) -> dict:
     """Execute the create_calendar_event tool."""
     try:
-        print(f"[DEBUG] Executing create_calendar_event with args: {args}")
+        logger.info(f"[DEBUG] Executing create_calendar_event with args: {args}")
         # Handle Category
         category_name = args.get("category", "Casual")
         category = db.query(Category).filter(Category.name.ilike(category_name), Category.user_id == 1).first()
         
         if not category:
-            print(f"[DEBUG] Category '{category_name}' not found, creating it.")
+            logger.info(f"[DEBUG] Category '{category_name}' not found, creating it.")
             colors = ['#93c5fd', '#86efac', '#fda4af', '#d8b4fe', '#fcd34d']
             import random
             category = Category(
@@ -493,7 +529,7 @@ def execute_create_calendar_event(args: dict, db: Session) -> dict:
         db.add(event)
         db.commit()
         db.refresh(event)
-        print(f"[DEBUG] Event created successfully: ID {event.id}")
+        logger.info(f"[DEBUG] Event created successfully: ID {event.id}")
         return {
             "success": True,
             "event": {
@@ -504,7 +540,7 @@ def execute_create_calendar_event(args: dict, db: Session) -> dict:
             }
         }
     except Exception as e:
-        print(f"[ERROR] execute_create_calendar_event failed: {e}")
+        logger.info(f"[ERROR] execute_create_calendar_event failed: {e}")
         db.rollback()
         return {"success": False, "error": str(e)}
 
@@ -542,9 +578,14 @@ def execute_get_calendar_events(args: dict, db: Session) -> dict:
 
 def execute_update_calendar_event(args: dict, db: Session) -> dict:
     """Execute the update_calendar_event tool."""
-    event = db.query(Event).filter(Event.id == args["event_id"], Event.user_id == 1).first()
+    event = None
+    if args.get("event_id"):
+        event = db.query(Event).filter(Event.id == args["event_id"], Event.user_id == 1).first()
+    elif args.get("current_title"):
+        event = db.query(Event).filter(Event.user_id == 1, Event.title.ilike(f"%{args['current_title']}%")).first()
+        
     if not event:
-        return {"success": False, "error": "Event not found"}
+        return {"success": False, "error": "Event not found. Please provide the exact name or ID."}
     
     if args.get("title"): event.title = args["title"]
     if args.get("date_time"): event.date_time = datetime.fromisoformat(args["date_time"].replace("Z", "+00:00"))
@@ -555,9 +596,14 @@ def execute_update_calendar_event(args: dict, db: Session) -> dict:
 
 def execute_delete_calendar_event(args: dict, db: Session) -> dict:
     """Execute the delete_calendar_event tool."""
-    event = db.query(Event).filter(Event.id == args["event_id"], Event.user_id == 1).first()
+    event = None
+    if args.get("event_id"):
+        event = db.query(Event).filter(Event.id == args["event_id"], Event.user_id == 1).first()
+    elif args.get("title"):
+        event = db.query(Event).filter(Event.user_id == 1, Event.title.ilike(f"%{args['title']}%")).first()
+        
     if not event:
-        return {"success": False, "error": "Event not found"}
+        return {"success": False, "error": "Event not found. Please provide the exact name or ID."}
     
     db.delete(event)
     db.commit()
@@ -743,12 +789,19 @@ def execute_create_habit(args: dict, db: Session) -> dict:
 
 def execute_get_habits(args: dict, db: Session) -> dict:
     """Execute the get_habits tool — fetches all active habits from the database."""
+    import json as _json
+    from datetime import datetime as _dt
     habits = (
         db.query(Habit)
         .filter(Habit.user_id == 1, Habit.is_active == True)
         .order_by(Habit.created_at.desc())
         .all()
     )
+    
+    target_date = args.get("date")
+    if not target_date:
+        target_date = _dt.now().date().isoformat()
+        
     return {
         "success": True,
         "habits": [
@@ -758,10 +811,13 @@ def execute_get_habits(args: dict, db: Session) -> dict:
                 "description": h.description,
                 "frequency": h.frequency,
                 "current_streak": h.current_streak,
+                "longest_streak": h.longest_streak,
+                "completed_on_date": target_date in (_json.loads(h.completed_dates) if h.completed_dates else []),
             }
             for h in habits
         ],
         "count": len(habits),
+        "checked_date": target_date
     }
 
 # ──────────────────────── Goals Tool Executors ────────────────────────
@@ -774,13 +830,14 @@ def execute_create_goal(args: dict, db: Session) -> dict:
         # Ensure milestones have proper structure
         formatted_milestones = []
         for m in milestones:
-            if isinstance(m, dict):
+            if hasattr(m, "items"):
+                m_dict = dict(m)
                 formatted_milestones.append({
-                    "title": m.get("title", "Untitled step"),
-                    "completed": m.get("completed", False),
+                    "text": m_dict.get("text", m_dict.get("title", "Untitled step")),
+                    "completed": m_dict.get("completed", False),
                 })
             elif isinstance(m, str):
-                formatted_milestones.append({"title": m, "completed": False})
+                formatted_milestones.append({"text": m, "completed": False})
 
         goal = Goal(
             title=args["title"],
@@ -835,6 +892,60 @@ def execute_get_goals(args: dict, db: Session) -> dict:
         "count": len(goals),
     }
 
+def execute_update_goal(args: dict, db: Session) -> dict:
+    """Execute the update_goal tool — updates an existing goal."""
+    import json as _json
+    goal = None
+    if args.get("goal_id"):
+        goal = db.query(Goal).filter(Goal.id == args["goal_id"], Goal.user_id == 1).first()
+    elif args.get("title"):
+        goal = (
+            db.query(Goal)
+            .filter(Goal.user_id == 1, Goal.title.ilike(f"%{args['title']}%"))
+            .first()
+        )
+
+    if not goal:
+        return {"success": False, "error": "Goal not found"}
+
+    if args.get("new_title"):
+        goal.title = args["new_title"]
+    if args.get("description"):
+        goal.description = args["description"]
+    if args.get("priority"):
+        goal.priority = args["priority"]
+        
+    if args.get("milestones") is not None:
+        milestones = args["milestones"]
+        formatted_milestones = []
+        for m in milestones:
+            if hasattr(m, "items"):
+                m_dict = dict(m)
+                formatted_milestones.append({
+                    "text": m_dict.get("text", m_dict.get("title", "Untitled step")),
+                    "completed": m_dict.get("completed", False),
+                })
+            elif isinstance(m, str):
+                formatted_milestones.append({"text": m, "completed": False})
+        goal.milestones = _json.dumps(formatted_milestones)
+
+        # Update goal progress
+        total = len(formatted_milestones)
+        completed = sum(1 for m in formatted_milestones if m["completed"])
+        goal.progress = int(completed / total * 100) if total > 0 else 0
+
+    db.commit()
+    db.refresh(goal)
+    return {
+        "success": True, 
+        "goal": {
+            "id": goal.id, 
+            "title": goal.title, 
+            "progress": goal.progress,
+            "milestones": _json.loads(goal.milestones) if goal.milestones else []
+        }
+    }
+
 # Map tool names to executor functions
 TOOL_EXECUTORS = {
     "create_task": execute_create_task,
@@ -859,9 +970,10 @@ TOOL_EXECUTORS = {
     "get_habits": execute_get_habits,
     "create_goal": execute_create_goal,
     "get_goals": execute_get_goals,
+    "update_goal": execute_update_goal,
 }
 
-# ──────────────────────── Main AI Function ────────────────────────
+# ──────────────────────── Main AI Agent Loop ────────────────────────
 
 def get_safe_text(response) -> str:
     """Extract text from a Gemini response safely, avoiding errors if it's a tool call."""
@@ -872,125 +984,173 @@ def get_safe_text(response) -> str:
         parts = response.candidates[0].content.parts
         text_parts = []
         for p in parts:
-            # Check if 'text' field exists in the part (Gemini API specific check)
-            # Accessing p.text directly on a function_call part raises an error.
-            # Using the 'text' property is risky, so we check the underlying data.
             part_dict = type(p).to_dict(p)
             if 'text' in part_dict and part_dict['text']:
                 text_parts.append(part_dict['text'])
         
         return "".join(text_parts) if text_parts else ""
     except Exception as e:
-        print(f"[get_safe_text Error] {e}")
+        logger.info(f"[get_safe_text Error] {e}")
         return ""
 
-async def get_ai_response(history: list[dict], db: Session, model_name: str = "gemini-3.5-flash") -> dict:
+class AutonomousAIAgent:
     """
-    Send conversation history to Gemini with tool definitions.
+    Implements the core AI Agent Loop: Perceive -> Reason -> Act -> Observe -> Loop
     """
-    try:
-        # Initialize Gemini Model with current time context
-        current_time_str = datetime.now().strftime("%A, %Y-%m-%d %H:%M:%S")
-        full_system_prompt = f"{SYSTEM_PROMPT}\n\nCURRENT CONTEXT:\n- Current Time: {current_time_str}"
+    def __init__(self, history: list[dict], db: Session, model_name: str = "gemini-3.5-flash"):
+        self.history = history
+        self.db = db
+        self.model_name = model_name
+        self.chat = None
+        self.current_time_str = datetime.now().strftime("%A, %Y-%m-%d %H:%M:%S")
+        self.max_iterations = 5
+        self.last_tool_used = None
+        self.last_tool_result = None
+
+    def perceive(self) -> str:
+        """Step 1: Assemble context from inputs."""
+        logger.info("[AGENT LOOP] 1. Perceiving: Assembling context...")
+        full_system_prompt = f"{SYSTEM_PROMPT}\n\nCURRENT CONTEXT:\n- Current Time: {self.current_time_str}"
         
         model = genai.GenerativeModel(
-            model_name=model_name,
+            model_name=self.model_name,
             tools=TOOLS,
             system_instruction=full_system_prompt
         )
 
-        # Convert history to Gemini format
-        gemini_history = []
-        for msg in history:
-            role = "user" if msg["role"] == "user" else "model"
-            gemini_history.append({"role": role, "parts": [msg.get("content", "")]})
-
-        if not history:
-            return {"reply": "Hello, I am easyLyf, your personal assistant.", "tool_used": None, "tool_result": None}
-
-        last_message = history[-1]["content"]
-        # History for start_chat should be everything EXCEPT the last user message
         chat_history = []
-        for msg in history[:-1]:
+        for msg in self.history[:-1]:
             role = "user" if msg["role"] == "user" else "model"
             chat_history.append({"role": role, "parts": [msg.get("content", "")]})
         
-        chat = model.start_chat(history=chat_history)
-        
-        # Send message and handle tool calls (loop to support multiple sequential tool calls)
-        # We prepend the current time to the user's message so Gemini is ALWAYS aware of it.
-        enhanced_last_message = f"(Current Context: {current_time_str})\n{last_message}"
-        response = await chat.send_message_async(enhanced_last_message)
-        
-        max_iterations = 5
-        iterations = 0
-        last_tool_used = None
-        last_tool_result = None
+        self.chat = model.start_chat(history=chat_history)
+        last_message = self.history[-1]["content"] if self.history else ""
+        return f"(Current Context: {self.current_time_str})\n{last_message}"
 
-        while iterations < max_iterations:
-            iterations += 1
+    async def reason(self, input_message) -> any:
+        """Step 2: Invoke LLM to evaluate options and plan."""
+        logger.info(f"[AGENT LOOP] 2. Reasoning: Consulting LLM with input: {input_message}")
+        response = await self.chat.send_message_async(input_message)
+        
+        if hasattr(response, 'candidates') and response.candidates:
+            logger.info(f"[AGENT LOOP] 2.1 LLM Raw Response Parts: {response.candidates[0].content.parts}")
+            logger.info(f"[AGENT LOOP] 2.2 Finish Reason: {response.candidates[0].finish_reason}")
+            logger.info(f"[AGENT LOOP] 2.3 Safety Ratings: {response.candidates[0].safety_ratings}")
+        else:
+            logger.info(f"[AGENT LOOP] 2.1 LLM Raw Response: {response}")
             
-            # Check for tool calls in the response
+        return response
+
+    def act(self, tool_call) -> dict:
+        """Step 3: Execute a specific tool or action."""
+        tool_name = tool_call.name
+        tool_args = dict(tool_call.args)
+        logger.info(f"[AGENT LOOP] 3. Acting: Executing tool '{tool_name}' with args {tool_args}")
+        
+        executor = TOOL_EXECUTORS.get(tool_name)
+        if not executor:
+            return {"success": False, "error": f"Tool '{tool_name}' not found"}
+        return executor(tool_args, self.db)
+
+    def observe(self, tool_name: str, tool_result: dict):
+        """Step 4: Evaluate the outcome."""
+        logger.info(f"[AGENT LOOP] 4. Observing: Outcome of '{tool_name}': {tool_result.get('success')}")
+        self.last_tool_used = tool_name
+        self.last_tool_result = tool_result
+        return {
+            "parts": [
+                {
+                    "function_response": {
+                        "name": tool_name,
+                        "response": tool_result
+                    }
+                }
+            ]
+        }
+
+    async def run_loop(self) -> dict:
+        """Executes the iterative Agent Loop."""
+        if not self.history:
+            return {"reply": "Hello, I am easyLyf, your personal assistant.", "tool_used": None, "tool_result": None}
+
+        # Step 1: Perceive
+        input_message = self.perceive()
+        
+        iterations = 0
+        while iterations < self.max_iterations:
+            iterations += 1
+            logger.info(f"[AGENT LOOP] --- Iteration {iterations} ---")
+            
+            # Step 2: Reason
+            response = await self.reason(input_message)
+            
             if not (hasattr(response, 'candidates') and response.candidates):
                 break
                 
             candidate = response.candidates[0]
             parts = candidate.content.parts
-            
-            # Find the first function call in parts
             tool_call = next((p.function_call for p in parts if p.function_call), None)
             
             if not tool_call:
-                break  # No more tool calls, return final response
+                logger.info("[AGENT LOOP] No tools called. Exiting loop.")
+                break  # Stop condition met
+            
+            # Step 3: Act
+            tool_result = self.act(tool_call)
+            
+            # Step 4: Observe
+            observation_payload = self.observe(tool_call.name, tool_result)
+            
+            # Feed observation back into the loop
+            input_message = observation_payload
 
-            tool_name = tool_call.name
-            tool_args = dict(tool_call.args)
-            
-            print(f"[AI] Iteration {iterations}: Gemini Tool Call: {tool_name}({tool_args})")
-            
-            # Execute the tool
-            executor = TOOL_EXECUTORS.get(tool_name)
-            if not executor:
-                tool_result = {"success": False, "error": f"Tool '{tool_name}' not found"}
-            else:
-                tool_result = executor(tool_args, db)
-            
-            last_tool_used = tool_name
-            last_tool_result = tool_result
-            
-            # Send tool result back to Gemini to get next response
-            response = await chat.send_message_async(
-                {
-                    "parts": [
-                        {
-                            "function_response": {
-                                "name": tool_name,
-                                "response": tool_result
-                            }
-                        }
-                    ]
-                }
-            )
-
-        # Final reply
+        # Finalize response
         reply_text = get_safe_text(response)
-        if not reply_text:
-            if last_tool_used:
-                if last_tool_result.get("success"):
-                    reply_text = f"I've successfully processed the {last_tool_used} action."
-                else:
-                    reply_text = f"I tried to use the {last_tool_used} tool, but it failed: {last_tool_result.get('error', 'Unknown error')}"
-            else:
-                reply_text = "I'm here to help!"
+        
+        # If Gemini didn't generate text after tool execution, ask it to summarize
+        if not reply_text and self.last_tool_used and self.last_tool_result:
+            logger.info("[AGENT LOOP] No text from LLM after tool call. Requesting summary...")
+            try:
+                import json as _json
+                summary_prompt = (
+                    f"You just executed the '{self.last_tool_used}' tool. "
+                    f"Here is the result:\n{_json.dumps(self.last_tool_result, default=str)}\n\n"
+                    f"Now provide a clean, natural language response to the user summarizing this result. "
+                    f"Follow all your formatting rules."
+                )
+                summary_response = await self.chat.send_message_async(summary_prompt)
+                reply_text = get_safe_text(summary_response)
+            except Exception as e:
+                logger.info(f"[AGENT LOOP] Summary request failed: {e}")
 
+        # Final fallback if still empty
+        if not reply_text:
+            if self.last_tool_used:
+                if self.last_tool_result and self.last_tool_result.get("success"):
+                    reply_text = f"I've successfully processed the {self.last_tool_used} action."
+                else:
+                    err = self.last_tool_result.get('error', 'Unknown error') if self.last_tool_result else 'Unknown error'
+                    reply_text = f"I tried to use the {self.last_tool_used} tool, but it failed: {err}"
+            else:
+                reply_text = "I'm sorry, I'm having a little trouble understanding that request. Could you try rephrasing it?"
+
+        logger.info("[AGENT LOOP] Loop Complete.")
         return {
             "reply": reply_text,
-            "tool_used": last_tool_used,
-            "tool_result": last_tool_result,
+            "tool_used": self.last_tool_used,
+            "tool_result": self.last_tool_result,
         }
 
+async def get_ai_response(history: list[dict], db: Session, model_name: str = "gemini-3.5-flash") -> dict:
+    """
+    Wrapper function to initialize and run the AutonomousAIAgent.
+    """
+    try:
+        agent = AutonomousAIAgent(history, db, model_name)
+        return await agent.run_loop()
+
     except exceptions.ResourceExhausted as e:
-        print(f"[AI Service Quota Error] {e}")
+        logger.info(f"[AI Service Quota Error] {e}")
         return {
             "reply": "Token LIMIT EXCEED",
             "tool_used": None,
@@ -998,13 +1158,14 @@ async def get_ai_response(history: list[dict], db: Session, model_name: str = "g
         }
     except Exception as e:
         error_msg = str(e)
-        print(f"[AI Service Error] {error_msg}")
+        logger.error(f"[AI Service Error] {error_msg}")
         
-        # Fallback string check for Quota/Rate Limit issues
         if "429" in error_msg or "quota" in error_msg.lower():
-            reply = "oken LIMIT EXCEED"
+            reply = "I'm currently receiving too many requests (Quota Exceeded). Please try again in a little while!"
+        elif "MALFORMED" in error_msg:
+            reply = "I'm sorry, I got a bit confused while trying to process that request. Could you please try asking again or rephrase it?"
         else:
-            reply = f"Sorry, I encountered an error: {error_msg}. Please check your GEMINI_API_KEY in the .env file."
+            reply = "I encountered an unexpected issue while processing your request. Please try again."
             
         return {
             "reply": reply,

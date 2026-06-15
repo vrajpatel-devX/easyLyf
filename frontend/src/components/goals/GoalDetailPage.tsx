@@ -1,7 +1,7 @@
 "use client";
 import "./mobile-view.css";
 
-import { useState, CSSProperties } from "react";
+import { useState, useEffect, CSSProperties } from "react";
 import GoalRoadmap from "./GoalRoadmap";
 
 
@@ -55,6 +55,34 @@ export default function GoalDetailPage({ goal: initialGoal, onBack, onEdit }: Go
   const [selectedMilestoneId, setSelectedMilestoneId] = useState<number | null>(null);
   const [scrollProgress, setScrollProgress] = useState(0);
 
+  useEffect(() => {
+    if ((!goal.milestoneGroups || goal.milestoneGroups.length === 0) && (goal as any).milestones && (goal as any).milestones.length > 0) {
+      const migratedGroups: MilestoneGroup[] = (goal as any).milestones.map((m: any, idx: number) => ({
+        id: Date.now() + idx,
+        title: m.text || m.title || "Untitled milestone",
+        status: m.completed ? "Completed" : "Upcoming",
+        tasks: []
+      }));
+      
+      const newGoal = {
+        ...goal,
+        milestoneGroups: migratedGroups,
+        milestones: []
+      };
+      
+      setGoal(newGoal as any);
+      
+      fetch(`http://127.0.0.1:8000/api/goals/${goal.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          milestone_groups: migratedGroups,
+          milestones: []
+        })
+      }).catch(console.error);
+    }
+  }, [goal.id]);
+
   const saveToBackend = async (newGroups: MilestoneGroup[]) => {
     try {
       await fetch(`http://127.0.0.1:8000/api/goals/${goal.id}`, {
@@ -65,6 +93,25 @@ export default function GoalDetailPage({ goal: initialGoal, onBack, onEdit }: Go
     } catch (e) {
       console.error(e);
     }
+  };
+
+  const saveMilestonesToBackend = async (newMilestones: any[]) => {
+    try {
+      await fetch(`http://127.0.0.1:8000/api/goals/${goal.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ milestones: newMilestones })
+      });
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const handleToggleSimpleMilestone = (idx: number) => {
+    const newMilestones = [...(goal as any).milestones];
+    newMilestones[idx].completed = !newMilestones[idx].completed;
+    setGoal({ ...goal, milestones: newMilestones } as any);
+    saveMilestonesToBackend(newMilestones);
   };
 
   const handleAddSubMilestone = (groupIdx: number) => {
@@ -623,6 +670,11 @@ export default function GoalDetailPage({ goal: initialGoal, onBack, onEdit }: Go
                 id: group.id,
                 label: group.title,
                 status: group.status === "Completed" ? "completed" : group.status === "In Progress" ? "active" : "upcoming"
+              })) : (goal as any).milestones && (goal as any).milestones.length > 0 ?
+              (goal as any).milestones.map((m: any, idx: number) => ({
+                id: idx + 1,
+                label: m.text || m.title || "Untitled step",
+                status: m.completed ? "completed" : "upcoming"
               })) :
               [
                 { id: 1, label: "Define Goal", status: "completed" },
@@ -720,28 +772,60 @@ export default function GoalDetailPage({ goal: initialGoal, onBack, onEdit }: Go
                   </div>
                 </div>
               ))
-            ) : (
-              <div style={{ ...styles.milestoneCard, gridColumn: "span 3" }}>
-                <div style={styles.msHeader}>
-                  <span style={{ fontSize: "14px", fontWeight: 700, color: "white" }}>Current Milestones</span>
-                </div>
-                <div style={styles.taskList}>
-                  {(goal as any).milestones?.map((m: any, i: number) => (
-                    <div key={i} style={styles.taskItem}>
-                      <div style={{
-                        ...styles.checkbox,
-                        backgroundColor: m.completed ? goal.color : "transparent",
-                        borderColor: m.completed ? goal.color : "rgba(255, 255, 255, 0.2)"
-                      }}>
+            ) : (goal as any).milestones && (goal as any).milestones.length > 0 ? (
+              (goal as any).milestones.map((m: any, i: number) => (
+                <div key={i} style={styles.milestoneCard} className="goal-detail-milestone-card">
+                  <div style={styles.msHeader}>
+                    <div style={{ display: "flex", flexDirection: "column", gap: "4px", flex: 1, paddingRight: "10px" }}>
+                      <span style={{ fontSize: "14px", fontWeight: 700, color: "white", wordBreak: "break-word" }} className="goal-detail-milestone-title">{i + 1} {m.text || m.title || "Untitled milestone"}</span>
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                      <div 
+                        style={{
+                          ...styles.checkbox,
+                          backgroundColor: m.completed ? goal.color : "transparent",
+                          borderColor: m.completed ? goal.color : "rgba(255, 255, 255, 0.2)",
+                          flexShrink: 0,
+                          cursor: "pointer"
+                        }}
+                        onClick={(e) => { e.stopPropagation(); handleToggleSimpleMilestone(i); }}
+                      >
                         {m.completed && <span style={{ fontSize: "10px", color: "white" }}>✓</span>}
                       </div>
-                      <span style={{ color: m.completed ? "var(--text-muted)" : "white", textDecoration: m.completed ? "line-through" : "none" }}>
-                        {m.text}
+                      <span style={{
+                        ...styles.msStatus,
+                        background: m.completed ? "rgba(34, 197, 94, 0.1)" : "rgba(113, 113, 122, 0.1)",
+                        color: m.completed ? "#22c55e" : "#71717a",
+                        flexShrink: 0
+                      }}>
+                        {m.completed ? "COMPLETED" : "UPCOMING"}
                       </span>
                     </div>
-                  ))}
-                  <button style={styles.addSubMilestoneBtn}>+ Add Sub-milestone</button>
+                  </div>
+                  
+                  <div style={styles.taskList}>
+                    <button style={styles.addSubMilestoneBtn}>+ Add Sub-milestone</button>
+                  </div>
+                  
+                  <div style={styles.msFooter}>
+                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12px", color: "var(--text-muted)" }}>
+                      <span>{m.completed ? "1 / 1 completed" : "0 / 1 completed"}</span>
+                      {goal.dueDate && <span>📅 {new Date(goal.dueDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span>}
+                    </div>
+                    <div style={styles.msProgressContainer}>
+                      <div style={{
+                        height: "100%",
+                        background: m.completed ? "#22c55e" : goal.color,
+                        width: m.completed ? "100%" : "0%",
+                        boxShadow: `0 0 10px ${goal.color}33`
+                      }} />
+                    </div>
+                  </div>
                 </div>
+              ))
+            ) : (
+              <div style={{ color: "var(--text-muted)", gridColumn: "span 3", textAlign: "center", padding: "40px" }}>
+                No milestones added yet.
               </div>
             )}
           </div>

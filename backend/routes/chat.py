@@ -1,3 +1,6 @@
+from logger import get_logger
+logger = get_logger(__name__)
+
 import json
 import asyncio
 from fastapi import APIRouter, Depends, Query
@@ -91,7 +94,7 @@ async def chat(request: ChatRequest, db: Session = Depends(get_db)):
         ]
         add_memory(conversation_turn, user_id=USER_ID)
     except Exception as e:
-        print(f"[Chat] Mem0 extraction non-critical error: {e}")
+        logger.info(f"[Chat] Mem0 extraction non-critical error: {e}")
 
     # 8. Stream using SSE (injecting session_id so frontend can lock onto it)
     async def event_stream():

@@ -1,12 +1,20 @@
-from db import engine, Base
-import models
-from sqlalchemy import text
+import json
+from db import SessionLocal
+from models import Goal
 
-# Drop the notes table
-with engine.connect() as conn:
-    conn.execute(text("DROP TABLE IF EXISTS notes"))
-    conn.commit()
-
-# Recreate all tables (this will recreate 'notes' with new schema)
-Base.metadata.create_all(bind=engine)
-print("Notes table recreated successfully.")
+db = SessionLocal()
+goals = db.query(Goal).all()
+c = 0
+for g in goals:
+    if g.milestones:
+        ms = json.loads(g.milestones)
+        changed = False
+        for m in ms:
+            if "title" in m:
+                m["text"] = m.pop("title")
+                changed = True
+        if changed:
+            g.milestones = json.dumps(ms)
+            c += 1
+db.commit()
+print(f"Fixed {c} goals in DB")
