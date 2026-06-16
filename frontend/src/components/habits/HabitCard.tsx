@@ -36,6 +36,7 @@ export default function HabitCard({ habit, days, toggleDay, onEdit, onDelete, on
       alignItems: "center",
       gap: "24px",
       transition: "all 0.3s ease",
+      cursor: "pointer",
     },
     habitInfo: {
       display: "flex",
@@ -154,7 +155,7 @@ export default function HabitCard({ habit, days, toggleDay, onEdit, onDelete, on
   };
 
   return (
-    <div style={styles.habitCard} className="habit-card">
+    <div style={styles.habitCard} className="habit-card" onClick={() => onView(habit)}>
       <div style={styles.habitInfo} className="habit-card-info">
         <h3 style={styles.habitName} className="habit-card-name">{habit.name}</h3>
         <span style={styles.habitCat} className="habit-card-category">{habit.category}</span>
@@ -200,49 +201,6 @@ export default function HabitCard({ habit, days, toggleDay, onEdit, onDelete, on
         <div style={styles.streakInfo}>
           <div style={styles.streakValue} className="habit-streak-value">{habit.streak}d</div>
           <div style={styles.streakLabel}>Streak</div>
-        </div>
-        
-        <div style={styles.menuContainer}>
-          <button
-            style={styles.menuBtn}
-            onClick={(e) => {
-              e.stopPropagation();
-              setIsMenuOpen(!isMenuOpen);
-            }}
-            title="Options"
-          >
-            ⋮
-          </button>
-
-          {isMenuOpen && (
-            <>
-              <div 
-                style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, zIndex: 90 }} 
-                onClick={(e) => { e.stopPropagation(); setIsMenuOpen(false); }}
-              />
-              <div style={styles.dropdown} onClick={e => e.stopPropagation()}>
-                <button 
-                  style={styles.menuItem} 
-                  onClick={() => { onView(habit); setIsMenuOpen(false); }}
-                >
-                  <span>👁️</span> View Details
-                </button>
-                <button 
-                  style={styles.menuItem} 
-                  onClick={() => { onEdit(habit); setIsMenuOpen(false); }}
-                >
-                  <span>✏️</span> Edit Habit
-                </button>
-                <div style={{ height: "1px", background: "rgba(255, 255, 255, 0.05)", margin: "4px 0" }} />
-                <button 
-                  style={{ ...styles.menuItem, color: "#ef4444" }} 
-                  onClick={() => { onDelete(habit.id); setIsMenuOpen(false); }}
-                >
-                  <span>🗑️</span> Delete
-                </button>
-              </div>
-            </>
-          )}
         </div>
       </div>
     </div>

@@ -265,6 +265,14 @@ export default function HabitsPage() {
         <HabitDetailPage
           habit={selectedHabit}
           onBack={() => setSelectedHabit(null)}
+          onEdit={(h) => {
+            setHabitToEdit(h);
+            setIsCreateModalOpen(true);
+          }}
+          onDelete={(id) => {
+            onDeleteHabit(id);
+            setSelectedHabit(null);
+          }}
         />
       )}
 

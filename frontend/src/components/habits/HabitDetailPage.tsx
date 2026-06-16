@@ -17,9 +17,11 @@ interface Habit {
 interface HabitDetailPageProps {
   habit: Habit;
   onBack: () => void;
+  onEdit: (habit: Habit) => void;
+  onDelete: (id: number) => void;
 }
 
-export default function HabitDetailPage({ habit, onBack }: HabitDetailPageProps) {
+export default function HabitDetailPage({ habit, onBack, onEdit, onDelete }: HabitDetailPageProps) {
   const styles: { [key: string]: CSSProperties } = {
     overlay: {
       position: "absolute",
@@ -49,6 +51,20 @@ export default function HabitDetailPage({ habit, onBack }: HabitDetailPageProps)
       cursor: "pointer",
       fontSize: "14px",
       fontWeight: 600,
+    },
+    actionBtn: {
+      background: "rgba(255, 255, 255, 0.05)",
+      border: "1px solid rgba(255, 255, 255, 0.1)",
+      borderRadius: "12px",
+      padding: "8px 16px",
+      color: "white",
+      cursor: "pointer",
+      fontSize: "14px",
+      fontWeight: 600,
+      display: "flex",
+      alignItems: "center",
+      gap: "8px",
+      transition: "all 0.2s ease"
     },
     title: {
       fontSize: "28px",
@@ -119,11 +135,30 @@ export default function HabitDetailPage({ habit, onBack }: HabitDetailPageProps)
 
   return (
     <div style={styles.overlay} className="custom-scrollbar habit-detail-overlay">
-      <header style={styles.header} className="habit-detail-header">
-        <button style={styles.backBtn} onClick={onBack} className="habit-detail-back-btn">← Back</button>
-        <div>
-          <h1 style={styles.title} className="habit-detail-title">{habit.name}</h1>
-          <span style={{ color: habit.color, fontSize: "14px", fontWeight: 600 }}>{habit.category}</span>
+      <header style={{ ...styles.header, display: "flex", justifyContent: "space-between", alignItems: "center" }} className="habit-detail-header">
+        <div style={{ display: "flex", alignItems: "center", gap: "20px" }}>
+          <button style={styles.backBtn} onClick={onBack} className="habit-detail-back-btn">← Back</button>
+          <div>
+            <h1 style={styles.title} className="habit-detail-title">{habit.name}</h1>
+            <span style={{ color: habit.color, fontSize: "14px", fontWeight: 600 }}>{habit.category}</span>
+          </div>
+        </div>
+        <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
+          <button 
+            style={{ ...styles.actionBtn, background: "rgba(239, 68, 68, 0.1)", color: "#ef4444", border: "1px solid rgba(239, 68, 68, 0.2)" }} 
+            onClick={() => onDelete(habit.id)}
+          >
+            🗑️ Delete Habit
+          </button>
+          <button 
+            style={styles.actionBtn} 
+            onClick={() => onEdit(habit)}
+          >
+            ✏️ Edit Habit
+          </button>
+          <button style={{ ...styles.actionBtn, padding: "8px 12px" }}>
+            ⋮
+          </button>
         </div>
       </header>
 

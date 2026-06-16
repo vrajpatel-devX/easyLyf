@@ -157,7 +157,7 @@ export default function CalendarPage() {
     });
 
     setSelectedDayEvents(dayEvents);
-    setSelectedDateLabel(clickedDate.toLocaleDateString('default', { day: 'numeric', month: 'long', year: 'numeric' }));
+    setSelectedDateLabel(clickedDate.toLocaleDateString('default', { day: 'numeric', month: 'short', year: 'numeric' }));
     setShowDayEventsModal(true);
 
     setNewEvent({

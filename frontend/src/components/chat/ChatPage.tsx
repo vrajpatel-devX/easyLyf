@@ -31,19 +31,43 @@ const DESKTOP_SUGGESTIONS = [
 export default function ChatPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
-  const [selectedModel, setSelectedModel] = useState("gemini-2.5-flash-lite");
+  const [selectedModel, setSelectedModel] = useState(() => {
+    if (typeof window !== "undefined") {
+      return localStorage.getItem("easyLyf_selectedModel") || "gemini-2.5-flash-lite";
+    }
+    return "gemini-2.5-flash-lite";
+  });
+
+  // Save model when it changes
+  useEffect(() => {
+    localStorage.setItem("easyLyf_selectedModel", selectedModel);
+  }, [selectedModel]);
   const [isLoading, setIsLoading] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
-  const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
-  
+  const [currentSessionId, setCurrentSessionId] = useState<string | null>(() => {
+    if (typeof window !== "undefined") {
+      return localStorage.getItem("easyLyf_currentSessionId");
+    }
+    return null;
+  });
+
+  // Save session ID when it changes
+  useEffect(() => {
+    if (currentSessionId) {
+      localStorage.setItem("easyLyf_currentSessionId", currentSessionId);
+    } else {
+      localStorage.removeItem("easyLyf_currentSessionId");
+    }
+  }, [currentSessionId]);
+
   // Search Overlay States
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<any[]>([]);
-  
+
   // Plus Menu State
   const [isPlusMenuOpen, setIsPlusMenuOpen] = useState(false);
-  
+
   // Planner State
   const [isPlannerLoading, setIsPlannerLoading] = useState(false);
 
@@ -81,18 +105,18 @@ export default function ChatPage() {
           data.map((m) => {
             let content = m.message;
             let plannerData = undefined;
-            
+
             // Attempt to parse as plan JSON if it looks like one
             if (content.trim().startsWith('{') && content.includes('"schedule"')) {
-               try {
-                 const parsed = JSON.parse(content);
-                 if (parsed.greeting && parsed.schedule) {
-                    content = "day_plan";
-                    plannerData = parsed;
-                 }
-               } catch(e) {}
+              try {
+                const parsed = JSON.parse(content);
+                if (parsed.greeting && parsed.schedule) {
+                  content = "day_plan";
+                  plannerData = parsed;
+                }
+              } catch (e) { }
             }
-            
+
             return {
               id: m.id || Math.random().toString(),
               role: m.role,
@@ -185,11 +209,11 @@ export default function ChatPage() {
               prev.map((msg) =>
                 msg.id === assistantId
                   ? {
-                      ...msg,
-                      content: assistantContent,
-                      toolUsed,
-                      toolResult,
-                    }
+                    ...msg,
+                    content: assistantContent,
+                    toolUsed,
+                    toolResult,
+                  }
                   : msg
               )
             );
@@ -340,8 +364,8 @@ export default function ChatPage() {
         onSearchClick={() => setIsSearchOpen(true)}
       />
       {isSidebarOpen && (
-        <div 
-          className="chat-sidebar-overlay" 
+        <div
+          className="chat-sidebar-overlay"
           onClick={() => setIsSidebarOpen(false)}
         />
       )}
@@ -382,8 +406,6 @@ export default function ChatPage() {
             </svg>
           </button>
         )}
-
-
 
         {/* Messages */}
         <div className="chat-messages">
@@ -479,14 +501,14 @@ export default function ChatPage() {
             />
             <div className="chatgpt-box-bottom-bar">
               <div className="chatgpt-box-left-actions" style={{ position: "relative" }}>
-                <button 
-                  className="chatgpt-box-plus-btn" 
+                <button
+                  className="chatgpt-box-plus-btn"
                   title="Features"
                   onClick={() => setIsPlusMenuOpen(!isPlusMenuOpen)}
                 >
                   <svg stroke="currentColor" fill="none" strokeWidth="2" viewBox="0 0 24 24" strokeLinecap="round" strokeLinejoin="round" height="16" width="16"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
                 </button>
-                
+
                 {isPlusMenuOpen && (
                   <div style={{
                     position: "absolute",
@@ -529,7 +551,7 @@ export default function ChatPage() {
               </div>
 
               <div className="chatgpt-box-right-actions">
-                <div 
+                <div
                   className="chatgpt-box-model-selector"
                   onClick={(e) => {
                     const selectEl = e.currentTarget.querySelector('select');
@@ -595,7 +617,7 @@ export default function ChatPage() {
           }}>
             <div style={{ display: "flex", justifyContent: "between", alignItems: "center", marginBottom: 16 }}>
               <h3 style={{ margin: 0, color: "#fff", fontSize: 18 }}>Search Messages</h3>
-              <button 
+              <button
                 onClick={() => { setIsSearchOpen(false); setSearchResults([]); }}
                 style={{ background: "none", border: "none", color: "#6b7280", cursor: "pointer", fontSize: 14 }}
               >
@@ -619,7 +641,7 @@ export default function ChatPage() {
                   outline: "none"
                 }}
               />
-              <button 
+              <button
                 onClick={handleSearch}
                 style={{
                   padding: "10px 16px",
@@ -639,8 +661,8 @@ export default function ChatPage() {
                 <div style={{ color: "#6b7280", textAlign: "center", padding: "20px 0" }}>No results found.</div>
               ) : (
                 searchResults.map((res, i) => (
-                  <div 
-                    key={i} 
+                  <div
+                    key={i}
                     onClick={() => {
                       setCurrentSessionId(res.session_id);
                       setIsSearchOpen(false);

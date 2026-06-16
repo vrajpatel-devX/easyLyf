@@ -51,7 +51,7 @@ export default function CalendarDayView({
           {currentDate.toLocaleDateString('default', { weekday: 'long' })}
         </h2>
         <p style={{ color: '#71717a', fontSize: '14px', fontWeight: 'bold', marginTop: '5px', textTransform: 'uppercase', letterSpacing: '2px' }}>
-          {currentDate.toLocaleDateString('default', { day: 'numeric', month: 'long', year: 'numeric' })}
+          {currentDate.toLocaleDateString('default', { day: 'numeric', month: 'short', year: 'numeric' })}
         </p>
       </div>
 

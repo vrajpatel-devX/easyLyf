@@ -46,7 +46,7 @@ export default function CalendarMain({
   const [showMobileCategories, setShowMobileCategories] = useState(false);
 
   const year = currentDate.getFullYear();
-  const monthName = currentDate.toLocaleString("default", { month: "long" });
+  const monthName = currentDate.toLocaleString("default", { month: "short" });
 
   return (
     <main className="calendar-main" style={{ flex: 1, display: 'flex', flexDirection: 'column', backgroundColor: '#050505', color: '#f1f5f9', overflowY: 'hidden', padding: '30px 40px' }}>

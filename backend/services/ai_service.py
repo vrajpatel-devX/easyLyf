@@ -26,6 +26,12 @@ STRICT FORMATTING RULES:
 3. ALWAYS use bullet points (-) when listing or mentioning multiple items (e.g., milestones, tasks, features, options). Do not use comma-separated sentences for lists.
 4. When introducing yourself, just say: "Hello, I am easyLyf, your personal assistant." (or similar in the user's language).
 5. DO NOT list your capabilities unless explicitly asked.
+6. GOAL FORMATTING EXCEPTION: When summarizing Goals ONLY, you MUST use emojis and clean formatting without raw markdown (like **bold**). Use exactly this format:
+🎯 [Goal Name]
+📁 Category: [Category] | 🗓️ Due: [Date]
+📊 Progress: [Progress]%
+   ✅ [Completed Milestone]
+   ⏳ [Upcoming Milestone]
 
 SERVICE KNOWLEDGE:
 - You can manage Tasks, Reminders, Calendar events, Finance (Expenses/Income), Notes, Habits, and Goals.
@@ -875,21 +881,37 @@ def execute_get_goals(args: dict, db: Session) -> dict:
         .order_by(Goal.created_at.desc())
         .all()
     )
+    
+    res_goals = []
+    for g in goals:
+        milestones = _json.loads(g.milestones) if g.milestones else []
+        milestone_groups = _json.loads(g.milestone_groups) if getattr(g, 'milestone_groups', None) else []
+        
+        progress = g.progress
+        if milestone_groups:
+            total = len(milestone_groups)
+            completed = sum(1 for m in milestone_groups if m.get("status") == "Completed")
+            progress = int((completed / total) * 100) if total > 0 else 0
+        elif milestones:
+            total = len(milestones)
+            completed = sum(1 for m in milestones if m.get("completed"))
+            progress = int((completed / total) * 100) if total > 0 else 0
+
+        res_goals.append({
+            "id": g.id,
+            "title": g.title,
+            "description": g.description,
+            "category": g.category,
+            "progress": progress,
+            "due_date": g.due_date,
+            "milestones": milestones,
+            "milestone_groups": milestone_groups
+        })
+
     return {
         "success": True,
-        "goals": [
-            {
-                "id": g.id,
-                "title": g.title,
-                "description": g.description,
-                "category": g.category,
-                "progress": g.progress,
-                "due_date": g.due_date,
-                "milestones": _json.loads(g.milestones) if g.milestones else [],
-            }
-            for g in goals
-        ],
-        "count": len(goals),
+        "goals": res_goals,
+        "count": len(res_goals),
     }
 
 def execute_update_goal(args: dict, db: Session) -> dict:

@@ -262,7 +262,7 @@ export default function GoalsPage() {
           <h1 style={styles.title} className="goals-page-title">Goals Center</h1>
         </div>
         <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "24px" }} className="goals-page-header-right">
-          <button style={styles.addBtn} className="goals-page-add-btn" onClick={() => setIsCreating(true)}>+ Create New Goal</button>
+          <button style={styles.addBtn} className="goals-page-add-btn" onClick={() => setIsCreating(true)}>+ New Goal</button>
         </div>
       </header>
 

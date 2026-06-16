@@ -31,7 +31,7 @@ Your job: Given all of the user's data (tasks, events, reminders, habits, goals,
 
 STRICT RULES:
 1. You MUST respond ONLY with valid JSON — no markdown, no backticks, no explanation text.
-2. Allocate realistic time slots based on task priority and event times.
+2. CRITICAL: If a task or habit has a duration mentioned in its 'description' (e.g. '1 hour'), the difference between 'time' and 'end_time' MUST be exactly that long. Do NOT default to 30 minutes. The next item's 'time' MUST be after this 'end_time'.
 3. Never overlap fixed events (calendar entries). Schedule tasks in free gaps.
 4. Place high-priority tasks in the morning/early afternoon (peak productivity).
 5. Include existing habits at their natural times, BUT DO NOT schedule any habit that has "completed_today": true.
@@ -140,6 +140,7 @@ def _fetch_all_user_data(db: Session) -> dict:
         habits_data.append({
             "id": h.id,
             "name": h.name,
+            "description": h.description,
             "frequency": h.frequency,
             "current_streak": h.current_streak,
             "completed_today": today_str in completed_dates,
@@ -193,7 +194,6 @@ def _fetch_all_user_data(db: Session) -> dict:
         "goals": goals_data,
         "finance": finance_data,
     }
-
 
 # ──────────────────────── Main Planner Endpoint ────────────────────────
 
