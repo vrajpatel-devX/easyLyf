@@ -6,6 +6,8 @@ import ReminderWidget from "../reminders/ReminderWidget";
 import CalendarWidget from "../calendar/CalendarWidget";
 import PlannerCard, { PlannerLoading } from "./PlannerCard";
 import ChatSidebar from "./ChatSidebar";
+import VoiceRecordingOverlay from "./VoiceRecordingOverlay";
+import SearchOverlayModal from "./SearchOverlayModal";
 import "./mobile-view.css";
 import "./chat.css";
 
@@ -71,6 +73,41 @@ export default function ChatPage() {
   // Planner State
   const [isPlannerLoading, setIsPlannerLoading] = useState(false);
 
+  // Voice Agent States
+  const [isRecording, setIsRecording] = useState(false);
+  const [recordingDuration, setRecordingDuration] = useState(0);
+  const [sttLoading, setSttLoading] = useState(false);
+  const [autoTtsEnabled, setAutoTtsEnabled] = useState(() => {
+    if (typeof window !== "undefined") {
+      return localStorage.getItem("easyLyf_autoTtsEnabled") === "true";
+    }
+    return false;
+  });
+  const [playingMessageId, setPlayingMessageId] = useState<string | number | null>(null);
+
+  // Voice Agent Refs
+  const mediaRecorderRef = useRef<any>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+  const audioTimerRef = useRef<any>(null);
+  const audioPlaybackRef = useRef<HTMLAudioElement | null>(null);
+
+  // Save Auto TTS preference
+  useEffect(() => {
+    localStorage.setItem("easyLyf_autoTtsEnabled", String(autoTtsEnabled));
+  }, [autoTtsEnabled]);
+
+  // Clean up audio playback on unmount
+  useEffect(() => {
+    return () => {
+      if (audioPlaybackRef.current) {
+        audioPlaybackRef.current.pause();
+      }
+      if (audioTimerRef.current) {
+        clearInterval(audioTimerRef.current);
+      }
+    };
+  }, []);
+
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -130,6 +167,133 @@ export default function ChatPage() {
     } catch (e) {
       console.error("Error loading session history", e);
     }
+  };
+
+  const playTts = async (text: string, messageId: string | number) => {
+    try {
+      setPlayingMessageId(messageId);
+      if (audioPlaybackRef.current) {
+        audioPlaybackRef.current.pause();
+        audioPlaybackRef.current = null;
+      }
+      const response = await fetch(`${API_BASE}/api/chat/text-to-speech`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text,
+          language_code: "en-IN",
+          speaker: "ritu"
+        }),
+      });
+
+      if (!response.ok) throw new Error("TTS failed");
+      const data = await response.json();
+      const audioBase64 = data.audio_content || (data.audios && data.audios[0]);
+      if (audioBase64) {
+        const audioSrc = `data:audio/wav;base64,${audioBase64}`;
+        const audio = new Audio(audioSrc);
+        audioPlaybackRef.current = audio;
+        audio.onended = () => {
+          setPlayingMessageId(null);
+        };
+        await audio.play();
+      } else {
+        setPlayingMessageId(null);
+      }
+    } catch (e) {
+      console.error("Error playing TTS", e);
+      setPlayingMessageId(null);
+    }
+  };
+
+  const stopTts = () => {
+    if (audioPlaybackRef.current) {
+      audioPlaybackRef.current.pause();
+      audioPlaybackRef.current = null;
+    }
+    setPlayingMessageId(null);
+  };
+
+  const startRecording = async () => {
+    try {
+      if (typeof window === "undefined" || !navigator.mediaDevices || !window.MediaRecorder) {
+        alert("Audio recording is not supported in this browser.");
+        return;
+      }
+
+      // Stop any running TTS playback
+      stopTts();
+
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mediaRecorder = new MediaRecorder(stream, { mimeType: "audio/webm" });
+      mediaRecorderRef.current = mediaRecorder;
+      audioChunksRef.current = [];
+
+      mediaRecorder.ondataavailable = (event) => {
+        if (event.data.size > 0) {
+          audioChunksRef.current.push(event.data);
+        }
+      };
+
+      mediaRecorder.onstop = async () => {
+        const audioBlob = new Blob(audioChunksRef.current, { type: "audio/webm" });
+        setSttLoading(true);
+        try {
+          const formData = new FormData();
+          formData.append("file", audioBlob, "audio.webm");
+
+          const response = await fetch(`${API_BASE}/api/chat/speech-to-text`, {
+            method: "POST",
+            body: formData,
+          });
+
+          if (!response.ok) throw new Error("STT failed");
+          const data = await response.json();
+          if (data.transcript && data.transcript.trim()) {
+            sendMessage(data.transcript);
+          }
+        } catch (e) {
+          console.error("STT transcription failed", e);
+        } finally {
+          setSttLoading(false);
+        }
+      };
+
+      mediaRecorder.start();
+      setIsRecording(true);
+      setRecordingDuration(0);
+
+      audioTimerRef.current = setInterval(() => {
+        setRecordingDuration((prev) => {
+          if (prev >= 30) {
+            stopRecording(true);
+            return prev;
+          }
+          return prev + 1;
+        });
+      }, 1000);
+
+    } catch (e) {
+      console.error("Microphone access denied or error:", e);
+      alert("Microphone access is required to record voice messages.");
+    }
+  };
+
+  const stopRecording = (shouldSend: boolean) => {
+    if (audioTimerRef.current) {
+      clearInterval(audioTimerRef.current);
+      audioTimerRef.current = null;
+    }
+
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+      if (!shouldSend) {
+        mediaRecorderRef.current.onstop = null;
+      }
+      mediaRecorderRef.current.stop();
+      mediaRecorderRef.current.stream.getTracks().forEach((track: any) => track.stop());
+    }
+
+    setIsRecording(false);
   };
 
   const sendMessage = async (text?: string) => {
@@ -219,6 +383,10 @@ export default function ChatPage() {
             );
           }
         }
+      }
+
+      if (autoTtsEnabled && assistantContent) {
+        playTts(assistantContent, assistantId);
       }
     } catch (error) {
       console.error("Chat error:", error);
@@ -441,21 +609,94 @@ export default function ChatPage() {
                         }}
                       />
                     ) : (
-                      <>
-                        {msg.content}
+                      <div className="flex flex-col gap-2 relative">
+                        <div style={{ whiteSpace: "pre-wrap" }}>{msg.content}</div>
+                        {msg.role === "assistant" && msg.content && (
+                          <div className="assistant-voice-controls" style={{ marginTop: "8px", display: "flex", alignItems: "center", gap: "8px" }}>
+                            {playingMessageId === msg.id ? (
+                              <button 
+                                className="voice-btn stop-btn" 
+                                onClick={stopTts}
+                                title="Stop Speech"
+                                style={{
+                                  display: "flex",
+                                  alignItems: "center",
+                                  gap: "6px",
+                                  background: "rgba(239, 68, 68, 0.15)",
+                                  border: "1px solid rgba(239, 68, 68, 0.3)",
+                                  borderRadius: "12px",
+                                  padding: "4px 10px",
+                                  color: "#f87171",
+                                  cursor: "pointer",
+                                  fontSize: "12px",
+                                  fontWeight: 500,
+                                  transition: "all 0.2s"
+                                }}
+                              >
+                                <svg width="10" height="10" fill="currentColor" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2" /></svg>
+                                <span>Stop</span>
+                                <div className="mini-soundwave" style={{ display: "flex", gap: "2px", alignItems: "center" }}>
+                                  <span style={{ width: "2px", height: "8px", backgroundColor: "#f87171", animation: "bounceMini 0.8s infinite alternate" }}></span>
+                                  <span style={{ width: "2px", height: "12px", backgroundColor: "#f87171", animation: "bounceMini 0.8s infinite alternate 0.2s" }}></span>
+                                  <span style={{ width: "2px", height: "6px", backgroundColor: "#f87171", animation: "bounceMini 0.8s infinite alternate 0.4s" }}></span>
+                                </div>
+                              </button>
+                            ) : (
+                              <button 
+                                className="voice-btn play-btn" 
+                                onClick={() => playTts(msg.content, msg.id)}
+                                title="Speak Response"
+                                style={{
+                                  display: "flex",
+                                  alignItems: "center",
+                                  gap: "6px",
+                                  background: "rgba(255, 255, 255, 0.05)",
+                                  border: "1px solid rgba(255, 255, 255, 0.1)",
+                                  borderRadius: "12px",
+                                  padding: "4px 10px",
+                                  color: "#d1d5db",
+                                  cursor: "pointer",
+                                  fontSize: "12px",
+                                  fontWeight: 500,
+                                  transition: "all 0.2s"
+                                }}
+                                onMouseEnter={(e) => {
+                                  e.currentTarget.style.background = "rgba(255, 255, 255, 0.1)";
+                                  e.currentTarget.style.color = "#ffffff";
+                                }}
+                                onMouseLeave={(e) => {
+                                  e.currentTarget.style.background = "rgba(255, 255, 255, 0.05)";
+                                  e.currentTarget.style.color = "#d1d5db";
+                                }}
+                              >
+                                <svg width="10" height="10" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                                <span>Listen</span>
+                              </button>
+                            )}
+                          </div>
+                        )}
                         {msg.toolUsed === "get_tasks" && msg.toolResult?.tasks && <TaskWidget tasks={msg.toolResult.tasks} />}
                         {msg.toolUsed === "create_task" && msg.toolResult?.task && <TaskWidget tasks={[msg.toolResult.task]} />}
                         {msg.toolUsed === "get_reminders" && msg.toolResult?.reminders && <ReminderWidget reminders={msg.toolResult.reminders} />}
                         {msg.toolUsed === "create_reminder" && msg.toolResult?.reminder && <ReminderWidget reminders={[msg.toolResult.reminder]} />}
                         {msg.toolUsed === "get_calendar_events" && msg.toolResult?.events && <CalendarWidget events={msg.toolResult.events} />}
                         {msg.toolUsed === "create_calendar_event" && msg.toolResult?.event && <CalendarWidget events={[msg.toolResult.event]} />}
-                      </>
+                      </div>
                     )}
                   </div>
                   {msg.time && <div className="message-time">{msg.time}</div>}
                 </div>
               </div>
             ))
+          )}
+          {sttLoading && (
+            <div className="message user">
+              <div className="message-avatar">👤</div>
+              <div className="message-bubble" style={{ display: "flex", alignItems: "center", gap: "8px", background: "rgba(255, 255, 255, 0.05)", border: "1px solid rgba(255,255,255,0.05)" }}>
+                <span style={{ animation: "pulse 1.5s infinite" }}>🎙️</span>
+                <span style={{ color: "#9ca3af", fontSize: "14px" }}>Transcribing your voice...</span>
+              </div>
+            </div>
           )}
           {isLoading && (
             <div className="message assistant">
@@ -576,6 +817,66 @@ export default function ChatPage() {
                 </div>
 
                 <button
+                  className="chatgpt-box-vol-btn"
+                  title={autoTtsEnabled ? "Mute Voice Output" : "Enable Auto Voice Output"}
+                  onClick={() => setAutoTtsEnabled(!autoTtsEnabled)}
+                  style={{
+                    background: "transparent",
+                    border: "none",
+                    color: autoTtsEnabled ? "#a5b4fc" : "#8e8e8f",
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    width: "28px",
+                    height: "28px",
+                    borderRadius: "50%",
+                    transition: "color 0.2s, background-color 0.2s",
+                  }}
+                  onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "rgba(255, 255, 255, 0.05)"}
+                  onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "transparent"}
+                >
+                  {autoTtsEnabled ? (
+                    <svg stroke="currentColor" fill="none" strokeWidth="2" viewBox="0 0 24 24" height="16" width="16">
+                      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                      <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                    </svg>
+                  ) : (
+                    <svg stroke="currentColor" fill="none" strokeWidth="2" viewBox="0 0 24 24" height="16" width="16">
+                      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                      <line x1="23" y1="9" x2="17" y2="15"></line>
+                      <line x1="17" y1="9" x2="23" y2="15"></line>
+                    </svg>
+                  )}
+                </button>
+
+                <button
+                  className="chatgpt-box-mic-btn"
+                  title="Voice Agent"
+                  onClick={startRecording}
+                  style={{
+                    background: "transparent",
+                    border: "none",
+                    color: "#8e8e8f",
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    width: "28px",
+                    height: "28px",
+                    borderRadius: "50%",
+                    transition: "color 0.2s, background-color 0.2s",
+                  }}
+                  onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "rgba(255, 255, 255, 0.05)"}
+                  onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "transparent"}
+                >
+                  <svg stroke="currentColor" fill="none" strokeWidth="2" viewBox="0 0 24 24" height="16" width="16">
+                    <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                    <path d="M19 10v1a7 7 0 0 1-14 0v-1M12 19v4M8 23h8"></path>
+                  </svg>
+                </button>
+
+                <button
                   className={`chatgpt-box-soundwave-btn ${input.trim() ? "active" : ""}`}
                   onClick={() => sendMessage()}
                   disabled={!input.trim() && !isLoading}
@@ -586,107 +887,27 @@ export default function ChatPage() {
             </div>
           </div>
         </div>
+
+        <VoiceRecordingOverlay
+          isRecording={isRecording}
+          recordingDuration={recordingDuration}
+          onCancel={() => stopRecording(false)}
+          onDone={() => stopRecording(true)}
+        />
       </div>
 
-      {/* Modern Search Overlay Modal */}
-      {isSearchOpen && (
-        <div style={{
-          position: "fixed",
-          top: 0,
-          left: 0,
-          width: "100vw",
-          height: "100vh",
-          backgroundColor: "rgba(0, 0, 0, 0.8)",
-          backdropFilter: "blur(8px)",
-          zIndex: 100,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          fontFamily: "system-ui, sans-serif"
-        }}>
-          <div style={{
-            width: 550,
-            maxHeight: "80vh",
-            backgroundColor: "#1e1e24",
-            border: "1px solid rgba(255, 255, 255, 0.1)",
-            borderRadius: 16,
-            padding: 24,
-            display: "flex",
-            flexDirection: "column",
-            boxShadow: "0 10px 30px rgba(0,0,0,0.5)"
-          }}>
-            <div style={{ display: "flex", justifyContent: "between", alignItems: "center", marginBottom: 16 }}>
-              <h3 style={{ margin: 0, color: "#fff", fontSize: 18 }}>Search Messages</h3>
-              <button
-                onClick={() => { setIsSearchOpen(false); setSearchResults([]); }}
-                style={{ background: "none", border: "none", color: "#6b7280", cursor: "pointer", fontSize: 14 }}
-              >
-                Close
-              </button>
-            </div>
-            <div style={{ display: "flex", gap: 12, marginBottom: 16 }}>
-              <input
-                type="text"
-                placeholder="Search keywords..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-                style={{
-                  flex: 1,
-                  padding: "10px 14px",
-                  borderRadius: 8,
-                  backgroundColor: "rgba(255, 255, 255, 0.05)",
-                  border: "1px solid rgba(255,255,255,0.1)",
-                  color: "#fff",
-                  outline: "none"
-                }}
-              />
-              <button
-                onClick={handleSearch}
-                style={{
-                  padding: "10px 16px",
-                  borderRadius: 8,
-                  backgroundColor: "#a5b4fc",
-                  color: "#1e1e24",
-                  fontWeight: 600,
-                  border: "none",
-                  cursor: "pointer"
-                }}
-              >
-                Search
-              </button>
-            </div>
-            <div style={{ flex: 1, overflowY: "auto", display: "flex", flexDirection: "column", gap: 10 }}>
-              {searchResults.length === 0 ? (
-                <div style={{ color: "#6b7280", textAlign: "center", padding: "20px 0" }}>No results found.</div>
-              ) : (
-                searchResults.map((res, i) => (
-                  <div
-                    key={i}
-                    onClick={() => {
-                      setCurrentSessionId(res.session_id);
-                      setIsSearchOpen(false);
-                    }}
-                    style={{
-                      padding: 12,
-                      borderRadius: 8,
-                      backgroundColor: "rgba(255, 255, 255, 0.02)",
-                      border: "1px solid rgba(255, 255, 255, 0.05)",
-                      cursor: "pointer",
-                      transition: "all 0.2s"
-                    }}
-                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "rgba(255,255,255,0.05)"}
-                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "rgba(255,255,255,0.02)"}
-                  >
-                    <div style={{ fontSize: 12, color: "#a5b4fc", marginBottom: 4 }}>{res.session_title}</div>
-                    <div style={{ fontSize: 13, color: "#fff" }}>{res.content}</div>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      <SearchOverlayModal
+        isOpen={isSearchOpen}
+        searchQuery={searchQuery}
+        setSearchQuery={setSearchQuery}
+        searchResults={searchResults}
+        onSearch={handleSearch}
+        onClose={() => {
+          setIsSearchOpen(false);
+          setSearchResults([]);
+        }}
+        onSelectSession={setCurrentSessionId}
+      />
     </div>
   );
 }

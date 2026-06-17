@@ -3,9 +3,13 @@ logger = get_logger(__name__)
 
 import json
 import asyncio
-from fastapi import APIRouter, Depends, Query
+import os
+import requests
+from fastapi import APIRouter, Depends, Query, File, UploadFile, HTTPException
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
+from pydantic import BaseModel
+
 
 from db import get_db
 from models import Conversation
@@ -169,4 +173,82 @@ def search_chats(q: str = Query(..., description="Query string to search in mess
     """Searches matching words/topics inside all chat histories."""
     results = search_chat_messages(q, user_id=1)
     return {"success": True, "results": results}
+
+
+class TTSRequest(BaseModel):
+    text: str
+    language_code: str = "en-IN"
+    speaker: str = "ritu"
+
+
+@router.post("/speech-to-text")
+async def speech_to_text(file: UploadFile = File(...)):
+    """Transcribes user speech upload using Sarvam AI Saaras v3 API."""
+    sarvam_api_key = os.getenv("SARVAM_API_KEY")
+    if not sarvam_api_key:
+        logger.error("Sarvam API key not found in environment")
+        raise HTTPException(status_code=500, detail="Sarvam API key is not configured.")
+
+    url = "https://api.sarvam.ai/speech-to-text"
+    headers = {
+        "api-subscription-key": sarvam_api_key
+    }
+
+    try:
+        contents = await file.read()
+        files = {
+            "file": (file.filename or "audio.webm", contents, file.content_type or "audio/webm")
+        }
+        data = {
+            "model": "saaras:v3"
+        }
+        
+        response = requests.post(url, headers=headers, files=files, data=data)
+        if response.status_code != 200:
+            logger.error(f"Sarvam STT response error: {response.status_code} - {response.text}")
+            raise HTTPException(status_code=response.status_code, detail=f"Sarvam AI STT error: {response.text}")
+        
+        result = response.json()
+        return {"transcript": result.get("transcript", "")}
+    except Exception as e:
+        logger.error(f"Error during speech-to-text processing: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/text-to-speech")
+async def text_to_speech(request: TTSRequest):
+    """Converts assistant text reply to speech audio using Sarvam AI Bulbul v3 API."""
+    sarvam_api_key = os.getenv("SARVAM_API_KEY")
+    if not sarvam_api_key:
+        logger.error("Sarvam API key not found in environment")
+        raise HTTPException(status_code=500, detail="Sarvam API key is not configured.")
+
+    url = "https://api.sarvam.ai/text-to-speech"
+    headers = {
+        "api-subscription-key": sarvam_api_key,
+        "Content-Type": "application/json"
+    }
+
+    # Clean the text somewhat (e.g. remove markdown) so it sounds more natural
+    clean_text = request.text.replace("*", "").replace("#", "").replace("`", "").strip()
+
+    data = {
+        "text": clean_text,
+        "target_language_code": request.language_code,
+        "speaker": request.speaker,
+        "model": "bulbul:v3"
+    }
+
+    try:
+        response = requests.post(url, headers=headers, json=data)
+        if response.status_code != 200:
+            logger.error(f"Sarvam TTS response error: {response.status_code} - {response.text}")
+            raise HTTPException(status_code=response.status_code, detail=f"Sarvam AI TTS error: {response.text}")
+        
+        result = response.json()
+        return result
+    except Exception as e:
+        logger.error(f"Error during text-to-speech processing: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 

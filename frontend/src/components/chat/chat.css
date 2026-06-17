@@ -921,3 +921,22 @@
     pointer-events: none;
   }
 }
+
+@keyframes bounceWave {
+  0% {
+    transform: scaleY(0.3);
+  }
+  100% {
+    transform: scaleY(1.1);
+  }
+}
+
+@keyframes bounceMini {
+  0% {
+    transform: scaleY(0.4);
+  }
+  100% {
+    transform: scaleY(1.2);
+  }
+}
+
