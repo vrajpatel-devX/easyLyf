@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api";
 import { useState, useRef, useEffect } from "react";
 import TaskWidget from "../tasks/TaskWidget";
 import ReminderWidget from "../reminders/ReminderWidget";
@@ -135,7 +136,7 @@ export default function ChatPage() {
 
   const loadSessionHistory = async (sessionId: string) => {
     try {
-      const res = await fetch(`${API_BASE}/api/chat/session/${sessionId}`);
+      const res = await apiFetch(`${API_BASE}/api/chat/session/${sessionId}`);
       const data = await res.json();
       if (Array.isArray(data)) {
         setMessages(
@@ -176,7 +177,7 @@ export default function ChatPage() {
         audioPlaybackRef.current.pause();
         audioPlaybackRef.current = null;
       }
-      const response = await fetch(`${API_BASE}/api/chat/text-to-speech`, {
+      const response = await apiFetch(`${API_BASE}/api/chat/text-to-speech`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -242,7 +243,7 @@ export default function ChatPage() {
           const formData = new FormData();
           formData.append("file", audioBlob, "audio.webm");
 
-          const response = await fetch(`${API_BASE}/api/chat/speech-to-text`, {
+          const response = await apiFetch(`${API_BASE}/api/chat/speech-to-text`, {
             method: "POST",
             body: formData,
           });
@@ -317,7 +318,7 @@ export default function ChatPage() {
     setIsLoading(true);
 
     try {
-      const response = await fetch(`${API_BASE}/api/chat/`, {
+      const response = await apiFetch(`${API_BASE}/api/chat/`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -407,7 +408,7 @@ export default function ChatPage() {
   const handleSearch = async () => {
     if (!searchQuery.trim()) return;
     try {
-      const res = await fetch(`${API_BASE}/api/chat/search?q=${encodeURIComponent(searchQuery)}`);
+      const res = await apiFetch(`${API_BASE}/api/chat/search?q=${encodeURIComponent(searchQuery)}`);
       const data = await res.json();
       if (data.success) {
         setSearchResults(data.results);
@@ -444,7 +445,7 @@ export default function ChatPage() {
     setMessages((prev) => [...prev, userMsg]);
 
     try {
-      const response = await fetch(`${API_BASE}/api/planner/`, {
+      const response = await apiFetch(`${API_BASE}/api/planner/`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ model: selectedModel, session_id: currentSessionId }),

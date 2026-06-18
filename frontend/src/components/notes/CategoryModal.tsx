@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api";
 import { useState, CSSProperties } from "react";
 import { Category } from "./types";
 
@@ -19,7 +20,7 @@ export default function CategoryModal({ isOpen, onClose, categories, onRefresh }
   const handleAdd = async () => {
     if (!newCatName.trim()) return;
     try {
-      const response = await fetch("http://127.0.0.1:8000/api/categories/", {
+      const response = await apiFetch("http://127.0.0.1:8000/api/categories/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -39,7 +40,7 @@ export default function CategoryModal({ isOpen, onClose, categories, onRefresh }
 
   const handleDelete = async (id: number) => {
     try {
-      await fetch(`http://127.0.0.1:8000/api/categories/${id}`, { method: "DELETE" });
+      await apiFetch(`http://127.0.0.1:8000/api/categories/${id}`, { method: "DELETE" });
       onRefresh();
     } catch (error) {
       console.error("Error deleting category:", error);

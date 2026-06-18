@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api";
 import React, { useState, useEffect, useRef } from 'react';
 
 interface ChatSession {
@@ -51,7 +52,7 @@ export default function ChatSidebar({
   // Fetch recent sessions from MongoDB backend
   const fetchSessions = async () => {
     try {
-      const res = await fetch("http://127.0.0.1:8000/api/chat/sessions");
+      const res = await apiFetch("http://127.0.0.1:8000/api/chat/sessions");
       const data = await res.json();
       if (data.success && data.sessions) {
         setSessions(data.sessions);
@@ -71,7 +72,7 @@ export default function ChatSidebar({
   const handleRename = async (sessionId: string) => {
     if (!editTitle.trim()) return;
     try {
-      const res = await fetch(`http://127.0.0.1:8000/api/chat/session/${sessionId}?title=${encodeURIComponent(editTitle.trim())}`, {
+      const res = await apiFetch(`http://127.0.0.1:8000/api/chat/session/${sessionId}?title=${encodeURIComponent(editTitle.trim())}`, {
         method: "PUT"
       });
       const data = await res.json();
@@ -89,7 +90,7 @@ export default function ChatSidebar({
   const handleDelete = async (sessionId: string) => {
     if (!confirm("Are you sure you want to delete this conversation?")) return;
     try {
-      const res = await fetch(`http://127.0.0.1:8000/api/chat/session/${sessionId}`, {
+      const res = await apiFetch(`http://127.0.0.1:8000/api/chat/session/${sessionId}`, {
         method: "DELETE"
       });
       const data = await res.json();

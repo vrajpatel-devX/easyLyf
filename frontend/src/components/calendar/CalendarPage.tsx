@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api";
 import { useState, useEffect, useCallback } from "react";
 import CalendarSidebar from "./CalendarSidebar";
 import CalendarMain from "./CalendarMain";
@@ -51,7 +52,7 @@ export default function CalendarPage() {
 
   const fetchEvents = useCallback(async () => {
     try {
-      const res = await fetch(`${API_BASE}/api/calendar/events`);
+      const res = await apiFetch(`${API_BASE}/api/calendar/events`);
       if (res.ok) {
         const data = await res.json();
         setEvents(data);
@@ -63,7 +64,7 @@ export default function CalendarPage() {
 
   const fetchCategories = useCallback(async () => {
     try {
-      const res = await fetch(`${API_BASE}/api/categories/with-counts?module=calendar`);
+      const res = await apiFetch(`${API_BASE}/api/categories/with-counts?module=calendar`);
       if (res.ok) {
         const data = await res.json();
         setCategories(data);
@@ -78,7 +79,7 @@ export default function CalendarPage() {
     const ensureCasualCategory = async (currentCats: Category[]) => {
       if (currentCats.length === 0) {
         try {
-          await fetch(`${API_BASE}/api/categories/`, {
+          await apiFetch(`${API_BASE}/api/categories/`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ name: "Casual", color: "#3b82f6", module: "calendar" })
@@ -170,7 +171,7 @@ export default function CalendarPage() {
 
   const handleDeleteEvent = async (eventId: number) => {
     try {
-      const res = await fetch(`${API_BASE}/api/calendar/events/${eventId}`, {
+      const res = await apiFetch(`${API_BASE}/api/calendar/events/${eventId}`, {
         method: 'DELETE',
       });
       if (res.ok) {

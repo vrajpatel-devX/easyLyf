@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api";
 import "./mobile-view.css";
 
 import { useState, CSSProperties } from "react";
@@ -27,7 +28,7 @@ export default function HabitCategoryModal({ isOpen, onClose, categories, onRefr
   const handleAdd = async () => {
     if (!newCatName.trim()) return;
     try {
-      const response = await fetch("http://127.0.0.1:8000/api/categories/", {
+      const response = await apiFetch("http://127.0.0.1:8000/api/categories/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -48,7 +49,7 @@ export default function HabitCategoryModal({ isOpen, onClose, categories, onRefr
   const handleDelete = async (id: number) => {
     if (!id) return;
     try {
-      await fetch(`http://127.0.0.1:8000/api/categories/${id}`, { method: "DELETE" });
+      await apiFetch(`http://127.0.0.1:8000/api/categories/${id}`, { method: "DELETE" });
       onRefresh();
     } catch (error) {
       console.error("Error deleting category:", error);

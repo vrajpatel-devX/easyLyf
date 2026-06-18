@@ -1,3 +1,5 @@
+from services.auth_service import get_current_user
+from models.user import User
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from typing import List
@@ -10,20 +12,20 @@ from schemas import NoteCreate, NoteUpdate, NoteResponse
 router = APIRouter(prefix="/api/notes", tags=["Notes"])
 
 @router.get("/", response_model=List[NoteResponse])
-def get_notes(db: Session = Depends(get_db)):
+def get_notes(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """Fetch all notes."""
-    return db.query(Note).filter(Note.user_id == 1).order_by(Note.pinned.desc(), Note.updated_at.desc()).all()
+    return db.query(Note).filter(Note.user_id == current_user.id).order_by(Note.pinned.desc(), Note.updated_at.desc()).all()
 
 @router.get("/{note_id}", response_model=NoteResponse)
-def get_note(note_id: int, db: Session = Depends(get_db)):
+def get_note(note_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """Fetch a single note by ID."""
-    db_note = db.query(Note).filter(Note.id == note_id, Note.user_id == 1).first()
+    db_note = db.query(Note).filter(Note.id == note_id, Note.user_id == current_user.id).first()
     if not db_note:
         raise HTTPException(status_code=404, detail="Note not found")
     return db_note
 
 @router.post("/", response_model=NoteResponse, status_code=201)
-def create_note(note: NoteCreate, db: Session = Depends(get_db)):
+def create_note(note: NoteCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """Create a new note."""
     db_note = Note(
         title=note.title,
@@ -32,7 +34,7 @@ def create_note(note: NoteCreate, db: Session = Depends(get_db)):
         color=note.color,
         pinned=note.pinned,
         type=note.type,
-        user_id=1,
+        user_id=current_user.id,
     )
     db.add(db_note)
     db.commit()
@@ -40,9 +42,9 @@ def create_note(note: NoteCreate, db: Session = Depends(get_db)):
     return db_note
 
 @router.put("/{note_id}", response_model=NoteResponse)
-def update_note(note_id: int, note: NoteUpdate, db: Session = Depends(get_db)):
+def update_note(note_id: int, note: NoteUpdate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """Update an existing note."""
-    db_note = db.query(Note).filter(Note.id == note_id, Note.user_id == 1).first()
+    db_note = db.query(Note).filter(Note.id == note_id, Note.user_id == current_user.id).first()
     if not db_note:
         raise HTTPException(status_code=404, detail="Note not found")
     
@@ -64,9 +66,9 @@ def update_note(note_id: int, note: NoteUpdate, db: Session = Depends(get_db)):
     return db_note
 
 @router.delete("/{note_id}", status_code=204)
-def delete_note(note_id: int, db: Session = Depends(get_db)):
+def delete_note(note_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """Delete a note."""
-    db_note = db.query(Note).filter(Note.id == note_id, Note.user_id == 1).first()
+    db_note = db.query(Note).filter(Note.id == note_id, Note.user_id == current_user.id).first()
     if not db_note:
         raise HTTPException(status_code=404, detail="Note not found")
     db.delete(db_note)

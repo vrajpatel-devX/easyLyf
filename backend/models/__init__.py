@@ -8,3 +8,4 @@ from .finance_meta import FinanceCategory, PaymentMethod
 from .note import Note
 from .habit import Habit
 from .goal import Goal
+from .user import User

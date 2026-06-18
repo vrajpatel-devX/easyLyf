@@ -1,3 +1,5 @@
+from services.auth_service import get_current_user
+from models.user import User
 from logger import get_logger
 logger = get_logger(__name__)
 
@@ -32,13 +34,12 @@ from services.mongo_service import (
 router = APIRouter(prefix="/api/chat", tags=["Chat"])
 
 
-USER_ID = "user_1"  # Mem0 user identifier
 
 
 # ──────────────────────── Multi-Session MongoDB Chat ────────────────────────
 
 @router.post("/")
-async def chat(request: ChatRequest, db: Session = Depends(get_db)):
+async def chat(request: ChatRequest, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """
     Main chat endpoint. Receives user message, processes via Gemini,
     stores everything in MongoDB (multi-session context) and Mem0 (long-term facts),
@@ -51,19 +52,20 @@ async def chat(request: ChatRequest, db: Session = Depends(get_db)):
     if not session_id:
         # Generate initial title from first few words
         title = user_message[:30] + "..." if len(user_message) > 30 else user_message
-        session_id = create_chat_session(title=title, user_id=1)
+        session_id = create_chat_session(title=title, user_id=current_user.id)
 
     # 2. Save user message to MongoDB Session
-    save_message_to_mongo(session_id, role="user", message=user_message, user_id=1)
+    save_message_to_mongo(session_id, role="user", message=user_message, user_id=current_user.id)
 
     # 3. Load last 10 messages from this specific MongoDB Session for Gemini context
-    recent_msgs = get_session_messages(session_id, user_id=1)
+    recent_msgs = get_session_messages(session_id, user_id=current_user.id)
     # Get last 10 turns
     recent_msgs = recent_msgs[-10:]
     history = [{"role": msg["role"], "content": msg["content"]} for msg in recent_msgs]
 
     # 4. Fetch relevant long-term memories from Mem0
-    relevant_memories = search_memory(user_message, user_id=USER_ID, limit=5)
+    mem_user_id = f"user_{current_user.id}"
+    relevant_memories = search_memory(user_message, user_id=mem_user_id, limit=5)
 
     # Inject memories into context
     if relevant_memories:
@@ -83,12 +85,12 @@ async def chat(request: ChatRequest, db: Session = Depends(get_db)):
         history.insert(1, {"role": "assistant", "content": "Understood, I'll keep this context in mind."})
 
     # 5. Get AI response (Gemini with tool-calling)
-    ai_result = await get_ai_response(history, db, model_name=request.model)
+    ai_result = await get_ai_response(history, db, model_name=request.model, user_id=current_user.id)
     ai_reply = ai_result["reply"]
 
     # 6. Save assistant reply to MongoDB
     if "Sorry, I encountered an error" not in ai_reply:
-        save_message_to_mongo(session_id, role="assistant", message=ai_reply, user_id=1)
+        save_message_to_mongo(session_id, role="assistant", message=ai_reply, user_id=current_user.id)
 
     # 7. Add turn to Mem0 asynchronously
     try:
@@ -96,7 +98,7 @@ async def chat(request: ChatRequest, db: Session = Depends(get_db)):
             {"role": "user", "content": user_message},
             {"role": "assistant", "content": ai_reply},
         ]
-        add_memory(conversation_turn, user_id=USER_ID)
+        add_memory(conversation_turn, user_id=mem_user_id)
     except Exception as e:
         logger.info(f"[Chat] Mem0 extraction non-critical error: {e}")
 
@@ -126,23 +128,23 @@ async def chat(request: ChatRequest, db: Session = Depends(get_db)):
 # ──────────────────────── Chat Sessions & History ────────────────────────
 
 @router.get("/sessions")
-def get_sessions():
+def get_sessions(current_user: User = Depends(get_current_user)):
     """Fetches all recent chat session headers for the sidebar list."""
-    sessions = get_recent_chat_sessions(user_id=1)
+    sessions = get_recent_chat_sessions(user_id=current_user.id)
     return {"success": True, "sessions": sessions}
 
 
 @router.post("/sessions")
-def create_session(title: str = Query("New Chat")):
+def create_session(title: str = Query("New Chat"), current_user: User = Depends(get_current_user)):
     """Manually creates a new chat session."""
-    session_id = create_chat_session(title=title, user_id=1)
+    session_id = create_chat_session(title=title, user_id=current_user.id)
     return {"success": True, "session_id": session_id}
 
 
 @router.get("/session/{session_id}")
-def get_session_history(session_id: str):
+def get_session_history(session_id: str, current_user: User = Depends(get_current_user)):
     """Loads all historic messages of a specific conversation session."""
-    messages = get_session_messages(session_id, user_id=1)
+    messages = get_session_messages(session_id, user_id=current_user.id)
     formatted = []
     for msg in messages:
         formatted.append({
@@ -155,23 +157,23 @@ def get_session_history(session_id: str):
 
 
 @router.put("/session/{session_id}")
-def rename_session(session_id: str, title: str = Query(..., description="The new title for the session")):
+def rename_session(session_id: str, title: str = Query(..., description="The new title for the session"), current_user: User = Depends(get_current_user)):
     """Renames an existing chat session."""
-    success = update_chat_session_title(session_id, new_title=title, user_id=1)
+    success = update_chat_session_title(session_id, new_title=title, user_id=current_user.id)
     return {"success": success, "message": "Session renamed successfully" if success else "Failed to rename session"}
 
 
 @router.delete("/session/{session_id}")
-def delete_session(session_id: str):
+def delete_session(session_id: str, current_user: User = Depends(get_current_user)):
     """Deletes a specific chat session."""
-    success = delete_chat_session(session_id, user_id=1)
+    success = delete_chat_session(session_id, user_id=current_user.id)
     return {"success": success, "message": "Session deleted successfully" if success else "Failed to delete session"}
 
 
 @router.get("/search")
-def search_chats(q: str = Query(..., description="Query string to search in message text")):
+def search_chats(q: str = Query(..., description="Query string to search in message text"), current_user: User = Depends(get_current_user)):
     """Searches matching words/topics inside all chat histories."""
-    results = search_chat_messages(q, user_id=1)
+    results = search_chat_messages(q, user_id=current_user.id)
     return {"success": True, "results": results}
 
 

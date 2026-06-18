@@ -1,3 +1,5 @@
+from services.auth_service import get_current_user
+from models.user import User
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from typing import List
@@ -11,8 +13,8 @@ from schemas.goal import GoalCreate, GoalUpdate, GoalResponse
 router = APIRouter(prefix="/api/goals", tags=["Goals"])
 
 @router.get("/", response_model=List[GoalResponse])
-def get_goals(db: Session = Depends(get_db)):
-    db_goals = db.query(Goal).filter(Goal.user_id == 1).order_by(Goal.created_at.desc()).all()
+def get_goals(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    db_goals = db.query(Goal).filter(Goal.user_id == current_user.id).order_by(Goal.created_at.desc()).all()
     
     result = []
     for goal in db_goals:
@@ -24,8 +26,8 @@ def get_goals(db: Session = Depends(get_db)):
     return result
 
 @router.get("/{goal_id}", response_model=GoalResponse)
-def get_goal(goal_id: int, db: Session = Depends(get_db)):
-    goal = db.query(Goal).filter(Goal.id == goal_id, Goal.user_id == 1).first()
+def get_goal(goal_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    goal = db.query(Goal).filter(Goal.id == goal_id, Goal.user_id == current_user.id).first()
     if not goal:
         raise HTTPException(status_code=404, detail="Goal not found")
         
@@ -36,9 +38,9 @@ def get_goal(goal_id: int, db: Session = Depends(get_db)):
     return g_dict
 
 @router.post("/", response_model=GoalResponse, status_code=201)
-def create_goal(goal: GoalCreate, db: Session = Depends(get_db)):
+def create_goal(goal: GoalCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     db_goal = Goal(
-        user_id=1,
+        user_id=current_user.id,
         title=goal.title,
         description=goal.description,
         category=goal.category,
@@ -60,8 +62,8 @@ def create_goal(goal: GoalCreate, db: Session = Depends(get_db)):
     return g_dict
 
 @router.put("/{goal_id}", response_model=GoalResponse)
-def update_goal(goal_id: int, goal: GoalUpdate, db: Session = Depends(get_db)):
-    db_goal = db.query(Goal).filter(Goal.id == goal_id, Goal.user_id == 1).first()
+def update_goal(goal_id: int, goal: GoalUpdate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    db_goal = db.query(Goal).filter(Goal.id == goal_id, Goal.user_id == current_user.id).first()
     if not db_goal:
         raise HTTPException(status_code=404, detail="Goal not found")
     
@@ -95,8 +97,8 @@ def update_goal(goal_id: int, goal: GoalUpdate, db: Session = Depends(get_db)):
     return g_dict
 
 @router.delete("/{goal_id}", status_code=204)
-def delete_goal(goal_id: int, db: Session = Depends(get_db)):
-    db_goal = db.query(Goal).filter(Goal.id == goal_id, Goal.user_id == 1).first()
+def delete_goal(goal_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    db_goal = db.query(Goal).filter(Goal.id == goal_id, Goal.user_id == current_user.id).first()
     if not db_goal:
         raise HTTPException(status_code=404, detail="Goal not found")
     db.delete(db_goal)

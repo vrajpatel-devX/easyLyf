@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api";
 import { useState, useEffect, useCallback, CSSProperties } from "react";
 import { FinanceSummary } from "./FinanceSummary";
 import { CategoryBreakdown } from "./CategoryBreakdown";
@@ -74,10 +75,10 @@ export default function FinancePage() {
         : `${API_BASE}/api/transactions/?type=${filter}`;
       
       const [transRes, summaryRes, catsRes, pmsRes] = await Promise.all([
-        fetch(transUrl),
-        fetch(`${API_BASE}/api/transactions/summary/month`),
-        fetch(`${API_BASE}/api/finance/meta/categories`),
-        fetch(`${API_BASE}/api/finance/meta/payment-methods`)
+        apiFetch(transUrl),
+        apiFetch(`${API_BASE}/api/transactions/summary/month`),
+        apiFetch(`${API_BASE}/api/finance/meta/categories`),
+        apiFetch(`${API_BASE}/api/finance/meta/payment-methods`)
       ]);
 
       if (transRes.ok) setTransactions(await transRes.json());
@@ -111,7 +112,7 @@ export default function FinancePage() {
     if (!newTransaction.title || newTransaction.amount <= 0) return;
     
     try {
-      const res = await fetch(`${API_BASE}/api/transactions/`, {
+      const res = await apiFetch(`${API_BASE}/api/transactions/`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(newTransaction),
@@ -138,7 +139,7 @@ export default function FinancePage() {
   const deleteTransaction = async (id: number) => {
     if (!confirm("Are you sure you want to delete this transaction?")) return;
     try {
-      const res = await fetch(`${API_BASE}/api/transactions/${id}`, {
+      const res = await apiFetch(`${API_BASE}/api/transactions/${id}`, {
         method: "DELETE",
       });
       if (res.ok) fetchData();
@@ -151,7 +152,7 @@ export default function FinancePage() {
     if (!newMetaName.trim() || !showMetaModal) return;
     const endpoint = showMetaModal === "category" ? "categories" : "payment-methods";
     try {
-      const res = await fetch(`${API_BASE}/api/finance/meta/${endpoint}`, {
+      const res = await apiFetch(`${API_BASE}/api/finance/meta/${endpoint}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: newMetaName }),
@@ -169,7 +170,7 @@ export default function FinancePage() {
     if (!showMetaModal) return;
     const endpoint = showMetaModal === "category" ? "categories" : "payment-methods";
     try {
-      const res = await fetch(`${API_BASE}/api/finance/meta/${endpoint}/${id}`, {
+      const res = await apiFetch(`${API_BASE}/api/finance/meta/${endpoint}/${id}`, {
         method: "DELETE",
       });
       if (res.ok) {

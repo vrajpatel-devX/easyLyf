@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api";
 import { useState, useEffect, useCallback } from "react";
 import TaskCard from "./TaskCard";
 import TaskSidebar from "./TaskSidebar";
@@ -25,7 +26,7 @@ export default function TasksPage() {
 
   const fetchTasks = useCallback(async () => {
     try {
-      const res = await fetch(`${API_BASE}/api/tasks/`);
+      const res = await apiFetch(`${API_BASE}/api/tasks/`);
       if (res.ok) {
         const data = await res.json();
         setTasks(data);
@@ -41,7 +42,7 @@ export default function TasksPage() {
 
   const handleCreateTask = async (taskData: any) => {
     try {
-      const res = await fetch(`${API_BASE}/api/tasks/`, {
+      const res = await apiFetch(`${API_BASE}/api/tasks/`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(taskData),
@@ -58,7 +59,7 @@ export default function TasksPage() {
   const toggleTaskStatus = async (task: Task) => {
     const newStatus = task.status === "pending" ? "completed" : "pending";
     try {
-      await fetch(`${API_BASE}/api/tasks/${task.id}`, {
+      await apiFetch(`${API_BASE}/api/tasks/${task.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: newStatus }),
@@ -71,7 +72,7 @@ export default function TasksPage() {
 
   const deleteTask = async (id: number) => {
     try {
-      await fetch(`${API_BASE}/api/tasks/${id}`, { method: "DELETE" });
+      await apiFetch(`${API_BASE}/api/tasks/${id}`, { method: "DELETE" });
       fetchTasks();
     } catch (err) {
       console.error("Failed to delete task:", err);
@@ -83,7 +84,7 @@ export default function TasksPage() {
       return;
     }
     try {
-      await fetch(`${API_BASE}/api/tasks/`, { method: "DELETE" });
+      await apiFetch(`${API_BASE}/api/tasks/`, { method: "DELETE" });
       fetchTasks();
     } catch (err) {
       console.error("Failed to clear tasks:", err);

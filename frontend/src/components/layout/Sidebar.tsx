@@ -1,13 +1,38 @@
 "use client";
 
+import { useState, useEffect } from "react";
+import { apiFetch } from "@/lib/api";
+
+type PageType = "chat" | "tasks" | "reminders" | "calendar" | "finance" | "notes" | "habits" | "goals" | "profile";
+
 interface SidebarProps {
-  activePage: "chat" | "tasks" | "reminders" | "calendar" | "finance" | "notes" | "habits" | "goals";
-  onNavigate: (page: "chat" | "tasks" | "reminders" | "calendar" | "finance" | "notes" | "habits" | "goals") => void;
+  activePage: PageType;
+  onNavigate: (page: PageType) => void;
   isOpen?: boolean;
   onClose?: () => void;
 }
 
+interface UserInfo {
+  name: string;
+  email: string;
+}
+
 export default function Sidebar({ activePage, onNavigate, isOpen, onClose }: SidebarProps) {
+  const [userInfo, setUserInfo] = useState<UserInfo | null>(null);
+
+  useEffect(() => {
+    const fetchUser = async () => {
+      try {
+        const res = await apiFetch("/auth/me");
+        if (res.ok) {
+          const data = await res.json();
+          setUserInfo({ name: data.name, email: data.email });
+        }
+      } catch {}
+    };
+    fetchUser();
+  }, []);
+
   return (
     <>
       {/* Mobile Overlay */}
@@ -110,13 +135,46 @@ export default function Sidebar({ activePage, onNavigate, isOpen, onClose }: Sid
 
       {/* Footer */}
       <div className="sidebar-footer">
-        <div className="user-card">
-          <div className="user-avatar">U</div>
-          <div className="user-info">
-            <div className="user-name">User</div>
-            <div className="user-role">Free Plan</div>
+        <button
+          className={`nav-item ${activePage === "profile" ? "active" : ""}`}
+          onClick={() => onNavigate("profile")}
+          style={{ marginBottom: 4 }}
+        >
+          <div style={{
+            width: 28,
+            height: 28,
+            borderRadius: "50%",
+            background: "linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            fontSize: 12,
+            fontWeight: 700,
+            color: "#fff",
+            flexShrink: 0,
+          }}>
+            {userInfo?.name?.charAt(0)?.toUpperCase() || "U"}
           </div>
-        </div>
+          <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+            <span style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              {userInfo?.name || "User"}
+            </span>
+            <span style={{ fontSize: 11, color: "var(--text-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              {userInfo?.email || "Free Plan"}
+            </span>
+          </div>
+        </button>
+        <button 
+          className="nav-item"
+          onClick={() => {
+            localStorage.removeItem('token');
+            window.location.href = '/auth';
+          }}
+          style={{ color: "#f87171" }}
+        >
+          <span className="nav-icon">🚪</span>
+          Sign Out
+        </button>
       </div>
     </aside>
     </>

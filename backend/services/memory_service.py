@@ -124,3 +124,31 @@ def delete_all_memories(user_id: str = "user_1") -> bool:
     except Exception as e:
         print(f"[Memory Service] Error deleting memories: {e}")
         return False
+
+
+def delete_memory(memory_id: str) -> bool:
+    """Delete a single memory by its ID."""
+    client = _get_client()
+    if not client:
+        return False
+    try:
+        client.delete(memory_id)
+        print(f"[Memory Service] Deleted memory {memory_id}")
+        return True
+    except Exception as e:
+        print(f"[Memory Service] Error deleting memory {memory_id}: {e}")
+        return False
+
+
+def update_memory(memory_id: str, new_text: str) -> bool:
+    """Update the text of a single memory by its ID."""
+    client = _get_client()
+    if not client:
+        return False
+    try:
+        client.update(memory_id, data=new_text)
+        print(f"[Memory Service] Updated memory {memory_id}")
+        return True
+    except Exception as e:
+        print(f"[Memory Service] Error updating memory {memory_id}: {e}")
+        return False

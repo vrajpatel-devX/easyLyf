@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api";
 import { useState } from "react";
 import { CalendarEvent, Category } from "./CalendarPage";
 
@@ -52,7 +53,7 @@ export default function CalendarModals({
         categoryId = casualCat.id;
       } else {
         try {
-          const catRes = await fetch(`${API_BASE}/api/categories/`, {
+          const catRes = await apiFetch(`${API_BASE}/api/categories/`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ name: "Casual", color: "#3b82f6", module: "calendar" })
@@ -70,7 +71,7 @@ export default function CalendarModals({
     }
 
     try {
-      await fetch(`${API_BASE}/api/calendar/events`, {
+      await apiFetch(`${API_BASE}/api/calendar/events`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...newEvent, category_id: categoryId })

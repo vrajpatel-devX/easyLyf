@@ -1,3 +1,5 @@
+from services.auth_service import get_current_user
+from models.user import User
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from typing import List
@@ -11,9 +13,9 @@ from schemas.habit import HabitCreate, HabitUpdate, HabitResponse
 router = APIRouter(prefix="/api/habits", tags=["Habits"])
 
 @router.get("/", response_model=List[HabitResponse])
-def get_habits(db: Session = Depends(get_db)):
+def get_habits(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """Fetch all habits."""
-    db_habits = db.query(Habit).filter(Habit.user_id == 1).order_by(Habit.created_at.desc()).all()
+    db_habits = db.query(Habit).filter(Habit.user_id == current_user.id).order_by(Habit.created_at.desc()).all()
     
     result = []
     for habit in db_habits:
@@ -25,9 +27,9 @@ def get_habits(db: Session = Depends(get_db)):
     return result
 
 @router.get("/{habit_id}", response_model=HabitResponse)
-def get_habit(habit_id: int, db: Session = Depends(get_db)):
+def get_habit(habit_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """Fetch a single habit by ID."""
-    db_habit = db.query(Habit).filter(Habit.id == habit_id, Habit.user_id == 1).first()
+    db_habit = db.query(Habit).filter(Habit.id == habit_id, Habit.user_id == current_user.id).first()
     if not db_habit:
         raise HTTPException(status_code=404, detail="Habit not found")
         
@@ -38,10 +40,10 @@ def get_habit(habit_id: int, db: Session = Depends(get_db)):
     return habit_dict
 
 @router.post("/", response_model=HabitResponse, status_code=201)
-def create_habit(habit: HabitCreate, db: Session = Depends(get_db)):
+def create_habit(habit: HabitCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """Create a new habit."""
     db_habit = Habit(
-        user_id=1,
+        user_id=current_user.id,
         name=habit.name,
         description=habit.description,
         frequency=habit.frequency,
@@ -64,9 +66,9 @@ def create_habit(habit: HabitCreate, db: Session = Depends(get_db)):
     return habit_dict
 
 @router.put("/{habit_id}", response_model=HabitResponse)
-def update_habit(habit_id: int, habit: HabitUpdate, db: Session = Depends(get_db)):
+def update_habit(habit_id: int, habit: HabitUpdate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """Update an existing habit."""
-    db_habit = db.query(Habit).filter(Habit.id == habit_id, Habit.user_id == 1).first()
+    db_habit = db.query(Habit).filter(Habit.id == habit_id, Habit.user_id == current_user.id).first()
     if not db_habit:
         raise HTTPException(status_code=404, detail="Habit not found")
     
@@ -101,16 +103,16 @@ def update_habit(habit_id: int, habit: HabitUpdate, db: Session = Depends(get_db
     return habit_dict
 
 @router.delete("/{habit_id}", status_code=204)
-def delete_habit(habit_id: int, db: Session = Depends(get_db)):
+def delete_habit(habit_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """Delete a habit."""
-    db_habit = db.query(Habit).filter(Habit.id == habit_id, Habit.user_id == 1).first()
+    db_habit = db.query(Habit).filter(Habit.id == habit_id, Habit.user_id == current_user.id).first()
     if not db_habit:
         raise HTTPException(status_code=404, detail="Habit not found")
     db.delete(db_habit)
     db.commit()
 
 @router.post("/{habit_id}/toggle-date", response_model=HabitResponse)
-def toggle_habit_date(habit_id: int, date: str, db: Session = Depends(get_db)):
+def toggle_habit_date(habit_id: int, date: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """Toggle a completed date for a habit."""
     # Prevent toggling future dates (with timezone tolerance)
     try:
@@ -120,7 +122,7 @@ def toggle_habit_date(habit_id: int, date: str, db: Session = Depends(get_db)):
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid date format. Use YYYY-MM-DD.")
 
-    db_habit = db.query(Habit).filter(Habit.id == habit_id, Habit.user_id == 1).first()
+    db_habit = db.query(Habit).filter(Habit.id == habit_id, Habit.user_id == current_user.id).first()
     if not db_habit:
         raise HTTPException(status_code=404, detail="Habit not found")
         

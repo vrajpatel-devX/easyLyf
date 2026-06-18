@@ -1,6 +1,8 @@
 import json
 import asyncio
 import os
+from services.auth_service import get_current_user
+from models.user import User
 from datetime import datetime, timedelta
 from fastapi import APIRouter, Depends
 from fastapi.responses import StreamingResponse
@@ -65,7 +67,7 @@ ORDER schedule items chronologically. Include 6-12 blocks for a balanced day."""
 
 # ──────────────────────── Data Fetchers ────────────────────────
 
-def _fetch_all_user_data(db: Session) -> dict:
+def _fetch_all_user_data(db: Session, current_user) -> dict:
     """Fetch all relevant user data from every feature module."""
     now = datetime.now()
     today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
@@ -75,7 +77,7 @@ def _fetch_all_user_data(db: Session) -> dict:
     # 1. Today's Calendar Events
     events = (
         db.query(Event)
-        .filter(Event.user_id == 1, Event.date_time >= today_start, Event.date_time < tomorrow_end)
+        .filter(Event.user_id == current_user.id, Event.date_time >= today_start, Event.date_time < tomorrow_end)
         .order_by(Event.date_time.asc())
         .all()
     )
@@ -94,7 +96,7 @@ def _fetch_all_user_data(db: Session) -> dict:
     priority_order = {"urgent": 0, "high": 1, "medium": 2, "low": 3}
     tasks = (
         db.query(Task)
-        .filter(Task.user_id == 1, Task.status == "pending")
+        .filter(Task.user_id == current_user.id, Task.status == "pending")
         .all()
     )
     tasks_data = sorted(
@@ -113,7 +115,7 @@ def _fetch_all_user_data(db: Session) -> dict:
     # 3. Pending Reminders (today & upcoming)
     reminders = (
         db.query(Reminder)
-        .filter(Reminder.user_id == 1, Reminder.status == "pending", Reminder.reminder_time >= today_start)
+        .filter(Reminder.user_id == current_user.id, Reminder.status == "pending", Reminder.reminder_time >= today_start)
         .order_by(Reminder.reminder_time.asc())
         .limit(10)
         .all()
@@ -130,7 +132,7 @@ def _fetch_all_user_data(db: Session) -> dict:
     # 4. Active Habits
     habits = (
         db.query(Habit)
-        .filter(Habit.user_id == 1, Habit.is_active == True)
+        .filter(Habit.user_id == current_user.id, Habit.is_active == True)
         .all()
     )
     today_str = now.strftime("%Y-%m-%d")
@@ -149,7 +151,7 @@ def _fetch_all_user_data(db: Session) -> dict:
     # 5. Active Goals
     goals = (
         db.query(Goal)
-        .filter(Goal.user_id == 1)
+        .filter(Goal.user_id == current_user.id)
         .order_by(Goal.created_at.desc())
         .limit(5)
         .all()
@@ -168,13 +170,13 @@ def _fetch_all_user_data(db: Session) -> dict:
     # 6. Today's Financial Summary
     today_transactions = (
         db.query(Transaction)
-        .filter(Transaction.user_id == 1, Transaction.transaction_date >= today_start)
+        .filter(Transaction.user_id == current_user.id, Transaction.transaction_date >= today_start)
         .all()
     )
     month_start = datetime(now.year, now.month, 1)
     month_transactions = (
         db.query(Transaction)
-        .filter(Transaction.user_id == 1, Transaction.transaction_date >= month_start)
+        .filter(Transaction.user_id == current_user.id, Transaction.transaction_date >= month_start)
         .all()
     )
 
@@ -198,7 +200,7 @@ def _fetch_all_user_data(db: Session) -> dict:
 # ──────────────────────── Main Planner Endpoint ────────────────────────
 
 @router.post("/")
-async def plan_my_day(request: Optional[PlannerRequest] = None, db: Session = Depends(get_db)):
+async def plan_my_day(request: Optional[PlannerRequest] = None, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """
     Fetches all user data, sends to Gemini with a Day Planner prompt,
     and streams a structured day plan response.
@@ -206,12 +208,12 @@ async def plan_my_day(request: Optional[PlannerRequest] = None, db: Session = De
     # 1. Handle session and store user message
     session_id = request.session_id if request else None
     if not session_id:
-        session_id = create_chat_session(title="Day Planner", user_id=1)
+        session_id = create_chat_session(title="Day Planner", user_id=current_user.id)
     
-    save_message_to_mongo(session_id, role="user", message="Plan my day", user_id=1)
+    save_message_to_mongo(session_id, role="user", message="Plan my day", user_id=current_user.id)
 
     # 2. Fetch everything
-    user_data = _fetch_all_user_data(db)
+    user_data = _fetch_all_user_data(db, current_user)
 
     # 3. Build the prompt
     user_prompt = f"""Here is the user's complete data for today ({user_data['current_time']}):
@@ -304,7 +306,7 @@ Create an optimized day plan. Respond with ONLY valid JSON."""
         plan_data = json.loads(clean_text)
         
         # Save to DB
-        save_message_to_mongo(session_id, role="assistant", message=json.dumps(plan_data), user_id=1)
+        save_message_to_mongo(session_id, role="assistant", message=json.dumps(plan_data), user_id=current_user.id)
 
         # 4. Stream response via SSE
         async def event_stream():

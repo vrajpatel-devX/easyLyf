@@ -14,6 +14,7 @@ from routes.notes import router as notes_router
 from routes.habits import router as habits_router
 from routes.goals import router as goals_router
 from routes.planner import router as planner_router
+from routes.auth import router as auth_router
 
 # ──────────────────────── Start Scheduler ────────────────────────
 from scheduler import start_scheduler
@@ -86,6 +87,7 @@ app.include_router(notes_router)
 app.include_router(habits_router)
 app.include_router(goals_router)
 app.include_router(planner_router)
+app.include_router(auth_router)
 
 
 @app.get("/")

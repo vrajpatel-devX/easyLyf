@@ -338,13 +338,13 @@ TOOLS = [create_task, get_tasks, complete_task, update_task, create_reminder, ge
 
 # ──────────────────────── Tool Executors ────────────────────────
 
-def execute_create_task(args: dict, db: Session) -> dict:
+def execute_create_task(args: dict, db: Session, user_id: int = 1) -> dict:
     """Execute the create_task tool — creates a new task in the database."""
     task = Task(
         title=args["title"],
         description=args.get("description"),
         priority=args.get("priority", "medium"),
-        user_id=1,
+        user_id=user_id,
     )
     db.add(task)
     db.commit()
@@ -360,12 +360,12 @@ def execute_create_task(args: dict, db: Session) -> dict:
         },
     }
 
-def execute_get_tasks(args: dict, db: Session) -> dict:
+def execute_get_tasks(args: dict, db: Session, user_id: int = 1) -> dict:
     """Execute the get_tasks tool — fetches tasks from the database."""
     status = args.get("status", "pending")
     tasks = (
         db.query(Task)
-        .filter(Task.user_id == 1, Task.status == status)
+        .filter(Task.user_id == user_id, Task.status == status)
         .order_by(Task.created_at.desc())
         .all()
     )
@@ -384,15 +384,15 @@ def execute_get_tasks(args: dict, db: Session) -> dict:
         "count": len(tasks),
     }
 
-def execute_complete_task(args: dict, db: Session) -> dict:
+def execute_complete_task(args: dict, db: Session, user_id: int = 1) -> dict:
     """Execute the complete_task tool — marks a task as completed."""
     task = None
     if args.get("task_id"):
-        task = db.query(Task).filter(Task.id == args["task_id"], Task.user_id == 1).first()
+        task = db.query(Task).filter(Task.id == args["task_id"], Task.user_id == user_id).first()
     elif args.get("title"):
         task = (
             db.query(Task)
-            .filter(Task.user_id == 1, Task.title.ilike(f"%{args['title']}%"), Task.status == "pending")
+            .filter(Task.user_id == user_id, Task.title.ilike(f"%{args['title']}%"), Task.status == "pending")
             .first()
         )
 
@@ -403,15 +403,15 @@ def execute_complete_task(args: dict, db: Session) -> dict:
     db.commit()
     return {"success": True, "task": {"id": task.id, "title": task.title, "status": "completed"}}
 
-def execute_update_task(args: dict, db: Session) -> dict:
+def execute_update_task(args: dict, db: Session, user_id: int = 1) -> dict:
     """Execute the update_task tool — updates an existing task."""
     task = None
     if args.get("task_id"):
-        task = db.query(Task).filter(Task.id == args["task_id"], Task.user_id == 1).first()
+        task = db.query(Task).filter(Task.id == args["task_id"], Task.user_id == user_id).first()
     elif args.get("title"):
         task = (
             db.query(Task)
-            .filter(Task.user_id == 1, Task.title.ilike(f"%{args['title']}%"))
+            .filter(Task.user_id == user_id, Task.title.ilike(f"%{args['title']}%"))
             .first()
         )
 
@@ -439,7 +439,7 @@ def execute_update_task(args: dict, db: Session) -> dict:
         }
     }
 
-def execute_create_reminder(args: dict, db: Session) -> dict:
+def execute_create_reminder(args: dict, db: Session, user_id: int = 1) -> dict:
     """Execute the create_reminder tool."""
     try:
         # Basic parsing of the time string
@@ -449,7 +449,7 @@ def execute_create_reminder(args: dict, db: Session) -> dict:
             title=args["title"],
             description=args.get("description"),
             reminder_time=rem_time,
-            user_id=1,
+            user_id=user_id,
         )
         db.add(reminder)
         db.commit()
@@ -466,12 +466,12 @@ def execute_create_reminder(args: dict, db: Session) -> dict:
     except Exception as e:
         return {"success": False, "error": str(e)}
 
-def execute_get_reminders(args: dict, db: Session) -> dict:
+def execute_get_reminders(args: dict, db: Session, user_id: int = 1) -> dict:
     """Execute the get_reminders tool."""
     status = args.get("status", "pending")
     reminders = (
         db.query(Reminder)
-        .filter(Reminder.user_id == 1, Reminder.status == status)
+        .filter(Reminder.user_id == user_id, Reminder.status == status)
         .order_by(Reminder.reminder_time.asc())
         .all()
     )
@@ -489,7 +489,7 @@ def execute_get_reminders(args: dict, db: Session) -> dict:
         "count": len(reminders),
     }
 
-def execute_get_current_time(args: dict, db: Session) -> dict:
+def execute_get_current_time(args: dict, db: Session, user_id: int = 1) -> dict:
     """Execute the get_current_time tool."""
     now = datetime.now()
     return {
@@ -498,13 +498,13 @@ def execute_get_current_time(args: dict, db: Session) -> dict:
         "readable_time": now.strftime("%A, %Y-%m-%d %H:%M:%S")
     }
 
-def execute_create_calendar_event(args: dict, db: Session) -> dict:
+def execute_create_calendar_event(args: dict, db: Session, user_id: int = 1) -> dict:
     """Execute the create_calendar_event tool."""
     try:
         logger.info(f"[DEBUG] Executing create_calendar_event with args: {args}")
         # Handle Category
         category_name = args.get("category", "Casual")
-        category = db.query(Category).filter(Category.name.ilike(category_name), Category.user_id == 1).first()
+        category = db.query(Category).filter(Category.name.ilike(category_name), Category.user_id == user_id).first()
         
         if not category:
             logger.info(f"[DEBUG] Category '{category_name}' not found, creating it.")
@@ -514,7 +514,7 @@ def execute_create_calendar_event(args: dict, db: Session) -> dict:
                 name=category_name,
                 color=random.choice(colors) if category_name != "Casual" else "#3b82f6",
                 module="calendar",
-                user_id=1
+                user_id=user_id
             )
             db.add(category)
             db.commit()
@@ -530,7 +530,7 @@ def execute_create_calendar_event(args: dict, db: Session) -> dict:
             title=args["title"],
             date_time=date_time,
             category_id=category.id,
-            user_id=1
+            user_id=user_id
         )
         db.add(event)
         db.commit()
@@ -550,9 +550,9 @@ def execute_create_calendar_event(args: dict, db: Session) -> dict:
         db.rollback()
         return {"success": False, "error": str(e)}
 
-def execute_get_categories(args: dict, db: Session) -> dict:
+def execute_get_categories(args: dict, db: Session, user_id: int = 1) -> dict:
     """Execute the get_categories tool."""
-    categories = db.query(Category).filter(Category.user_id == 1).all()
+    categories = db.query(Category).filter(Category.user_id == user_id).all()
     return {
         "success": True,
         "categories": [
@@ -561,9 +561,9 @@ def execute_get_categories(args: dict, db: Session) -> dict:
         ]
     }
 
-def execute_get_calendar_events(args: dict, db: Session) -> dict:
+def execute_get_calendar_events(args: dict, db: Session, user_id: int = 1) -> dict:
     """Execute the get_calendar_events tool."""
-    query = db.query(Event).filter(Event.user_id == 1)
+    query = db.query(Event).filter(Event.user_id == user_id)
     if args.get("start_date"):
         query = query.filter(Event.date_time >= datetime.fromisoformat(args["start_date"].replace("Z", "+00:00")))
     if args.get("end_date"):
@@ -582,13 +582,13 @@ def execute_get_calendar_events(args: dict, db: Session) -> dict:
         ]
     }
 
-def execute_update_calendar_event(args: dict, db: Session) -> dict:
+def execute_update_calendar_event(args: dict, db: Session, user_id: int = 1) -> dict:
     """Execute the update_calendar_event tool."""
     event = None
     if args.get("event_id"):
-        event = db.query(Event).filter(Event.id == args["event_id"], Event.user_id == 1).first()
+        event = db.query(Event).filter(Event.id == args["event_id"], Event.user_id == user_id).first()
     elif args.get("current_title"):
-        event = db.query(Event).filter(Event.user_id == 1, Event.title.ilike(f"%{args['current_title']}%")).first()
+        event = db.query(Event).filter(Event.user_id == user_id, Event.title.ilike(f"%{args['current_title']}%")).first()
         
     if not event:
         return {"success": False, "error": "Event not found. Please provide the exact name or ID."}
@@ -600,13 +600,13 @@ def execute_update_calendar_event(args: dict, db: Session) -> dict:
     db.refresh(event)
     return {"success": True, "event": {"id": event.id, "title": event.title}}
 
-def execute_delete_calendar_event(args: dict, db: Session) -> dict:
+def execute_delete_calendar_event(args: dict, db: Session, user_id: int = 1) -> dict:
     """Execute the delete_calendar_event tool."""
     event = None
     if args.get("event_id"):
-        event = db.query(Event).filter(Event.id == args["event_id"], Event.user_id == 1).first()
+        event = db.query(Event).filter(Event.id == args["event_id"], Event.user_id == user_id).first()
     elif args.get("title"):
-        event = db.query(Event).filter(Event.user_id == 1, Event.title.ilike(f"%{args['title']}%")).first()
+        event = db.query(Event).filter(Event.user_id == user_id, Event.title.ilike(f"%{args['title']}%")).first()
         
     if not event:
         return {"success": False, "error": "Event not found. Please provide the exact name or ID."}
@@ -615,7 +615,7 @@ def execute_delete_calendar_event(args: dict, db: Session) -> dict:
     db.commit()
     return {"success": True, "message": "Event deleted successfully"}
 
-def execute_log_transaction(args: dict, db: Session) -> dict:
+def execute_log_transaction(args: dict, db: Session, user_id: int = 1) -> dict:
     """Execute the log_transaction tool."""
     try:
         transaction_date = datetime.now()
@@ -629,7 +629,7 @@ def execute_log_transaction(args: dict, db: Session) -> dict:
             category=args.get("category"),
             payment_method=args.get("payment_method"),
             transaction_date=transaction_date,
-            user_id=1
+            user_id=user_id
         )
         db.add(transaction)
         db.commit()
@@ -647,10 +647,10 @@ def execute_log_transaction(args: dict, db: Session) -> dict:
     except Exception as e:
         return {"success": False, "error": str(e)}
 
-def execute_delete_transaction(args: dict, db: Session) -> dict:
+def execute_delete_transaction(args: dict, db: Session, user_id: int = 1) -> dict:
     """Execute the delete_transaction tool."""
     try:
-        transaction = db.query(Transaction).filter(Transaction.id == args["transaction_id"], Transaction.user_id == 1).first()
+        transaction = db.query(Transaction).filter(Transaction.id == args["transaction_id"], Transaction.user_id == user_id).first()
         if not transaction:
             return {"success": False, "error": "Transaction not found"}
         
@@ -660,7 +660,7 @@ def execute_delete_transaction(args: dict, db: Session) -> dict:
     except Exception as e:
         return {"success": False, "error": str(e)}
 
-def execute_get_financial_summary(args: dict, db: Session) -> dict:
+def execute_get_financial_summary(args: dict, db: Session, user_id: int = 1) -> dict:
     """Execute the get_financial_summary tool."""
     period = args.get("period", "month")
     now = datetime.now()
@@ -672,7 +672,7 @@ def execute_get_financial_summary(args: dict, db: Session) -> dict:
     else: # month
         start_date = datetime(now.year, now.month, 1)
         
-    transactions = db.query(Transaction).filter(Transaction.transaction_date >= start_date, Transaction.user_id == 1).all()
+    transactions = db.query(Transaction).filter(Transaction.transaction_date >= start_date, Transaction.user_id == user_id).all()
     
     income = sum(t.amount for t in transactions if t.type == "income")
     expense = sum(t.amount for t in transactions if t.type == "expense")
@@ -686,11 +686,11 @@ def execute_get_financial_summary(args: dict, db: Session) -> dict:
         "transaction_count": len(transactions)
     }
 
-def execute_get_transactions(args: dict, db: Session) -> dict:
+def execute_get_transactions(args: dict, db: Session, user_id: int = 1) -> dict:
     """Execute the get_transactions tool."""
     try:
         limit = args.get("limit", 10)
-        query = db.query(Transaction).filter(Transaction.user_id == 1)
+        query = db.query(Transaction).filter(Transaction.user_id == user_id)
         
         if args.get("type"):
             query = query.filter(Transaction.type == args["type"])
@@ -718,7 +718,7 @@ def execute_get_transactions(args: dict, db: Session) -> dict:
 
 # ──────────────────────── Notes Tool Executors ────────────────────────
 
-def execute_create_note(args: dict, db: Session) -> dict:
+def execute_create_note(args: dict, db: Session, user_id: int = 1) -> dict:
     """Execute the create_note tool — creates a new note in the database."""
     try:
         import json as _json
@@ -727,7 +727,7 @@ def execute_create_note(args: dict, db: Session) -> dict:
             title=args.get("title", "Untitled"),
             content=args.get("content"),
             tags=_json.dumps(tags) if isinstance(tags, list) else "[]",
-            user_id=1,
+            user_id=user_id,
         )
         db.add(note)
         db.commit()
@@ -744,12 +744,12 @@ def execute_create_note(args: dict, db: Session) -> dict:
     except Exception as e:
         return {"success": False, "error": str(e)}
 
-def execute_get_notes(args: dict, db: Session) -> dict:
+def execute_get_notes(args: dict, db: Session, user_id: int = 1) -> dict:
     """Execute the get_notes tool — fetches all notes from the database."""
     import json as _json
     notes = (
         db.query(Note)
-        .filter(Note.user_id == 1)
+        .filter(Note.user_id == user_id)
         .order_by(Note.updated_at.desc())
         .all()
     )
@@ -769,14 +769,14 @@ def execute_get_notes(args: dict, db: Session) -> dict:
 
 # ──────────────────────── Habits Tool Executors ────────────────────────
 
-def execute_create_habit(args: dict, db: Session) -> dict:
+def execute_create_habit(args: dict, db: Session, user_id: int = 1) -> dict:
     """Execute the create_habit tool — creates a new habit in the database."""
     try:
         habit = Habit(
             name=args["name"],
             description=args.get("description"),
             frequency=args.get("frequency", "daily"),
-            user_id=1,
+            user_id=user_id,
         )
         db.add(habit)
         db.commit()
@@ -793,13 +793,13 @@ def execute_create_habit(args: dict, db: Session) -> dict:
     except Exception as e:
         return {"success": False, "error": str(e)}
 
-def execute_get_habits(args: dict, db: Session) -> dict:
+def execute_get_habits(args: dict, db: Session, user_id: int = 1) -> dict:
     """Execute the get_habits tool — fetches all active habits from the database."""
     import json as _json
     from datetime import datetime as _dt
     habits = (
         db.query(Habit)
-        .filter(Habit.user_id == 1, Habit.is_active == True)
+        .filter(Habit.user_id == user_id, Habit.is_active == True)
         .order_by(Habit.created_at.desc())
         .all()
     )
@@ -828,7 +828,7 @@ def execute_get_habits(args: dict, db: Session) -> dict:
 
 # ──────────────────────── Goals Tool Executors ────────────────────────
 
-def execute_create_goal(args: dict, db: Session) -> dict:
+def execute_create_goal(args: dict, db: Session, user_id: int = 1) -> dict:
     """Execute the create_goal tool — creates a new goal with milestones in the database."""
     try:
         import json as _json
@@ -852,7 +852,7 @@ def execute_create_goal(args: dict, db: Session) -> dict:
             due_date=args.get("due_date"),
             priority=args.get("priority", "Medium"),
             milestones=_json.dumps(formatted_milestones),
-            user_id=1,
+            user_id=user_id,
         )
         db.add(goal)
         db.commit()
@@ -872,12 +872,12 @@ def execute_create_goal(args: dict, db: Session) -> dict:
     except Exception as e:
         return {"success": False, "error": str(e)}
 
-def execute_get_goals(args: dict, db: Session) -> dict:
+def execute_get_goals(args: dict, db: Session, user_id: int = 1) -> dict:
     """Execute the get_goals tool — fetches all goals from the database."""
     import json as _json
     goals = (
         db.query(Goal)
-        .filter(Goal.user_id == 1)
+        .filter(Goal.user_id == user_id)
         .order_by(Goal.created_at.desc())
         .all()
     )
@@ -914,16 +914,16 @@ def execute_get_goals(args: dict, db: Session) -> dict:
         "count": len(res_goals),
     }
 
-def execute_update_goal(args: dict, db: Session) -> dict:
+def execute_update_goal(args: dict, db: Session, user_id: int = 1) -> dict:
     """Execute the update_goal tool — updates an existing goal."""
     import json as _json
     goal = None
     if args.get("goal_id"):
-        goal = db.query(Goal).filter(Goal.id == args["goal_id"], Goal.user_id == 1).first()
+        goal = db.query(Goal).filter(Goal.id == args["goal_id"], Goal.user_id == user_id).first()
     elif args.get("title"):
         goal = (
             db.query(Goal)
-            .filter(Goal.user_id == 1, Goal.title.ilike(f"%{args['title']}%"))
+            .filter(Goal.user_id == user_id, Goal.title.ilike(f"%{args['title']}%"))
             .first()
         )
 
@@ -1019,7 +1019,7 @@ class AutonomousAIAgent:
     """
     Implements the core AI Agent Loop: Perceive -> Reason -> Act -> Observe -> Loop
     """
-    def __init__(self, history: list[dict], db: Session, model_name: str = "gemini-3.5-flash"):
+    def __init__(self, history: list[dict], db: Session, model_name: str = "gemini-3.5-flash", user_id: int = 1):
         self.history = history
         self.db = db
         self.model_name = model_name
@@ -1028,6 +1028,7 @@ class AutonomousAIAgent:
         self.max_iterations = 5
         self.last_tool_used = None
         self.last_tool_result = None
+        self.user_id = user_id
 
     def perceive(self) -> str:
         """Step 1: Assemble context from inputs."""
@@ -1072,7 +1073,7 @@ class AutonomousAIAgent:
         executor = TOOL_EXECUTORS.get(tool_name)
         if not executor:
             return {"success": False, "error": f"Tool '{tool_name}' not found"}
-        return executor(tool_args, self.db)
+        return executor(tool_args, self.db, self.user_id)
 
     def observe(self, tool_name: str, tool_result: dict):
         """Step 4: Evaluate the outcome."""
@@ -1163,12 +1164,12 @@ class AutonomousAIAgent:
             "tool_result": self.last_tool_result,
         }
 
-async def get_ai_response(history: list[dict], db: Session, model_name: str = "gemini-3.5-flash") -> dict:
+async def get_ai_response(history: list[dict], db: Session, model_name: str = "gemini-3.5-flash", user_id: int = 1) -> dict:
     """
     Wrapper function to initialize and run the AutonomousAIAgent.
     """
     try:
-        agent = AutonomousAIAgent(history, db, model_name)
+        agent = AutonomousAIAgent(history, db, model_name, user_id=user_id)
         return await agent.run_loop()
 
     except exceptions.ResourceExhausted as e:

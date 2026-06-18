@@ -1,3 +1,5 @@
+from services.auth_service import get_current_user
+from models.user import User
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from typing import List, Optional
@@ -15,9 +17,9 @@ def list_transactions(
     limit: int = 100, 
     type: Optional[str] = None,
     category: Optional[str] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db), current_user: User = Depends(get_current_user)
 ):
-    query = db.query(Transaction)
+    query = db.query(Transaction).filter(Transaction.user_id == current_user.id)
     if type:
         query = query.filter(Transaction.type == type)
     if category:
@@ -26,20 +28,20 @@ def list_transactions(
     return query.order_by(Transaction.transaction_date.desc()).offset(skip).limit(limit).all()
 
 @router.post("/", response_model=TransactionResponse)
-def create_transaction(transaction: TransactionCreate, db: Session = Depends(get_db)):
-    db_transaction = Transaction(**transaction.dict())
+def create_transaction(transaction: TransactionCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    db_transaction = Transaction(**transaction.dict(), user_id=current_user.id)
     db.add(db_transaction)
     db.commit()
     db.refresh(db_transaction)
     return db_transaction
 
 @router.get("/summary/month")
-def get_monthly_summary(db: Session = Depends(get_db)):
+def get_monthly_summary(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     # Simple summary for the current month
     now = datetime.now()
     start_of_month = datetime(now.year, now.month, 1)
     
-    transactions = db.query(Transaction).filter(Transaction.transaction_date >= start_of_month).all()
+    transactions = db.query(Transaction).filter(Transaction.user_id == current_user.id, Transaction.transaction_date >= start_of_month).all()
     
     income = sum(t.amount for t in transactions if t.type == "income")
     expense = sum(t.amount for t in transactions if t.type == "expense")
@@ -72,15 +74,15 @@ def get_monthly_summary(db: Session = Depends(get_db)):
     }
 
 @router.get("/{transaction_id}", response_model=TransactionResponse)
-def get_transaction(transaction_id: int, db: Session = Depends(get_db)):
-    db_transaction = db.query(Transaction).filter(Transaction.id == transaction_id).first()
+def get_transaction(transaction_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    db_transaction = db.query(Transaction).filter(Transaction.id == transaction_id, Transaction.user_id == current_user.id).first()
     if not db_transaction:
         raise HTTPException(status_code=404, detail="Transaction not found")
     return db_transaction
 
 @router.put("/{transaction_id}", response_model=TransactionResponse)
-def update_transaction(transaction_id: int, transaction: TransactionUpdate, db: Session = Depends(get_db)):
-    db_transaction = db.query(Transaction).filter(Transaction.id == transaction_id).first()
+def update_transaction(transaction_id: int, transaction: TransactionUpdate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    db_transaction = db.query(Transaction).filter(Transaction.id == transaction_id, Transaction.user_id == current_user.id).first()
     if not db_transaction:
         raise HTTPException(status_code=404, detail="Transaction not found")
     
@@ -92,8 +94,8 @@ def update_transaction(transaction_id: int, transaction: TransactionUpdate, db: 
     return db_transaction
 
 @router.delete("/{transaction_id}")
-def delete_transaction(transaction_id: int, db: Session = Depends(get_db)):
-    db_transaction = db.query(Transaction).filter(Transaction.id == transaction_id).first()
+def delete_transaction(transaction_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    db_transaction = db.query(Transaction).filter(Transaction.id == transaction_id, Transaction.user_id == current_user.id).first()
     if not db_transaction:
         raise HTTPException(status_code=404, detail="Transaction not found")
     

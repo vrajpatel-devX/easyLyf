@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api";
 import { useState, CSSProperties } from "react";
 import { Category } from "./CalendarPage";
 
@@ -20,7 +21,7 @@ export default function CalendarCategoryModal({ isOpen, onClose, categories, onR
   const handleAdd = async () => {
     if (!newCatName.trim()) return;
     try {
-      const response = await fetch(`${API_BASE}/api/categories/`, {
+      const response = await apiFetch(`${API_BASE}/api/categories/`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -40,7 +41,7 @@ export default function CalendarCategoryModal({ isOpen, onClose, categories, onR
 
   const handleDelete = async (id: number) => {
     try {
-      await fetch(`${API_BASE}/api/categories/${id}`, { method: "DELETE" });
+      await apiFetch(`${API_BASE}/api/categories/${id}`, { method: "DELETE" });
       onRefresh();
     } catch (error) {
       console.error("Error deleting category:", error);

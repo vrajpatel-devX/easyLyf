@@ -1,3 +1,5 @@
+from services.auth_service import get_current_user
+from models.user import User
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from typing import List
@@ -10,22 +12,22 @@ router = APIRouter(prefix="/api/tasks", tags=["Tasks"])
 
 
 @router.get("/", response_model=List[TaskResponse])
-def get_tasks(status: str = None, db: Session = Depends(get_db)):
+def get_tasks(status: str = None, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """Fetch all tasks, optionally filtered by status."""
-    query = db.query(Task).filter(Task.user_id == 1)  # MVP: default user
+    query = db.query(Task).filter(Task.user_id == current_user.id)  # MVP: default user
     if status:
         query = query.filter(Task.status == status)
     return query.order_by(Task.created_at.desc()).all()
 
 
 @router.post("/", response_model=TaskResponse, status_code=201)
-def create_task(task: TaskCreate, db: Session = Depends(get_db)):
+def create_task(task: TaskCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """Create a new task."""
     db_task = Task(
         title=task.title,
         description=task.description,
         priority=task.priority,
-        user_id=1,  # MVP: default user
+        user_id=current_user.id,  # MVP: default user
     )
     db.add(db_task)
     db.commit()
@@ -34,9 +36,9 @@ def create_task(task: TaskCreate, db: Session = Depends(get_db)):
 
 
 @router.put("/{task_id}", response_model=TaskResponse)
-def update_task(task_id: int, task: TaskUpdate, db: Session = Depends(get_db)):
+def update_task(task_id: int, task: TaskUpdate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """Update an existing task's fields."""
-    db_task = db.query(Task).filter(Task.id == task_id, Task.user_id == 1).first()
+    db_task = db.query(Task).filter(Task.id == task_id, Task.user_id == current_user.id).first()
     if not db_task:
         raise HTTPException(status_code=404, detail="Task not found")
 
@@ -55,9 +57,9 @@ def update_task(task_id: int, task: TaskUpdate, db: Session = Depends(get_db)):
 
 
 @router.delete("/{task_id}", status_code=204)
-def delete_task(task_id: int, db: Session = Depends(get_db)):
+def delete_task(task_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """Delete a task."""
-    db_task = db.query(Task).filter(Task.id == task_id, Task.user_id == 1).first()
+    db_task = db.query(Task).filter(Task.id == task_id, Task.user_id == current_user.id).first()
     if not db_task:
         raise HTTPException(status_code=404, detail="Task not found")
     db.delete(db_task)
@@ -65,7 +67,7 @@ def delete_task(task_id: int, db: Session = Depends(get_db)):
 
 
 @router.delete("/", status_code=204)
-def delete_all_tasks(db: Session = Depends(get_db)):
+def delete_all_tasks(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """Delete all tasks."""
-    db.query(Task).filter(Task.user_id == 1).delete(synchronize_session=False)
+    db.query(Task).filter(Task.user_id == current_user.id).delete(synchronize_session=False)
     db.commit()

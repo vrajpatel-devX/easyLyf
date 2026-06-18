@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api";
 import { useState, useEffect, useCallback } from "react";
 import "./reminders.css";
 import "./reminders-mobile.css";
@@ -27,7 +28,7 @@ export default function RemindersPage() {
 
   const fetchReminders = useCallback(async () => {
     try {
-      const res = await fetch(`${API_BASE}/api/reminders/`);
+      const res = await apiFetch(`${API_BASE}/api/reminders/`);
       if (res.ok) {
         const data = await res.json();
         setReminders(data);
@@ -44,7 +45,7 @@ export default function RemindersPage() {
   const handleCreateReminder = async () => {
     if (!newReminder.title.trim() || !newReminder.reminder_time) return;
     try {
-      const res = await fetch(`${API_BASE}/api/reminders/`, {
+      const res = await apiFetch(`${API_BASE}/api/reminders/`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(newReminder),
@@ -61,7 +62,7 @@ export default function RemindersPage() {
 
   const deleteReminder = async (id: number) => {
     try {
-      await fetch(`${API_BASE}/api/reminders/${id}`, { method: "DELETE" });
+      await apiFetch(`${API_BASE}/api/reminders/${id}`, { method: "DELETE" });
       fetchReminders();
     } catch (err) {
       console.error("Failed to delete reminder:", err);
@@ -73,7 +74,7 @@ export default function RemindersPage() {
       return;
     }
     try {
-      await fetch(`${API_BASE}/api/reminders/`, { method: "DELETE" });
+      await apiFetch(`${API_BASE}/api/reminders/`, { method: "DELETE" });
       fetchReminders();
     } catch (err) {
       console.error("Failed to clear reminders:", err);

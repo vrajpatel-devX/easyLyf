@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api";
 import { useState, useEffect, CSSProperties } from "react";
 import NotesHeader from "./NotesHeader";
 import NotesStats from "./NotesStats";
@@ -22,7 +23,7 @@ export default function NotesPage() {
 
   const fetchNotes = async () => {
     try {
-      const response = await fetch("http://127.0.0.1:8000/api/notes/");
+      const response = await apiFetch("http://127.0.0.1:8000/api/notes/");
       if (response.ok) {
         const data = await response.json();
         setNotes(data);
@@ -36,7 +37,7 @@ export default function NotesPage() {
 
   const fetchCategories = async () => {
     try {
-      const response = await fetch("http://127.0.0.1:8000/api/categories/?module=notes");
+      const response = await apiFetch("http://127.0.0.1:8000/api/categories/?module=notes");
       if (response.ok) {
         const data = await response.json();
         setCategories(data);
@@ -59,7 +60,7 @@ export default function NotesPage() {
 
       const method = editingNote ? "PUT" : "POST";
 
-      const response = await fetch(url, {
+      const response = await apiFetch(url, {
         method: method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -82,7 +83,7 @@ export default function NotesPage() {
   const handleDeleteNote = async (id: number) => {
     if (!confirm("Are you sure you want to delete this note?")) return;
     try {
-      const response = await fetch(`http://127.0.0.1:8000/api/notes/${id}`, {
+      const response = await apiFetch(`http://127.0.0.1:8000/api/notes/${id}`, {
         method: "DELETE"
       });
       if (response.ok) {

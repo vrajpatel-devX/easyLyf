@@ -1,4 +1,5 @@
 "use client";
+import { apiFetch } from "@/lib/api";
 import "./mobile-view.css";
 
 import { useState, useEffect, CSSProperties } from "react";
@@ -72,7 +73,7 @@ export default function GoalDetailPage({ goal: initialGoal, onBack, onEdit }: Go
       
       setGoal(newGoal as any);
       
-      fetch(`http://127.0.0.1:8000/api/goals/${goal.id}`, {
+      apiFetch(`http://127.0.0.1:8000/api/goals/${goal.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 
@@ -85,7 +86,7 @@ export default function GoalDetailPage({ goal: initialGoal, onBack, onEdit }: Go
 
   const saveToBackend = async (newGroups: MilestoneGroup[]) => {
     try {
-      await fetch(`http://127.0.0.1:8000/api/goals/${goal.id}`, {
+      await apiFetch(`http://127.0.0.1:8000/api/goals/${goal.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ milestone_groups: newGroups })
@@ -97,7 +98,7 @@ export default function GoalDetailPage({ goal: initialGoal, onBack, onEdit }: Go
 
   const saveMilestonesToBackend = async (newMilestones: any[]) => {
     try {
-      await fetch(`http://127.0.0.1:8000/api/goals/${goal.id}`, {
+      await apiFetch(`http://127.0.0.1:8000/api/goals/${goal.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ milestones: newMilestones })
@@ -175,7 +176,7 @@ export default function GoalDetailPage({ goal: initialGoal, onBack, onEdit }: Go
   const handleDeleteGoal = async () => {
     if (window.confirm("Are you sure you want to delete this goal? This cannot be undone.")) {
       try {
-        await fetch(`http://127.0.0.1:8000/api/goals/${goal.id}`, { method: 'DELETE' });
+        await apiFetch(`http://127.0.0.1:8000/api/goals/${goal.id}`, { method: 'DELETE' });
         onBack();
       } catch (e) {
         console.error("Error deleting goal", e);
