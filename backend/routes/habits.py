@@ -22,6 +22,7 @@ def get_habits(db: Session = Depends(get_db), current_user: User = Depends(get_c
         habit_dict = habit.__dict__.copy()
         habit_dict['frequency_config'] = json.loads(habit.frequency_config) if habit.frequency_config else []
         habit_dict['completed_dates'] = json.loads(habit.completed_dates) if habit.completed_dates else []
+        habit_dict['skip_days'] = json.loads(habit.skip_days) if habit.skip_days else []
         result.append(habit_dict)
         
     return result
@@ -36,6 +37,7 @@ def get_habit(habit_id: int, db: Session = Depends(get_db), current_user: User =
     habit_dict = db_habit.__dict__.copy()
     habit_dict['frequency_config'] = json.loads(db_habit.frequency_config) if db_habit.frequency_config else []
     habit_dict['completed_dates'] = json.loads(db_habit.completed_dates) if db_habit.completed_dates else []
+    habit_dict['skip_days'] = json.loads(db_habit.skip_days) if db_habit.skip_days else []
     
     return habit_dict
 
@@ -52,6 +54,7 @@ def create_habit(habit: HabitCreate, db: Session = Depends(get_db), current_user
         icon=habit.icon,
         is_active=habit.is_active,
         completed_dates="[]",
+        skip_days=json.dumps(habit.skip_days) if habit.skip_days else "[]",
         current_streak=0,
         longest_streak=0
     )
@@ -62,6 +65,7 @@ def create_habit(habit: HabitCreate, db: Session = Depends(get_db), current_user
     habit_dict = db_habit.__dict__.copy()
     habit_dict['frequency_config'] = json.loads(db_habit.frequency_config)
     habit_dict['completed_dates'] = json.loads(db_habit.completed_dates)
+    habit_dict['skip_days'] = json.loads(db_habit.skip_days)
     
     return habit_dict
 
@@ -92,6 +96,8 @@ def update_habit(habit_id: int, habit: HabitUpdate, db: Session = Depends(get_db
         db_habit.longest_streak = habit.longest_streak
     if habit.is_active is not None:
         db_habit.is_active = habit.is_active
+    if habit.skip_days is not None:
+        db_habit.skip_days = json.dumps(habit.skip_days)
         
     db.commit()
     db.refresh(db_habit)
@@ -99,6 +105,7 @@ def update_habit(habit_id: int, habit: HabitUpdate, db: Session = Depends(get_db
     habit_dict = db_habit.__dict__.copy()
     habit_dict['frequency_config'] = json.loads(db_habit.frequency_config) if db_habit.frequency_config else []
     habit_dict['completed_dates'] = json.loads(db_habit.completed_dates) if db_habit.completed_dates else []
+    habit_dict['skip_days'] = json.loads(db_habit.skip_days) if db_habit.skip_days else []
     
     return habit_dict
 
@@ -144,13 +151,28 @@ def toggle_habit_date(habit_id: int, date: str, db: Session = Depends(get_db), c
     # Build a set for O(1) lookup
     completed_set = set(completed_dates)
     
+    skip_days = json.loads(db_habit.skip_days) if db_habit.skip_days else []
+
     # If today is not completed, start checking from yesterday
+    # Wait, if today is a skip day, we still want to not reset streak.
+    # But if today is not completed, we move check_date to yesterday.
     if today.strftime("%Y-%m-%d") not in completed_set:
-        check_date = today - timedelta(days=1)
+        if today.weekday() not in skip_days:
+            # If today is not completed and not a skip day, it's a break if we were supposed to do it today.
+            # But normally we just start checking from yesterday.
+            check_date = today - timedelta(days=1)
+        else:
+            check_date = today - timedelta(days=1)
     
-    while check_date.strftime("%Y-%m-%d") in completed_set:
-        current_streak += 1
-        check_date -= timedelta(days=1)
+    while True:
+        date_str = check_date.strftime("%Y-%m-%d")
+        if date_str in completed_set:
+            current_streak += 1
+            check_date -= timedelta(days=1)
+        elif check_date.weekday() in skip_days:
+            check_date -= timedelta(days=1)
+        else:
+            break
     
     db_habit.current_streak = current_streak
     
@@ -176,5 +198,6 @@ def toggle_habit_date(habit_id: int, date: str, db: Session = Depends(get_db), c
     habit_dict = db_habit.__dict__.copy()
     habit_dict['frequency_config'] = json.loads(db_habit.frequency_config) if db_habit.frequency_config else []
     habit_dict['completed_dates'] = completed_dates
+    habit_dict['skip_days'] = json.loads(db_habit.skip_days) if db_habit.skip_days else []
     
     return habit_dict

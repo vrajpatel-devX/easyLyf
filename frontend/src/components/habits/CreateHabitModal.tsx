@@ -22,6 +22,17 @@ export default function CreateHabitModal({ isOpen, onClose, onCreate, categories
   const [selectedCategory, setSelectedCategory] = useState(categories[1]?.name || "");
   const [selectedColor, setSelectedColor] = useState(categories[1]?.color || "#3b82f6");
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [skipDays, setSkipDays] = useState<number[]>([]);
+
+  const weekDays = [
+    { label: "M", value: 0 },
+    { label: "T", value: 1 },
+    { label: "W", value: 2 },
+    { label: "T", value: 3 },
+    { label: "F", value: 4 },
+    { label: "S", value: 5 },
+    { label: "S", value: 6 }
+  ];
 
   if (!isOpen) return null;
 
@@ -158,6 +169,25 @@ export default function CreateHabitModal({ isOpen, onClose, onCreate, categories
       gap: "12px",
       marginTop: "8px",
     },
+    daysContainer: {
+      display: "flex",
+      gap: "8px",
+      justifyContent: "space-between",
+      marginTop: "4px"
+    },
+    dayToggle: {
+      width: "36px",
+      height: "36px",
+      borderRadius: "50%",
+      border: "1px solid var(--border-glass)",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      cursor: "pointer",
+      fontSize: "14px",
+      fontWeight: 600,
+      transition: "all 0.2s"
+    },
     cancelBtn: {
       padding: "12px 28px",
       borderRadius: "99px",
@@ -190,10 +220,12 @@ export default function CreateHabitModal({ isOpen, onClose, onCreate, categories
       category: selectedCategory,
       color: selectedColor,
       progress: [false, false, false, false, false, false, false],
-      streak: 0
+      streak: 0,
+      skip_days: skipDays
     });
 
     setName("");
+    setSkipDays([]);
     onClose();
   };
 
@@ -262,6 +294,37 @@ export default function CreateHabitModal({ isOpen, onClose, onCreate, categories
                   ))}
                 </div>
               )}
+            </div>
+          </div>
+
+          <div style={styles.field}>
+            <div style={styles.fieldHeader}>
+              <label style={styles.label}>IGNORE DAYS (SKIP)</label>
+            </div>
+            <div style={styles.daysContainer}>
+              {weekDays.map(day => {
+                const isSelected = skipDays.includes(day.value);
+                return (
+                  <div
+                    key={day.value}
+                    style={{
+                      ...styles.dayToggle,
+                      background: isSelected ? "var(--gradient-primary)" : "var(--bg-primary)",
+                      color: isSelected ? "white" : "var(--text-secondary)",
+                      borderColor: isSelected ? "transparent" : "var(--border-glass)"
+                    }}
+                    onClick={() => {
+                      if (isSelected) {
+                        setSkipDays(skipDays.filter(d => d !== day.value));
+                      } else {
+                        setSkipDays([...skipDays, day.value]);
+                      }
+                    }}
+                  >
+                    {day.label}
+                  </div>
+                );
+              })}
             </div>
           </div>
 

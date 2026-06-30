@@ -11,6 +11,7 @@ interface Habit {
   color: string;
   progress: boolean[];
   streak: number;
+  skip_days: number[];
 }
 
 interface HabitCardProps {
@@ -167,6 +168,7 @@ export default function HabitCard({ habit, days, toggleDay, onEdit, onDelete, on
           const todayDayOfWeek = today.getDay();
           const todayIndex = todayDayOfWeek === 0 ? 6 : todayDayOfWeek - 1;
           const isFutureDay = idx > todayIndex;
+          const isSkipped = habit.skip_days?.includes(idx);
 
           return (
             <div key={day} style={styles.dayColumn}>
@@ -182,15 +184,23 @@ export default function HabitCard({ habit, days, toggleDay, onEdit, onDelete, on
                 }}
                 style={{
                   ...styles.dayCircle,
-                  background: habit.progress[idx] ? habit.color : "rgba(255, 255, 255, 0.05)",
-                  border: habit.progress[idx] ? `1px solid ${habit.color}` : "1px solid rgba(255, 255, 255, 0.1)",
+                  background: habit.progress[idx] 
+                    ? habit.color 
+                    : isSkipped ? "transparent" : "rgba(255, 255, 255, 0.05)",
+                  border: habit.progress[idx] 
+                    ? `1px solid ${habit.color}` 
+                    : isSkipped ? "1px dashed rgba(255, 255, 255, 0.2)" : "1px solid rgba(255, 255, 255, 0.1)",
                   boxShadow: habit.progress[idx] ? `0 0 12px ${habit.color}40` : "none",
                   opacity: isFutureDay ? 0.3 : 1,
                   cursor: isFutureDay ? "not-allowed" : "pointer",
                 }}
-                title={isFutureDay ? "Cannot mark future days" : ""}
+                title={isFutureDay ? "Cannot mark future days" : (isSkipped ? "Ignored Day" : "")}
               >
-                {habit.progress[idx] && <span style={{ color: "white", fontSize: "12px" }} className="habit-day-check">✓</span>}
+                {habit.progress[idx] ? (
+                  <span style={{ color: "white", fontSize: "12px" }} className="habit-day-check">✓</span>
+                ) : isSkipped && !isFutureDay ? (
+                  <span style={{ color: "rgba(255, 255, 255, 0.2)", fontSize: "12px" }}>-</span>
+                ) : null}
               </div>
             </div>
           );

@@ -10,6 +10,7 @@ class HabitBase(BaseModel):
     color: Optional[str] = "#3b82f6"
     icon: Optional[str] = "🎯"
     is_active: Optional[bool] = True
+    skip_days: Optional[List[int]] = []
 
 class HabitCreate(HabitBase):
     pass

@@ -13,6 +13,7 @@ class Habit(Base):
     color = Column(String, default="#3b82f6")
     icon = Column(String, default="🎯")
     completed_dates = Column(String, default="[]") # JSON list of "YYYY-MM-DD"
+    skip_days = Column(String, default="[]") # JSON list of integers 0-6
     current_streak = Column(Integer, default=0)
     longest_streak = Column(Integer, default=0)
     is_active = Column(Boolean, default=True)

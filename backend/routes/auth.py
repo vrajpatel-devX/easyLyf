@@ -9,7 +9,7 @@ from db import get_db
 from models.user import User
 from schemas.auth import UserCreate, UserLogin, UserResponse, Token, ProfileResponse, ProfileUpdate
 from services.auth_service import get_password_hash, verify_password, create_access_token, ACCESS_TOKEN_EXPIRE_MINUTES, get_current_user
-from services.memory_service import get_all_memories, delete_memory, update_memory, delete_all_memories
+from services.memory_service import get_all_memories, delete_memory, update_memory, delete_all_memories, add_memory
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -22,7 +22,7 @@ def register_user(user_in: UserCreate, db: Session = Depends(get_db)):
             status_code=400,
             detail="Email already registered"
         )
-    print("okay")
+    
     # Create new user
     hashed_password = get_password_hash(user_in.password)
     new_user = User(
@@ -146,6 +146,16 @@ def list_memories(current_user: User = Depends(get_current_user)):
     return {"memories": memories}
 
 
+@router.post("/memories/add")
+def add_new_memory(body: MemoryUpdateBody, current_user: User = Depends(get_current_user)):
+    """Manually add a memory."""
+    mem_user_id = f"user_{current_user.id}"
+    result = add_memory([{"role": "user", "content": f"User instructed to remember: {body.text}"}], user_id=mem_user_id)
+    if not result:
+        raise HTTPException(status_code=500, detail="Failed to add memory")
+    return {"message": "Memory added"}
+
+
 @router.put("/memories/{memory_id}")
 def edit_memory(memory_id: str, body: MemoryUpdateBody, current_user: User = Depends(get_current_user)):
     """Update a specific memory's text."""
@@ -174,69 +184,18 @@ def clear_memories(current_user: User = Depends(get_current_user)):
 
 @router.get("/memory-summary")
 async def get_memory_summary(current_user: User = Depends(get_current_user)):
-    """
-    Use Gemini to generate a structured, categorized summary of all memories —
-    similar to ChatGPT's 'Memory Summary'. Returns sections with titles and content.
-    """
+    from services.mongo_service import get_user_memory
+    mem = get_user_memory(current_user.id)
+    return {"memory_text": mem, "updated_at": "just now"}
+
+class MemoryUpdateRequest(BaseModel):
+    text: str
+
+@router.put("/memory-summary")
+async def update_memory_summary(req: MemoryUpdateRequest, current_user: User = Depends(get_current_user)):
     try:
-        import google.generativeai as genai
-        from dotenv import load_dotenv
-        load_dotenv()
-        genai.configure(api_key=os.getenv("GEMINI_API_KEY"))
+        from services.mongo_service import update_user_memory
+        update_user_memory(current_user.id, req.text)
+        return {"message": "Memory updated successfully"}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"AI service unavailable: {e}")
-
-    mem_user_id = f"user_{current_user.id}"
-    memories = get_all_memories(user_id=mem_user_id)
-
-    if not memories:
-        return {"summary": [], "updated_at": None}
-
-    # Build the raw memory text
-    memory_texts = []
-    for m in memories:
-        text = m.get("memory") or m.get("text") or str(m)
-        if text:
-            memory_texts.append(f"- {text}")
-
-    raw = "\n".join(memory_texts)
-
-    prompt = f"""You are a memory summarizer. Below is a list of facts remembered about a user from their conversations.
-
-Your task:
-1. Group these facts into 3-6 meaningful categories (e.g. "Overview", "Work & Projects", "Personal Preferences", "Goals", "Habits & Lifestyle", "Technical Skills", etc.)
-2. For each category, write 2-4 clear, natural-language sentences summarizing what is known.
-3. Remove redundancies. Only include meaningful, notable things.
-4. Return ONLY valid JSON in this exact structure, no markdown, no backticks:
-
-{{
-  "sections": [
-    {{"title": "Overview", "content": "...2-4 sentence summary..."}},
-    {{"title": "Work & Projects", "content": "..."}},
-    ...
-  ],
-  "updated_at": "just now"
-}}
-
-Here are the raw memories:
-{raw}
-"""
-
-    try:
-        model = genai.GenerativeModel(
-            model_name="gemini-2.0-flash",
-            generation_config={"response_mime_type": "application/json"}
-        )
-        response = await model.generate_content_async(prompt)
-        import json
-        text = ""
-        if response and hasattr(response, "candidates") and response.candidates:
-            for part in response.candidates[0].content.parts:
-                part_dict = type(part).to_dict(part)
-                if "text" in part_dict:
-                    text += part_dict["text"]
-
-        data = json.loads(text.strip())
-        return data
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to generate summary: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to update memory: {e}")

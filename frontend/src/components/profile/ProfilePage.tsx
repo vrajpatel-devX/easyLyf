@@ -18,10 +18,7 @@ interface Memory {
   created_at?: string;
 }
 
-interface SummarySection {
-  title: string;
-  content: string;
-}
+
 
 type SettingsSection = "account" | "memory";
 
@@ -75,15 +72,11 @@ export default function ProfilePage() {
 
   // Memory state
   const [memEnabled, setMemEnabled] = useState(true);
-  const [summarySections, setSummarySections] = useState<SummarySection[]>([]);
+  const [memoryText, setMemoryText] = useState("");
   const [summaryLoading, setSummaryLoading] = useState(false);
   const [summaryUpdatedAt, setSummaryUpdatedAt] = useState<string | null>(null);
-  const [showManage, setShowManage] = useState(false);
-  const [memories, setMemories] = useState<Memory[]>([]);
-  const [memListLoading, setMemListLoading] = useState(false);
-  const [editingMemId, setEditingMemId] = useState<string | null>(null);
-  const [editingMemText, setEditingMemText] = useState("");
   const [memMsg, setMemMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [isSavingMem, setIsSavingMem] = useState(false);
 
   useEffect(() => { fetchProfile(); }, []);
 
@@ -101,23 +94,14 @@ export default function ProfilePage() {
       const res = await apiFetch("/auth/memory-summary");
       if (res.ok) {
         const d = await res.json();
-        setSummarySections(d.sections || []);
+        setMemoryText(d.memory_text || "");
         setSummaryUpdatedAt(d.updated_at || "just now");
       }
     } catch {}
     finally { setSummaryLoading(false); }
   }, []);
 
-  const fetchMemories = useCallback(async () => {
-    setMemListLoading(true);
-    try {
-      const res = await apiFetch("/auth/memories");
-      if (res.ok) {
-        const d = await res.json();
-        setMemories(d.memories || []);
-      }
-    } finally { setMemListLoading(false); }
-  }, []);
+
 
   useEffect(() => {
     if (section === "memory") {
@@ -125,9 +109,7 @@ export default function ProfilePage() {
     }
   }, [section, fetchSummary]);
 
-  useEffect(() => {
-    if (showManage) fetchMemories();
-  }, [showManage, fetchMemories]);
+
 
   const flash = (type: "ok" | "err", text: string) => {
     setMsg({ type, text }); setTimeout(() => setMsg(null), 3500);
@@ -160,25 +142,18 @@ export default function ProfilePage() {
     setIsSaving(false);
   };
 
-  const handleDeleteMem = async (id: string) => {
-    const res = await apiFetch(`/auth/memories/${id}`, { method: "DELETE" });
-    if (res.ok) { setMemories(m => m.filter(x => x.id !== id)); flashMem("ok", "Memory deleted"); }
-    else flashMem("err", "Failed to delete");
-  };
-
-  const handleUpdateMem = async (id: string) => {
-    const res = await apiFetch(`/auth/memories/${id}`, { method: "PUT", body: JSON.stringify({ text: editingMemText }) });
+  const handleSaveMemory = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (isSavingMem) return;
+    setIsSavingMem(true);
+    const res = await apiFetch("/auth/memory-summary", { method: "PUT", body: JSON.stringify({ text: memoryText }) });
     if (res.ok) {
-      setMemories(m => m.map(x => x.id === id ? { ...x, memory: editingMemText } : x));
-      setEditingMemId(null); flashMem("ok", "Memory updated");
-    } else flashMem("err", "Failed to update");
-  };
-
-  const handleClearAll = async () => {
-    if (!confirm("Delete ALL memories? This cannot be undone.")) return;
-    const res = await apiFetch("/auth/memories", { method: "DELETE" });
-    if (res.ok) { setMemories([]); setSummarySections([]); flashMem("ok", "All memories cleared"); }
-    else flashMem("err", "Failed to clear");
+      flashMem("ok", "Memory saved!");
+      fetchSummary();
+    } else {
+      flashMem("err", "Failed to save memory");
+    }
+    setIsSavingMem(false);
   };
 
   return (
@@ -286,133 +261,62 @@ export default function ProfilePage() {
 
           {/* ══ MEMORY ══ */}
           {section === "memory" && (
-            <>
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 4 }}>
-                <h1 style={{ fontSize: 22, fontWeight: 700, color: "#f1f5f9" }}>Memory</h1>
-                <button onClick={fetchSummary} title="Refresh summary" style={{ background: "none", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 8, color: "#64748b", fontSize: 12, padding: "5px 12px", cursor: "pointer" }}>
-                  ↻ Refresh
+            <div style={{ display: "flex", flexDirection: "column", height: "100%", maxHeight: "calc(100vh - 80px)", position: "relative" }}>
+              
+              {/* Header */}
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 24, paddingBottom: 16, borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
+                <div>
+                  <h1 style={{ fontSize: 20, fontWeight: 600, color: "#f1f5f9", display: "inline-block", marginRight: 12 }}>Memory summary</h1>
+                  {summaryUpdatedAt && !summaryLoading && (
+                    <span style={{ fontSize: 13, color: "#64748b" }}>Updated {summaryUpdatedAt}</span>
+                  )}
+                </div>
+                <button onClick={fetchSummary} title="Refresh summary" style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer", fontSize: 18 }}>
+                  ↻
                 </button>
               </div>
-              <p style={{ fontSize: 13, color: "#64748b", marginBottom: 24 }}>
-                easyLyf learns important things about you from your conversations to give you more personalised responses.
-              </p>
 
-              {/* Enable toggle */}
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "16px 18px", background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 12, marginBottom: 28 }}>
-                <div>
-                  <div style={{ fontSize: 14, fontWeight: 600, color: "#f1f5f9" }}>Enable Memory</div>
-                  <div style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>Allow easyLyf to remember things across conversations.</div>
-                </div>
-                <Toggle enabled={memEnabled} onChange={setMemEnabled} />
+              {/* Scrollable Content */}
+              <div style={{ flex: 1, overflowY: "auto", paddingRight: 8, paddingBottom: 80, scrollbarWidth: "thin", scrollbarColor: "rgba(255,255,255,0.1) transparent" }}>
+                {summaryLoading ? (
+                  <div style={{ display: "flex", alignItems: "center", gap: 10, color: "#64748b", fontSize: 13 }}>
+                    <div style={{ width: 14, height: 14, border: "2px solid rgba(59,130,246,0.3)", borderTopColor: "#3b82f6", borderRadius: "50%", animation: "spin 0.8s linear infinite" }} />
+                    Loading memory...
+                    <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+                  </div>
+                ) : (
+                  <div style={{ display: "flex", flexDirection: "column", height: "100%", gap: 16 }}>
+                    <p style={{ color: "#94a3b8", fontSize: 14 }}>This is your continuous memory. It updates automatically when you chat, or you can edit it manually here.</p>
+                    <textarea
+                      value={memoryText}
+                      onChange={e => setMemoryText(e.target.value)}
+                      style={{
+                        flex: 1, minHeight: 300, width: "100%", padding: 16,
+                        background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)",
+                        borderRadius: 12, color: "#cbd5e1", fontSize: 15, lineHeight: 1.6,
+                        resize: "none", outline: "none"
+                      }}
+                      placeholder="No memory stored yet. Start chatting to build memory!"
+                    />
+                  </div>
+                )}
               </div>
 
-              {/* Memory Summary Card */}
-              <div style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 16, overflow: "hidden", marginBottom: 24 }}>
-                {/* Card header */}
-                <div style={{ padding: "18px 22px", borderBottom: "1px solid rgba(255,255,255,0.05)", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                  <div>
-                    <span style={{ fontSize: 15, fontWeight: 600, color: "#f1f5f9" }}>Memory Summary</span>
-                    {summaryUpdatedAt && !summaryLoading && (
-                      <span style={{ marginLeft: 12, fontSize: 12, color: "#64748b" }}>Updated {summaryUpdatedAt}</span>
-                    )}
+              {/* Bottom Fixed Input */}
+              <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, background: "rgba(15,23,42,0.9)", backdropFilter: "blur(8px)", paddingTop: 16 }}>
+                {memMsg && (
+                  <div style={{ padding: "6px 12px", borderRadius: 8, fontSize: 12, marginBottom: 8, background: memMsg.type === "ok" ? "rgba(34,197,94,0.1)" : "rgba(239,68,68,0.1)", color: memMsg.type === "ok" ? "#4ade80" : "#f87171" }}>
+                    {memMsg.type === "ok" ? "✓" : "✕"} {memMsg.text}
                   </div>
-                  <button
-                    onClick={() => { setShowManage(v => !v); }}
-                    style={{ background: "none", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, color: "#94a3b8", fontSize: 12, fontWeight: 500, padding: "6px 14px", cursor: "pointer" }}
-                  >
-                    {showManage ? "Hide list" : "Manage"}
+                )}
+                <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                  <button onClick={handleSaveMemory} disabled={isSavingMem} style={{ padding: "10px 24px", background: "#f87171", border: "none", borderRadius: 8, color: "#fff", fontSize: 14, fontWeight: 600, cursor: isSavingMem ? "not-allowed" : "pointer", opacity: isSavingMem ? 0.7 : 1 }}>
+                    {isSavingMem ? "Saving..." : "Save Memory"}
                   </button>
                 </div>
-
-                {/* Summary body */}
-                <div style={{ padding: "22px 22px" }}>
-                  {summaryLoading ? (
-                    <div style={{ display: "flex", alignItems: "center", gap: 10, color: "#64748b", fontSize: 13 }}>
-                      <div style={{ width: 14, height: 14, border: "2px solid rgba(59,130,246,0.3)", borderTopColor: "#3b82f6", borderRadius: "50%", animation: "spin 0.8s linear infinite" }} />
-                      Generating summary from your memories…
-                      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
-                    </div>
-                  ) : summarySections.length === 0 ? (
-                    <div style={{ textAlign: "center", padding: "24px 0" }}>
-                      <div style={{ fontSize: 28, marginBottom: 10 }}>🧠</div>
-                      <div style={{ fontSize: 14, color: "#94a3b8", fontWeight: 500 }}>No memories yet</div>
-                      <div style={{ fontSize: 12, color: "#64748b", marginTop: 6 }}>Chat with easyLyf and it will start remembering important things about you.</div>
-                    </div>
-                  ) : (
-                    <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
-                      {summarySections.map((sec, i) => (
-                        <div key={i}>
-                          <div style={{ fontSize: 14, fontWeight: 700, color: "#e2e8f0", marginBottom: 6 }}>{sec.title}</div>
-                          <div style={{ fontSize: 13, color: "#94a3b8", lineHeight: "1.7" }}>{sec.content}</div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
               </div>
 
-              {/* ── Individual Memories Manage Panel ── */}
-              {showManage && (
-                <div style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 14, padding: "18px 20px" }}>
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
-                    <div style={{ fontSize: 13, fontWeight: 600, color: "#e2e8f0" }}>
-                      All Memories
-                      <span style={{ marginLeft: 8, fontSize: 12, color: "#64748b", fontWeight: 400 }}>({memories.length})</span>
-                    </div>
-                    {memories.length > 0 && (
-                      <button onClick={handleClearAll} style={{ background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.18)", borderRadius: 8, color: "#f87171", fontSize: 12, padding: "5px 12px", cursor: "pointer" }}>
-                        Clear All
-                      </button>
-                    )}
-                  </div>
-
-                  {memMsg && (
-                    <div style={{ padding: "9px 14px", borderRadius: 9, fontSize: 13, marginBottom: 12, background: memMsg.type === "ok" ? "rgba(34,197,94,0.1)" : "rgba(239,68,68,0.1)", border: `1px solid ${memMsg.type === "ok" ? "rgba(34,197,94,0.2)" : "rgba(239,68,68,0.2)"}`, color: memMsg.type === "ok" ? "#4ade80" : "#f87171" }}>
-                      {memMsg.type === "ok" ? "✓" : "✕"} {memMsg.text}
-                    </div>
-                  )}
-
-                  {memListLoading ? (
-                    <div style={{ padding: "24px 0", textAlign: "center", color: "#64748b", fontSize: 13 }}>Loading…</div>
-                  ) : (
-                    <div style={{ display: "flex", flexDirection: "column", gap: 8, maxHeight: 380, overflowY: "auto", scrollbarWidth: "thin" }}>
-                      {memories.map(mem => (
-                        <div key={mem.id} style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 10, padding: "12px 14px" }}>
-                          {editingMemId === mem.id ? (
-                            <div>
-                              <textarea value={editingMemText} onChange={e => setEditingMemText(e.target.value)} rows={2}
-                                style={{ ...inputStyle, resize: "vertical", fontFamily: "inherit", marginBottom: 8 }}
-                              />
-                              <div style={{ display: "flex", gap: 8 }}>
-                                <button onClick={() => handleUpdateMem(mem.id)} style={{ padding: "6px 14px", background: "linear-gradient(135deg,#3b82f6,#8b5cf6)", border: "none", borderRadius: 7, color: "#fff", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>Save</button>
-                                <button onClick={() => setEditingMemId(null)} style={{ padding: "6px 12px", background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 7, color: "#94a3b8", fontSize: 12, cursor: "pointer" }}>Cancel</button>
-                              </div>
-                            </div>
-                          ) : (
-                            <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
-                              <span style={{ fontSize: 14, marginTop: 1 }}>💡</span>
-                              <div style={{ flex: 1, fontSize: 13, color: "#cbd5e1", lineHeight: "1.6" }}>{mem.memory}</div>
-                              <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
-                                <button onClick={() => { setEditingMemId(mem.id); setEditingMemText(mem.memory); }}
-                                  style={{ background: "none", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 6, color: "#94a3b8", fontSize: 11, padding: "4px 9px", cursor: "pointer" }}
-                                  onMouseEnter={e => (e.currentTarget.style.color = "#f1f5f9")}
-                                  onMouseLeave={e => (e.currentTarget.style.color = "#94a3b8")}
-                                >Edit</button>
-                                <button onClick={() => handleDeleteMem(mem.id)}
-                                  style={{ background: "rgba(239,68,68,0.07)", border: "1px solid rgba(239,68,68,0.15)", borderRadius: 6, color: "#f87171", fontSize: 11, padding: "4px 9px", cursor: "pointer" }}
-                                  onMouseEnter={e => (e.currentTarget.style.background = "rgba(239,68,68,0.15)")}
-                                  onMouseLeave={e => (e.currentTarget.style.background = "rgba(239,68,68,0.07)")}
-                                >Delete</button>
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-            </>
+            </div>
           )}
 
         </div>

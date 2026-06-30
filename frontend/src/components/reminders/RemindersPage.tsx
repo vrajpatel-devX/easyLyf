@@ -20,11 +20,30 @@ export default function RemindersPage() {
   const [reminders, setReminders] = useState<Reminder[]>([]);
   const [filter, setFilter] = useState<"all" | "pending" | "sent">("all");
   const [showModal, setShowModal] = useState(false);
-  const [newReminder, setNewReminder] = useState({
+  const [isRepeatDropdownOpen, setIsRepeatDropdownOpen] = useState(false);
+  const [newReminder, setNewReminder] = useState<{
+    title: string;
+    description: string;
+    reminder_time: string;
+    repeat: string;
+    custom_days: number[];
+  }>({
     title: "",
     description: "",
     reminder_time: "",
+    repeat: "None",
+    custom_days: [],
   });
+
+  const weekDays = [
+    { label: "M", value: 0 },
+    { label: "T", value: 1 },
+    { label: "W", value: 2 },
+    { label: "T", value: 3 },
+    { label: "F", value: 4 },
+    { label: "S", value: 5 },
+    { label: "S", value: 6 }
+  ];
 
   const fetchReminders = useCallback(async () => {
     try {
@@ -45,13 +64,21 @@ export default function RemindersPage() {
   const handleCreateReminder = async () => {
     if (!newReminder.title.trim() || !newReminder.reminder_time) return;
     try {
+      const payload = {
+        title: newReminder.title,
+        description: newReminder.description,
+        reminder_time: newReminder.reminder_time,
+        is_recurring: newReminder.repeat !== "None",
+        recurrence_rule: newReminder.repeat === "Custom" ? JSON.stringify(newReminder.custom_days) : newReminder.repeat,
+      };
+
       const res = await apiFetch(`${API_BASE}/api/reminders/`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(newReminder),
+        body: JSON.stringify(payload),
       });
       if (res.ok) {
-        setNewReminder({ title: "", description: "", reminder_time: "" });
+        setNewReminder({ title: "", description: "", reminder_time: "", repeat: "None", custom_days: [] });
         setShowModal(false);
         fetchReminders();
       }
@@ -273,6 +300,95 @@ export default function RemindersPage() {
                 onChange={(e) => setNewReminder({ ...newReminder, reminder_time: e.target.value })}
               />
             </div>
+
+            <div className="reminder-modal-field">
+              <label className="reminder-modal-label">REPEAT</label>
+              <div 
+                className="reminder-modal-input" 
+                style={{ position: "relative", cursor: "pointer", display: "flex", justifyContent: "space-between", alignItems: "center" }}
+                onClick={() => setIsRepeatDropdownOpen(!isRepeatDropdownOpen)}
+              >
+                <span>{newReminder.repeat}</span>
+                <span style={{ fontSize: "12px", transform: isRepeatDropdownOpen ? "rotate(180deg)" : "none", transition: "transform 0.2s" }}>▼</span>
+                
+                {isRepeatDropdownOpen && (
+                  <div style={{
+                    position: "absolute",
+                    top: "100%",
+                    left: 0,
+                    right: 0,
+                    marginTop: "8px",
+                    background: "var(--bg-secondary)",
+                    border: "1px solid var(--border-glass)",
+                    borderRadius: "16px",
+                    overflow: "hidden",
+                    zIndex: 10,
+                    boxShadow: "0 10px 25px rgba(0,0,0,0.5)",
+                  }}>
+                    {["None", "Daily", "Weekly", "Mon-Fri", "Custom"].map(option => (
+                      <div
+                        key={option}
+                        style={{
+                          padding: "12px 16px",
+                          color: newReminder.repeat === option ? "white" : "var(--text-secondary)",
+                          background: newReminder.repeat === option ? "rgba(255, 255, 255, 0.05)" : "transparent",
+                          cursor: "pointer",
+                          transition: "all 0.2s",
+                        }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setNewReminder({ ...newReminder, repeat: option });
+                          setIsRepeatDropdownOpen(false);
+                        }}
+                        onMouseEnter={(e) => e.currentTarget.style.background = "rgba(255, 255, 255, 0.05)"}
+                        onMouseLeave={(e) => e.currentTarget.style.background = newReminder.repeat === option ? "rgba(255, 255, 255, 0.05)" : "transparent"}
+                      >
+                        {option}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {newReminder.repeat === "Custom" && (
+              <div className="reminder-modal-field">
+                <label className="reminder-modal-label">SELECT DAYS</label>
+                <div style={{ display: "flex", gap: "8px", justifyContent: "space-between", marginTop: "4px" }}>
+                  {weekDays.map(day => {
+                    const isSelected = newReminder.custom_days.includes(day.value);
+                    return (
+                      <div
+                        key={day.value}
+                        style={{
+                          width: "36px",
+                          height: "36px",
+                          borderRadius: "50%",
+                          border: isSelected ? "transparent" : "1px solid var(--border-glass)",
+                          background: isSelected ? "var(--gradient-primary)" : "var(--bg-primary)",
+                          color: isSelected ? "white" : "var(--text-secondary)",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          cursor: "pointer",
+                          fontSize: "14px",
+                          fontWeight: 600,
+                        }}
+                        onClick={() => {
+                          if (isSelected) {
+                            setNewReminder({ ...newReminder, custom_days: newReminder.custom_days.filter(d => d !== day.value) });
+                          } else {
+                            setNewReminder({ ...newReminder, custom_days: [...newReminder.custom_days, day.value] });
+                          }
+                        }}
+                      >
+                        {day.label}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             <div className="reminder-modal-footer">
               <button className="reminder-modal-cancel" onClick={() => setShowModal(false)}>

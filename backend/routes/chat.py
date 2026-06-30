@@ -63,17 +63,34 @@ async def chat(request: ChatRequest, db: Session = Depends(get_db), current_user
     recent_msgs = recent_msgs[-10:]
     history = [{"role": msg["role"], "content": msg["content"]} for msg in recent_msgs]
 
-    # 4. Fetch relevant long-term memories from Mem0
+    # 4. Fetch relevant long-term memories from Mem0 + MongoDB continuous memory
     mem_user_id = f"user_{current_user.id}"
     relevant_memories = search_memory(user_message, user_id=mem_user_id, limit=5)
+    
+    # Load continuous MongoDB memory
+    from services.mongo_service import get_user_memory
+    continuous_memory = get_user_memory(current_user.id)
 
-    # Inject memories into context
+    # Combine both memory sources
+    memory_texts = []
+    
+    # Add continuous memory first (it's more curated)
+    if continuous_memory and continuous_memory.strip():
+        memory_texts.append("📝 Your continuous memory:")
+        for line in continuous_memory.strip().split("\n"):
+            if line.strip():
+                memory_texts.append(f"  - {line.strip()}")
+    
+    # Add Mem0 memories
     if relevant_memories:
-        memory_texts = []
+        if memory_texts:
+            memory_texts.append("\n💾 Related memory facts:")
         for mem in relevant_memories:
             text = mem.get("memory") or mem.get("text") or str(mem)
-            memory_texts.append(f"- {text}")
+            memory_texts.append(f"  - {text}")
 
+    # Inject combined memories into context
+    if memory_texts:
         memory_context = (
             "[LONG-TERM MEMORY — Things you remember about this user]\n"
             + "\n".join(memory_texts)
@@ -92,15 +109,48 @@ async def chat(request: ChatRequest, db: Session = Depends(get_db), current_user
     if "Sorry, I encountered an error" not in ai_reply:
         save_message_to_mongo(session_id, role="assistant", message=ai_reply, user_id=current_user.id)
 
-    # 7. Add turn to Mem0 asynchronously
+    # 7. Add turn to Mem0 asynchronously (and update continuous MongoDB memory)
     try:
-        conversation_turn = [
-            {"role": "user", "content": user_message},
-            {"role": "assistant", "content": ai_reply},
-        ]
-        add_memory(conversation_turn, user_id=mem_user_id)
+        import google.generativeai as genai
+        import os
+        from dotenv import load_dotenv
+        from services.mongo_service import get_user_memory, update_user_memory
+        load_dotenv()
+        genai.configure(api_key=os.getenv("GEMINI_API_KEY"))
+        
+        model = genai.GenerativeModel(model_name="gemini-3.5-flash")
+        check_prompt = f"Does the user's message contain important, long-term personal facts, preferences, or meaningful context that an AI assistant should remember for future conversations? User message: '{user_message}'. Return exactly 'true' or 'false'."
+        check_response = await model.generate_content_async(check_prompt)
+        check_text = check_response.text.strip().lower()
+        if "true" in check_text:
+            # 7a. Legacy Mem0 storage (untouched)
+            conversation_turn = [
+                {"role": "user", "content": user_message},
+                {"role": "assistant", "content": ai_reply},
+            ]
+            add_memory(conversation_turn, user_id=mem_user_id)
+            logger.info(f"[Chat] Stored important memory in Mem0 for {mem_user_id}")
+            
+            # 7b. Continuous MongoDB memory
+            old_memory = get_user_memory(current_user.id)
+            merge_prompt = f"""You are a memory manager. Here is the user's existing memory summary:
+{old_memory}
+
+The user just had this new conversation exchange:
+User: {user_message}
+Assistant: {ai_reply}
+
+Extract only the new important facts from this exchange and merge them into the old memory to create a cohesive, updated summary string. Do not include fluff or conversational elements. Keep it organized. If old memory is empty, just summarize the new facts. Return the final string only."""
+            merge_response = await model.generate_content_async(merge_prompt)
+            updated_memory = merge_response.text.strip()
+            
+            update_user_memory(current_user.id, updated_memory)
+            logger.info(f"[Chat] Updated continuous MongoDB memory for user {current_user.id}")
+            
+        else:
+            logger.info(f"[Chat] Message not important enough for memory storage.")
     except Exception as e:
-        logger.info(f"[Chat] Mem0 extraction non-critical error: {e}")
+        logger.info(f"[Chat] Memory extraction non-critical error: {e}")
 
     # 8. Stream using SSE (injecting session_id so frontend can lock onto it)
     async def event_stream():

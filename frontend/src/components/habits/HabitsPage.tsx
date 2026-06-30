@@ -20,6 +20,7 @@ interface Habit {
   progress: boolean[]; // 7 days
   streak: number;
   completed_dates: string[];
+  skip_days: number[];
 }
 
 export default function HabitsPage() {
@@ -60,6 +61,7 @@ export default function HabitsPage() {
       progress: progress,
       streak: backendHabit.current_streak || 0,
       completed_dates: backendHabit.completed_dates || [],
+      skip_days: backendHabit.skip_days || [],
     };
   };
 
@@ -160,6 +162,7 @@ export default function HabitsPage() {
         name: habitData.name,
         description: habitData.category,
         color: habitData.color,
+        skip_days: habitData.skip_days || [],
       };
 
       const url = habitToEdit ? `http://127.0.0.1:8000/api/habits/${habitData.id}` : "http://127.0.0.1:8000/api/habits/";

@@ -189,3 +189,36 @@ def delete_chat_session(session_id: str, user_id: int = 1) -> bool:
         return False
 
 
+def get_user_memory(user_id: int) -> str:
+    """Fetches the single, continuous memory string for a user."""
+    db = get_mongo_db()
+    if db is None:
+        return ""
+    try:
+        mem_doc = db["user_memories"].find_one({"user_id": user_id})
+        if mem_doc and "memory_text" in mem_doc:
+            return mem_doc["memory_text"]
+    except Exception as e:
+        print(f"[MongoDB Service] Error fetching user memory: {e}")
+    return ""
+
+
+def update_user_memory(user_id: int, new_memory_text: str) -> bool:
+    """Overwrites the continuous memory string for a user."""
+    db = get_mongo_db()
+    if db is None:
+        return False
+    try:
+        db["user_memories"].update_one(
+            {"user_id": user_id},
+            {"$set": {
+                "memory_text": new_memory_text,
+                "updated_at": datetime.datetime.utcnow()
+            }},
+            upsert=True
+        )
+        print(f"[MongoDB Service] Updated continuous memory for user {user_id}")
+        return True
+    except Exception as e:
+        print(f"[MongoDB Service] Error updating user memory: {e}")
+        return False
