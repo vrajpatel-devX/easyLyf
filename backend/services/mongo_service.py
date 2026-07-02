@@ -13,6 +13,17 @@ from bson import ObjectId
 from dotenv import load_dotenv
 from pymongo import MongoClient
 
+# Configure dnspython to use fast public DNS to bypass slow local router/DNS timeouts
+try:
+    import dns.resolver
+    dns.resolver.default_resolver = dns.resolver.Resolver(configure=False)
+    dns.resolver.default_resolver.nameservers = ['8.8.8.8', '1.1.1.1']
+    dns.resolver.default_resolver.timeout = 2.0
+    dns.resolver.default_resolver.lifetime = 2.0
+    print("[MongoDB Service] DNS Resolver configured to use public DNS servers (8.8.8.8, 1.1.1.1).")
+except Exception as dns_err:
+    print(f"[MongoDB Service] Could not configure custom DNS resolver: {dns_err}")
+
 load_dotenv()
 
 MONGO_API_KEY = os.getenv("MONGO_API_KEY")
@@ -42,7 +53,7 @@ def get_mongo_db():
 
 # ──────────────────────── Operations ────────────────────────
 
-def create_chat_session(title: str = "New Chat", user_id: int = 1) -> str:
+def create_chat_session(title: str = "New Chat", user_id: str = "1") -> str:
     """Creates a new chat session (thread) and returns the session ID."""
     db = get_mongo_db()
     if db is None:
@@ -60,7 +71,7 @@ def create_chat_session(title: str = "New Chat", user_id: int = 1) -> str:
     return str(result.inserted_id)
 
 
-def save_message_to_mongo(session_id: str, role: str, message: str, user_id: int = 1) -> bool:
+def save_message_to_mongo(session_id: str, role: str, message: str, user_id: str = "1") -> bool:
     """Appends a user or assistant message to an existing chat session."""
     db = get_mongo_db()
     if db is None:
@@ -91,7 +102,7 @@ def save_message_to_mongo(session_id: str, role: str, message: str, user_id: int
     return True
 
 
-def get_recent_chat_sessions(user_id: int = 1, limit: int = 20) -> list[dict]:
+def get_recent_chat_sessions(user_id: str = "1", limit: int = 20) -> list[dict]:
     """Fetches a list of recent chat sessions grouped or sorted by update time."""
     db = get_mongo_db()
     if db is None:
@@ -114,7 +125,7 @@ def get_recent_chat_sessions(user_id: int = 1, limit: int = 20) -> list[dict]:
     return result
 
 
-def get_session_messages(session_id: str, user_id: int = 1) -> list[dict]:
+def get_session_messages(session_id: str, user_id: str = "1") -> list[dict]:
     """Returns the full list of messages inside a specific session."""
     db = get_mongo_db()
     if db is None:
@@ -129,7 +140,7 @@ def get_session_messages(session_id: str, user_id: int = 1) -> list[dict]:
     return []
 
 
-def search_chat_messages(query_str: str, user_id: int = 1) -> list[dict]:
+def search_chat_messages(query_str: str, user_id: str = "1") -> list[dict]:
     """Searches across messages in all chat sessions matching the query string."""
     db = get_mongo_db()
     if db is None:
@@ -156,7 +167,7 @@ def search_chat_messages(query_str: str, user_id: int = 1) -> list[dict]:
     return matches
 
 
-def update_chat_session_title(session_id: str, new_title: str, user_id: int = 1) -> bool:
+def update_chat_session_title(session_id: str, new_title: str, user_id: str = "1") -> bool:
     """Updates the title of a specific chat session."""
     db = get_mongo_db()
     if db is None:
@@ -172,7 +183,7 @@ def update_chat_session_title(session_id: str, new_title: str, user_id: int = 1)
         return False
 
 
-def delete_chat_session(session_id: str, user_id: int = 1) -> bool:
+def delete_chat_session(session_id: str, user_id: str = "1") -> bool:
     """Soft deletes a specific chat session by setting is_deleted = True."""
     db = get_mongo_db()
     if db is None:
@@ -189,7 +200,7 @@ def delete_chat_session(session_id: str, user_id: int = 1) -> bool:
         return False
 
 
-def get_user_memory(user_id: int) -> str:
+def get_user_memory(user_id: str) -> str:
     """Fetches the single, continuous memory string for a user."""
     db = get_mongo_db()
     if db is None:
@@ -203,7 +214,7 @@ def get_user_memory(user_id: int) -> str:
     return ""
 
 
-def update_user_memory(user_id: int, new_memory_text: str) -> bool:
+def update_user_memory(user_id: str, new_memory_text: str) -> bool:
     """Overwrites the continuous memory string for a user."""
     db = get_mongo_db()
     if db is None:

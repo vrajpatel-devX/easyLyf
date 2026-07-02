@@ -6,7 +6,7 @@ class FinanceCategory(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, default=1)
-    name = Column(String, unique=True, nullable=False)
+    name = Column(String, nullable=False)
     icon = Column(String, nullable=True)
 
 class PaymentMethod(Base):
@@ -14,5 +14,5 @@ class PaymentMethod(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, default=1)
-    name = Column(String, unique=True, nullable=False)
+    name = Column(String, nullable=False)
     icon = Column(String, nullable=True)

@@ -141,7 +141,7 @@ class MemoryUpdateBody(BaseModel):
 @router.get("/memories")
 def list_memories(current_user: User = Depends(get_current_user)):
     """Get all Mem0 memories for the current user."""
-    mem_user_id = f"user_{current_user.id}"
+    mem_user_id = current_user.uuid
     memories = get_all_memories(user_id=mem_user_id)
     return {"memories": memories}
 
@@ -149,7 +149,7 @@ def list_memories(current_user: User = Depends(get_current_user)):
 @router.post("/memories/add")
 def add_new_memory(body: MemoryUpdateBody, current_user: User = Depends(get_current_user)):
     """Manually add a memory."""
-    mem_user_id = f"user_{current_user.id}"
+    mem_user_id = current_user.uuid
     result = add_memory([{"role": "user", "content": f"User instructed to remember: {body.text}"}], user_id=mem_user_id)
     if not result:
         raise HTTPException(status_code=500, detail="Failed to add memory")
@@ -177,7 +177,7 @@ def remove_memory(memory_id: str, current_user: User = Depends(get_current_user)
 @router.delete("/memories")
 def clear_memories(current_user: User = Depends(get_current_user)):
     """Delete ALL memories for the current user."""
-    mem_user_id = f"user_{current_user.id}"
+    mem_user_id = current_user.uuid
     delete_all_memories(user_id=mem_user_id)
     return {"message": "All memories cleared"}
 

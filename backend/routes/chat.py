@@ -52,24 +52,24 @@ async def chat(request: ChatRequest, db: Session = Depends(get_db), current_user
     if not session_id:
         # Generate initial title from first few words
         title = user_message[:30] + "..." if len(user_message) > 30 else user_message
-        session_id = create_chat_session(title=title, user_id=current_user.id)
+        session_id = create_chat_session(title=title, user_id=current_user.uuid)
 
     # 2. Save user message to MongoDB Session
-    save_message_to_mongo(session_id, role="user", message=user_message, user_id=current_user.id)
+    save_message_to_mongo(session_id, role="user", message=user_message, user_id=current_user.uuid)
 
     # 3. Load last 10 messages from this specific MongoDB Session for Gemini context
-    recent_msgs = get_session_messages(session_id, user_id=current_user.id)
+    recent_msgs = get_session_messages(session_id, user_id=current_user.uuid)
     # Get last 10 turns
     recent_msgs = recent_msgs[-10:]
     history = [{"role": msg["role"], "content": msg["content"]} for msg in recent_msgs]
 
     # 4. Fetch relevant long-term memories from Mem0 + MongoDB continuous memory
-    mem_user_id = f"user_{current_user.id}"
+    mem_user_id = current_user.uuid
     relevant_memories = search_memory(user_message, user_id=mem_user_id, limit=5)
     
     # Load continuous MongoDB memory
     from services.mongo_service import get_user_memory
-    continuous_memory = get_user_memory(current_user.id)
+    continuous_memory = get_user_memory(current_user.uuid)
 
     # Combine both memory sources
     memory_texts = []
@@ -107,7 +107,7 @@ async def chat(request: ChatRequest, db: Session = Depends(get_db), current_user
 
     # 6. Save assistant reply to MongoDB
     if "Sorry, I encountered an error" not in ai_reply:
-        save_message_to_mongo(session_id, role="assistant", message=ai_reply, user_id=current_user.id)
+        save_message_to_mongo(session_id, role="assistant", message=ai_reply, user_id=current_user.uuid)
 
     # 7. Add turn to Mem0 asynchronously (and update continuous MongoDB memory)
     try:
@@ -132,7 +132,7 @@ async def chat(request: ChatRequest, db: Session = Depends(get_db), current_user
             logger.info(f"[Chat] Stored important memory in Mem0 for {mem_user_id}")
             
             # 7b. Continuous MongoDB memory
-            old_memory = get_user_memory(current_user.id)
+            old_memory = get_user_memory(current_user.uuid)
             merge_prompt = f"""You are a memory manager. Here is the user's existing memory summary:
 {old_memory}
 
@@ -144,8 +144,8 @@ Extract only the new important facts from this exchange and merge them into the 
             merge_response = await model.generate_content_async(merge_prompt)
             updated_memory = merge_response.text.strip()
             
-            update_user_memory(current_user.id, updated_memory)
-            logger.info(f"[Chat] Updated continuous MongoDB memory for user {current_user.id}")
+            update_user_memory(current_user.uuid, updated_memory)
+            logger.info(f"[Chat] Updated continuous MongoDB memory for user {current_user.uuid}")
             
         else:
             logger.info(f"[Chat] Message not important enough for memory storage.")
@@ -180,21 +180,21 @@ Extract only the new important facts from this exchange and merge them into the 
 @router.get("/sessions")
 def get_sessions(current_user: User = Depends(get_current_user)):
     """Fetches all recent chat session headers for the sidebar list."""
-    sessions = get_recent_chat_sessions(user_id=current_user.id)
+    sessions = get_recent_chat_sessions(user_id=current_user.uuid)
     return {"success": True, "sessions": sessions}
 
 
 @router.post("/sessions")
 def create_session(title: str = Query("New Chat"), current_user: User = Depends(get_current_user)):
     """Manually creates a new chat session."""
-    session_id = create_chat_session(title=title, user_id=current_user.id)
+    session_id = create_chat_session(title=title, user_id=current_user.uuid)
     return {"success": True, "session_id": session_id}
 
 
 @router.get("/session/{session_id}")
 def get_session_history(session_id: str, current_user: User = Depends(get_current_user)):
     """Loads all historic messages of a specific conversation session."""
-    messages = get_session_messages(session_id, user_id=current_user.id)
+    messages = get_session_messages(session_id, user_id=current_user.uuid)
     formatted = []
     for msg in messages:
         formatted.append({
@@ -209,21 +209,21 @@ def get_session_history(session_id: str, current_user: User = Depends(get_curren
 @router.put("/session/{session_id}")
 def rename_session(session_id: str, title: str = Query(..., description="The new title for the session"), current_user: User = Depends(get_current_user)):
     """Renames an existing chat session."""
-    success = update_chat_session_title(session_id, new_title=title, user_id=current_user.id)
+    success = update_chat_session_title(session_id, new_title=title, user_id=current_user.uuid)
     return {"success": success, "message": "Session renamed successfully" if success else "Failed to rename session"}
 
 
 @router.delete("/session/{session_id}")
 def delete_session(session_id: str, current_user: User = Depends(get_current_user)):
     """Deletes a specific chat session."""
-    success = delete_chat_session(session_id, user_id=current_user.id)
+    success = delete_chat_session(session_id, user_id=current_user.uuid)
     return {"success": success, "message": "Session deleted successfully" if success else "Failed to delete session"}
 
 
 @router.get("/search")
 def search_chats(q: str = Query(..., description="Query string to search in message text"), current_user: User = Depends(get_current_user)):
     """Searches matching words/topics inside all chat histories."""
-    results = search_chat_messages(q, user_id=current_user.id)
+    results = search_chat_messages(q, user_id=current_user.uuid)
     return {"success": True, "results": results}
 
 
