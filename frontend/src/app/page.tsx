@@ -11,6 +11,7 @@ import HabitsPage from "@/components/habits/HabitsPage";
 import GoalsPage from "@/components/goals/GoalsPage";
 import ProfilePage from "@/components/profile/ProfilePage";
 import Sidebar from "@/components/layout/Sidebar";
+import { useReminderNotifications } from "@/hooks/useReminderNotifications";
 
 type PageType = "chat" | "tasks" | "reminders" | "calendar" | "finance" | "notes" | "habits" | "goals" | "profile";
 
@@ -18,6 +19,8 @@ export default function Home() {
   const [activePage, setActivePage] = useState<PageType>("chat");
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+
+  useReminderNotifications();
 
   useEffect(() => {
     const token = localStorage.getItem("token");

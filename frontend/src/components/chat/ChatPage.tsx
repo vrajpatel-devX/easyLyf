@@ -111,6 +111,9 @@ export default function ChatPage() {
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  // Session id we adopted mid-stream — reloading its history would clobber the
+  // reply still being streamed into the list, so the load effect skips it once.
+  const skipNextLoadRef = useRef<string | null>(null);
 
   // Auto-resize textarea
   useEffect(() => {
@@ -128,6 +131,10 @@ export default function ChatPage() {
   // Load history when session changes
   useEffect(() => {
     if (currentSessionId) {
+      if (skipNextLoadRef.current === currentSessionId) {
+        skipNextLoadRef.current = null;
+        return;
+      }
       loadSessionHistory(currentSessionId);
     } else {
       setMessages([]);
@@ -137,6 +144,14 @@ export default function ChatPage() {
   const loadSessionHistory = async (sessionId: string) => {
     try {
       const res = await apiFetch(`${API_BASE}/api/chat/session/${sessionId}`);
+      if (res.status === 404) {
+        // Session no longer exists for this account (e.g. stale id kept in
+        // localStorage after the user record was recreated). Drop it and start fresh.
+        console.warn("Stale chat session id discarded:", sessionId);
+        setCurrentSessionId(null);
+        setMessages([]);
+        return;
+      }
       const data = await res.json();
       if (Array.isArray(data)) {
         setMessages(
@@ -361,13 +376,17 @@ export default function ChatPage() {
           const data = JSON.parse(line.slice(6));
 
           if (data.type === "session") {
-            // Lock current session ID so subsequent inputs go to the same thread
-            if (!currentSessionId) {
+            // Always adopt the id the server actually saved under — it may differ
+            // from the one we sent if ours turned out to be stale.
+            if (data.session_id && data.session_id !== currentSessionId) {
+              skipNextLoadRef.current = data.session_id;
               setCurrentSessionId(data.session_id);
             }
           } else if (data.type === "tool") {
             toolUsed = data.tool;
             toolResult = data.result;
+          } else if (data.type === "warning") {
+            console.warn("Chat storage warning:", data.message);
           } else if (data.type === "text") {
             assistantContent += data.content;
             setMessages((prev) =>
@@ -483,7 +502,8 @@ export default function ChatPage() {
             const data = JSON.parse(line.slice(6));
 
             if (data.type === "session") {
-              if (!currentSessionId) {
+              if (data.session_id && data.session_id !== currentSessionId) {
+                skipNextLoadRef.current = data.session_id;
                 setCurrentSessionId(data.session_id);
               }
             } else if (data.type === "plan") {

@@ -7,6 +7,7 @@ interface UserProfile {
   id: number;
   name: string;
   email: string;
+  phone: string;
   is_active: boolean;
   created_at: string | null;
   updated_at: string | null;
@@ -63,6 +64,7 @@ export default function ProfilePage() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [editName, setEditName] = useState("");
   const [editEmail, setEditEmail] = useState("");
+  const [editPhone, setEditPhone] = useState("");
   const [showPwSection, setShowPwSection] = useState(false);
   const [currentPw, setCurrentPw] = useState("");
   const [newPw, setNewPw] = useState("");
@@ -84,7 +86,7 @@ export default function ProfilePage() {
     const res = await apiFetch("/auth/me");
     if (res.ok) {
       const d = await res.json();
-      setProfile(d); setEditName(d.name); setEditEmail(d.email);
+      setProfile(d); setEditName(d.name); setEditEmail(d.email); setEditPhone(d.phone || "");
     }
   };
 
@@ -123,6 +125,14 @@ export default function ProfilePage() {
     const payload: Record<string, string> = {};
     if (editName !== profile?.name) payload.name = editName;
     if (editEmail !== profile?.email) payload.email = editEmail;
+    if (editPhone !== profile?.phone) {
+      if (!/^\+?[1-9]\d{7,14}$/.test(editPhone.trim())) {
+        flash("err", "Enter a valid phone number with country code, e.g. +919876543210");
+        setIsSaving(false);
+        return;
+      }
+      payload.phone = editPhone.trim();
+    }
     if (showPwSection && newPw) {
       if (newPw !== confirmPw) { flash("err", "Passwords don't match"); setIsSaving(false); return; }
       if (newPw.length < 6) { flash("err", "Password must be at least 6 characters"); setIsSaving(false); return; }
@@ -133,7 +143,7 @@ export default function ProfilePage() {
     const res = await apiFetch("/auth/me", { method: "PUT", body: JSON.stringify(payload) });
     if (res.ok) {
       const d = await res.json();
-      setProfile(d); setEditName(d.name); setEditEmail(d.email);
+      setProfile(d); setEditName(d.name); setEditEmail(d.email); setEditPhone(d.phone || "");
       setCurrentPw(""); setNewPw(""); setConfirmPw(""); setShowPwSection(false);
       flash("ok", "Saved successfully!");
     } else {
@@ -207,7 +217,7 @@ export default function ProfilePage() {
                 </div>
               </div>
 
-              {[{ label: "Full Name", value: editName, onChange: setEditName, type: "text" }, { label: "Email Address", value: editEmail, onChange: setEditEmail, type: "email" }].map(field => (
+              {[{ label: "Full Name", value: editName, onChange: setEditName, type: "text" }, { label: "Email Address", value: editEmail, onChange: setEditEmail, type: "email" }, { label: "Phone Number", value: editPhone, onChange: setEditPhone, type: "tel" }].map(field => (
                 <div key={field.label} style={{ marginBottom: 18 }}>
                   <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#64748b", marginBottom: 7, textTransform: "uppercase", letterSpacing: "0.6px" }}>{field.label}</label>
                   <input type={field.type} value={field.value} onChange={e => field.onChange(e.target.value)} style={inputStyle}

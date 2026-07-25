@@ -9,6 +9,7 @@ export default function AuthPage() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
   const [agreeTerms, setAgreeTerms] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -31,12 +32,18 @@ export default function AuthPage() {
       setIsLoading(false);
       return;
     }
-    
+
+    if (!isLogin && !/^\+?[1-9]\d{7,14}$/.test(phone.trim())) {
+      setError("Enter a valid phone number with country code, e.g. +919876543210");
+      setIsLoading(false);
+      return;
+    }
+
     try {
       const endpoint = isLogin ? '/auth/login' : '/auth/register';
-      const payload = isLogin 
+      const payload = isLogin
         ? { email, password }
-        : { name, email, password };
+        : { name, email, password, phone: phone.trim() };
         
       const response = await fetch(`http://127.0.0.1:8000${endpoint}`, {
         method: 'POST',
@@ -156,6 +163,27 @@ export default function AuthPage() {
                   onChange={(e) => setName(e.target.value)}
                   style={inputStyle}
                   placeholder="Enter your full name"
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Phone - Sign Up only */}
+          {!isLogin && (
+            <div style={{ marginBottom: '14px' }}>
+              <label htmlFor="phone" style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#fff', marginBottom: '6px' }}>
+                Phone Number
+              </label>
+              <div style={inputWrapperStyle}>
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.362 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.338 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                <input
+                  id="phone"
+                  type="tel"
+                  required
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  style={inputStyle}
+                  placeholder="+919876543210"
                 />
               </div>
             </div>

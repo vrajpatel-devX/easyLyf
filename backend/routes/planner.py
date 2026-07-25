@@ -4,7 +4,7 @@ import os
 from services.auth_service import get_current_user
 from models.user import User
 from datetime import datetime, timedelta
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from dotenv import load_dotenv
@@ -14,7 +14,7 @@ import google.generativeai as genai
 
 from db import get_db
 from models import Task, Reminder, Event, Category, Transaction, Habit, Goal
-from services.mongo_service import create_chat_session, save_message_to_mongo
+from services.mongo_service import create_chat_session, save_message_to_mongo, MongoUnavailableError
 
 load_dotenv()
 genai.configure(api_key=os.getenv("GEMINI_API_KEY"))
@@ -207,10 +207,14 @@ async def plan_my_day(request: Optional[PlannerRequest] = None, db: Session = De
     """
     # 1. Handle session and store user message
     session_id = request.session_id if request else None
-    if not session_id:
-        session_id = create_chat_session(title="Day Planner", user_id=current_user.id)
-    
-    save_message_to_mongo(session_id, role="user", message="Plan my day", user_id=current_user.id)
+    try:
+        if not session_id:
+            session_id = create_chat_session(title="Day Planner", user_id=current_user.uuid)
+
+        session_id = save_message_to_mongo(session_id, role="user", message="Plan my day", user_id=current_user.uuid)
+    except MongoUnavailableError as e:
+        print(f"[Planner] Mongo unavailable, cannot start/save session: {e}")
+        raise HTTPException(status_code=503, detail="Chat storage is temporarily unavailable. Please try again in a moment.")
 
     # 2. Fetch everything
     user_data = _fetch_all_user_data(db, current_user)
@@ -304,9 +308,12 @@ Create an optimized day plan. Respond with ONLY valid JSON."""
             clean_text = "\n".join(lines)
 
         plan_data = json.loads(clean_text)
-        
+
         # Save to DB
-        save_message_to_mongo(session_id, role="assistant", message=json.dumps(plan_data), user_id=current_user.id)
+        try:
+            save_message_to_mongo(session_id, role="assistant", message=json.dumps(plan_data), user_id=current_user.uuid)
+        except MongoUnavailableError as e:
+            print(f"[Planner] Mongo unavailable, could not save plan to history: {e}")
 
         # 4. Stream response via SSE
         async def event_stream():

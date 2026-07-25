@@ -28,13 +28,17 @@ def register_user(user_in: UserCreate, db: Session = Depends(get_db)):
     new_user = User(
         name=user_in.name,
         email=user_in.email,
+        phone=user_in.phone,
         hashed_password=hashed_password
     )
     db.add(new_user)
     db.commit()
     db.refresh(new_user)
 
-    # Seed default categories for this new user
+    # Seed default categories for this new user.
+    # Seeding is idempotent: dropping the users table restarts the id sequence, so a
+    # fresh registration can reuse an id whose seed rows were left behind. Without
+    # these existence checks that leftover set gets duplicated on every re-register.
     from models import Category, FinanceCategory, PaymentMethod
     default_categories = [
         {"name": "Casual",   "color": "#3b82f6", "module": "calendar"},
@@ -45,16 +49,33 @@ def register_user(user_in: UserCreate, db: Session = Depends(get_db)):
         {"name": "Ideas",    "color": "#22c55e", "module": "notes"},
         {"name": "Tasks",    "color": "#3b82f6", "module": "notes"},
     ]
+    existing_cats = {
+        (name, module)
+        for name, module in db.query(Category.name, Category.module)
+                              .filter(Category.user_id == new_user.id).all()
+    }
     for cat in default_categories:
+        if (cat["name"], cat["module"]) in existing_cats:
+            continue
         db.add(Category(name=cat["name"], color=cat["color"], module=cat["module"], user_id=new_user.id))
 
     # Seed default Finance Categories
+    existing_fin = {
+        n for (n,) in db.query(FinanceCategory.name)
+                        .filter(FinanceCategory.user_id == new_user.id).all()
+    }
     for name in ["Food", "Transport", "Bills", "Salary", "Shopping", "Entertainment", "Other"]:
-        db.add(FinanceCategory(name=name, user_id=new_user.id))
+        if name not in existing_fin:
+            db.add(FinanceCategory(name=name, user_id=new_user.id))
 
     # Seed default Payment Methods
+    existing_pm = {
+        n for (n,) in db.query(PaymentMethod.name)
+                        .filter(PaymentMethod.user_id == new_user.id).all()
+    }
     for name in ["UPI", "Cash", "Card", "Bank Transfer"]:
-        db.add(PaymentMethod(name=name, user_id=new_user.id))
+        if name not in existing_pm:
+            db.add(PaymentMethod(name=name, user_id=new_user.id))
 
     db.commit()
     
@@ -111,6 +132,10 @@ def update_profile(
         if existing:
             raise HTTPException(status_code=400, detail="Email already in use")
         current_user.email = profile_in.email
+
+    # Update phone
+    if profile_in.phone is not None:
+        current_user.phone = profile_in.phone
 
     # Update password (requires current password verification)
     if profile_in.new_password:

@@ -30,7 +30,8 @@ export default function ChatSidebar({
   const [hoveredBtn, setHoveredBtn] = useState<string | null>(null);
   const [hoveredChat, setHoveredChat] = useState<string | null>(null);
   const [sessions, setSessions] = useState<ChatSession[]>([]);
-  
+  const [sessionsError, setSessionsError] = useState<string | null>(null);
+
   // Edit & Delete Action Menu States
   const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -53,12 +54,18 @@ export default function ChatSidebar({
   const fetchSessions = async () => {
     try {
       const res = await apiFetch("http://127.0.0.1:8000/api/chat/sessions");
+      if (!res.ok) {
+        setSessionsError("Couldn't load chat history — storage is temporarily unavailable.");
+        return;
+      }
       const data = await res.json();
       if (data.success && data.sessions) {
         setSessions(data.sessions);
+        setSessionsError(null);
       }
     } catch (e) {
       console.error("Failed to load MongoDB chat sessions", e);
+      setSessionsError("Couldn't load chat history — check your connection.");
     }
   };
 
@@ -248,7 +255,9 @@ export default function ChatSidebar({
         }}>Recent Chats</h3>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          {sessions.length === 0 ? (
+          {sessionsError ? (
+            <div style={{ padding: '0 8px', fontSize: 13, color: '#f87171' }}>{sessionsError}</div>
+          ) : sessions.length === 0 ? (
             <div style={{ padding: '0 8px', fontSize: 13, color: '#6b7280' }}>No recent chats</div>
           ) : (
             sessions.map((session) => {

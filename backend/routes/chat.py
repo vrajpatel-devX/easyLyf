@@ -29,6 +29,7 @@ from services.mongo_service import (
     search_chat_messages,
     update_chat_session_title,
     delete_chat_session,
+    MongoUnavailableError,
 )
 
 router = APIRouter(prefix="/api/chat", tags=["Chat"])
@@ -49,16 +50,22 @@ async def chat(request: ChatRequest, db: Session = Depends(get_db), current_user
     session_id = request.session_id
 
     # 1. If no session is active or passed, create a new one in MongoDB
-    if not session_id:
-        # Generate initial title from first few words
-        title = user_message[:30] + "..." if len(user_message) > 30 else user_message
-        session_id = create_chat_session(title=title, user_id=current_user.uuid)
+    try:
+        if not session_id:
+            # Generate initial title from first few words
+            title = user_message[:30] + "..." if len(user_message) > 30 else user_message
+            session_id = create_chat_session(title=title, user_id=current_user.uuid)
 
-    # 2. Save user message to MongoDB Session
-    save_message_to_mongo(session_id, role="user", message=user_message, user_id=current_user.uuid)
+        # 2. Save user message to MongoDB Session (returned id may differ if the
+        # incoming session_id was stale/invalid — always trust the returned value)
+        session_id = save_message_to_mongo(session_id, role="user", message=user_message, user_id=current_user.uuid)
+    except MongoUnavailableError as e:
+        logger.error(f"[Chat] Mongo unavailable, cannot start/save session: {e}")
+        raise HTTPException(status_code=503, detail="Chat storage is temporarily unavailable. Please try again in a moment.")
 
     # 3. Load last 10 messages from this specific MongoDB Session for Gemini context
-    recent_msgs = get_session_messages(session_id, user_id=current_user.uuid)
+    # (session_id is guaranteed valid here — step 2 recreates it if it was stale)
+    recent_msgs = get_session_messages(session_id, user_id=current_user.uuid) or []
     # Get last 10 turns
     recent_msgs = recent_msgs[-10:]
     history = [{"role": msg["role"], "content": msg["content"]} for msg in recent_msgs]
@@ -106,8 +113,13 @@ async def chat(request: ChatRequest, db: Session = Depends(get_db), current_user
     ai_reply = ai_result["reply"]
 
     # 6. Save assistant reply to MongoDB
+    storage_warning = None
     if "Sorry, I encountered an error" not in ai_reply:
-        save_message_to_mongo(session_id, role="assistant", message=ai_reply, user_id=current_user.uuid)
+        try:
+            session_id = save_message_to_mongo(session_id, role="assistant", message=ai_reply, user_id=current_user.uuid)
+        except MongoUnavailableError as e:
+            logger.error(f"[Chat] Mongo unavailable, could not save assistant reply: {e}")
+            storage_warning = "This reply couldn't be saved to chat history — it may not appear after reloading."
 
     # 7. Add turn to Mem0 asynchronously (and update continuous MongoDB memory)
     try:
@@ -163,6 +175,9 @@ Extract only the new important facts from this exchange and merge them into the 
         if ai_result.get("tool_used"):
             yield f"data: {json.dumps({'type': 'tool', 'tool': ai_result['tool_used'], 'result': ai_result['tool_result']})}\n\n"
 
+        if storage_warning:
+            yield f"data: {json.dumps({'type': 'warning', 'message': storage_warning})}\n\n"
+
         # Stream text words
         words = ai_reply.split(" ")
         for i, word in enumerate(words):
@@ -180,7 +195,11 @@ Extract only the new important facts from this exchange and merge them into the 
 @router.get("/sessions")
 def get_sessions(current_user: User = Depends(get_current_user)):
     """Fetches all recent chat session headers for the sidebar list."""
-    sessions = get_recent_chat_sessions(user_id=current_user.uuid)
+    try:
+        sessions = get_recent_chat_sessions(user_id=current_user.uuid)
+    except MongoUnavailableError as e:
+        logger.error(f"[Chat] Mongo unavailable, cannot fetch sessions: {e}")
+        raise HTTPException(status_code=503, detail="Chat storage is temporarily unavailable. Please try again in a moment.")
     return {"success": True, "sessions": sessions}
 
 
@@ -194,7 +213,17 @@ def create_session(title: str = Query("New Chat"), current_user: User = Depends(
 @router.get("/session/{session_id}")
 def get_session_history(session_id: str, current_user: User = Depends(get_current_user)):
     """Loads all historic messages of a specific conversation session."""
-    messages = get_session_messages(session_id, user_id=current_user.uuid)
+    try:
+        messages = get_session_messages(session_id, user_id=current_user.uuid)
+    except MongoUnavailableError as e:
+        logger.error(f"[Chat] Mongo unavailable, cannot load session {session_id}: {e}")
+        raise HTTPException(status_code=503, detail="Chat storage is temporarily unavailable. Please try again in a moment.")
+
+    if messages is None:
+        # Stale/foreign session id — tell the client so it can drop it instead of
+        # silently rendering an empty thread it can never write to.
+        raise HTTPException(status_code=404, detail="Chat session not found.")
+
     formatted = []
     for msg in messages:
         formatted.append({

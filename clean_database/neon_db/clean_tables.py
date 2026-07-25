@@ -20,17 +20,25 @@ if not DATABASE_URL:
     sys.exit(1)
 
 # List of tables to drop (you can add or remove table names from this array)
+#
+# NOTE: keep the per-user seed tables (categories / finance_categories /
+# payment_methods) in here alongside "users". Dropping "users" restarts the id
+# sequence, so the next registration reuses id=1 and auth.py seeds a *second*
+# set of defaults against the leftover rows — that is what produced the
+# duplicated "Casual / Work / Personal / Urgent" list in the calendar sidebar.
 TABLES_TO_DROP = [
-    # "tasks",
-    # "habits",
-    # "goals",
-    # "reminders",
-    # "transactions",
-    # "events",
-    # "notes",
-    # "conversations",
-    # "finance_meta",
-    # "users"
+    "tasks",
+    "habits",
+    "goals",
+    "reminders",
+    "transactions",
+    "events",
+    "notes",
+    "conversations",
+    "categories",
+    "finance_categories",
+    "payment_methods",
+    "users"
 ]
 
 if not TABLES_TO_DROP:

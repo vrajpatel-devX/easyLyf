@@ -5,6 +5,7 @@ import logging
 
 from db import engine, SessionLocal
 from models import Reminder
+from models.user import User
 from services.notification_service import send_whatsapp_message
 
 # Configure logging
@@ -27,9 +28,11 @@ def check_and_fire_reminders():
         for reminder in due_reminders:
             logger.info(f"Firing reminder: {reminder.title} (ID: {reminder.id})")
             
-            # 1. Send WhatsApp
+            # 1. Send WhatsApp to the reminder owner's own phone number
             msg = reminder.description if reminder.description else "Time for your reminder!"
-            success = send_whatsapp_message(reminder.title, msg)
+            owner = db.query(User).filter(User.id == reminder.user_id).first()
+            to_number = owner.phone if owner and owner.phone else None
+            success = send_whatsapp_message(reminder.title, msg, to_number)
             
             if success:
                 # 2. Update status in DB

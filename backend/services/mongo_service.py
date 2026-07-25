@@ -32,6 +32,10 @@ _client = None
 _db = None
 
 
+class MongoUnavailableError(RuntimeError):
+    """Raised when MongoDB cannot be reached — callers must surface this, not swallow it."""
+
+
 def get_mongo_db():
     """Initializes and returns the MongoDB database instance safely."""
     global _client, _db
@@ -57,8 +61,8 @@ def create_chat_session(title: str = "New Chat", user_id: str = "1") -> str:
     """Creates a new chat session (thread) and returns the session ID."""
     db = get_mongo_db()
     if db is None:
-        return "fallback_session"
-    
+        raise MongoUnavailableError("MongoDB is unavailable — cannot create chat session")
+
     session = {
         "user_id": user_id,
         "title": title,
@@ -71,12 +75,17 @@ def create_chat_session(title: str = "New Chat", user_id: str = "1") -> str:
     return str(result.inserted_id)
 
 
-def save_message_to_mongo(session_id: str, role: str, message: str, user_id: str = "1") -> bool:
-    """Appends a user or assistant message to an existing chat session."""
+def save_message_to_mongo(session_id: str, role: str, message: str, user_id: str = "1") -> str:
+    """Appends a user or assistant message to an existing chat session.
+
+    Returns the session_id the message was actually saved under — if the given
+    session_id was invalid/stale, a new session is created and its id is returned.
+    Callers MUST use the returned id for subsequent calls instead of their original one.
+    """
     db = get_mongo_db()
     if db is None:
-        return False
-    
+        raise MongoUnavailableError("MongoDB is unavailable — cannot save chat message")
+
     # Verify/clean Session ID format
     try:
         query_id = ObjectId(session_id)
@@ -85,29 +94,42 @@ def save_message_to_mongo(session_id: str, role: str, message: str, user_id: str
         session_id = create_chat_session(title=message[:30] + "...", user_id=user_id)
         query_id = ObjectId(session_id)
 
-    new_msg = {
-        "id": str(ObjectId()),
-        "role": role,
-        "content": message,
-        "timestamp": datetime.datetime.utcnow()
-    }
-
-    db["chat_sessions"].update_one(
-        {"_id": query_id, "user_id": user_id},
-        {
-            "$push": {"messages": new_msg},
-            "$set": {"updated_at": datetime.datetime.utcnow()}
+    def _new_msg():
+        return {
+            "id": str(ObjectId()),
+            "role": role,
+            "content": message,
+            "timestamp": datetime.datetime.utcnow()
         }
-    )
-    return True
+
+    def _push(target_id):
+        return db["chat_sessions"].update_one(
+            {"_id": target_id, "user_id": user_id},
+            {
+                "$push": {"messages": _new_msg()},
+                "$set": {"updated_at": datetime.datetime.utcnow()}
+            }
+        )
+
+    result = _push(query_id)
+
+    # The id parsed fine but matched no document owned by this user — e.g. a stale
+    # session_id left in the client's localStorage after the user row (and its uuid)
+    # was recreated. Without this check the write silently vanishes.
+    if result.matched_count == 0:
+        print(f"[MongoDB Service] Session {session_id} not found for user {user_id}; creating a fresh session.")
+        session_id = create_chat_session(title=message[:30] + "...", user_id=user_id)
+        _push(ObjectId(session_id))
+
+    return session_id
 
 
 def get_recent_chat_sessions(user_id: str = "1", limit: int = 20) -> list[dict]:
     """Fetches a list of recent chat sessions grouped or sorted by update time."""
     db = get_mongo_db()
     if db is None:
-        return []
-    
+        raise MongoUnavailableError("MongoDB is unavailable — cannot fetch chat sessions")
+
     # Only fetch sessions that have not been soft deleted
     sessions = db["chat_sessions"].find(
         {"user_id": user_id, "is_deleted": {"$ne": True}},
@@ -125,19 +147,25 @@ def get_recent_chat_sessions(user_id: str = "1", limit: int = 20) -> list[dict]:
     return result
 
 
-def get_session_messages(session_id: str, user_id: str = "1") -> list[dict]:
-    """Returns the full list of messages inside a specific session."""
+def get_session_messages(session_id: str, user_id: str = "1") -> list[dict] | None:
+    """Returns the messages inside a session, or None if no such session exists for this user.
+
+    None (not []) means "session not found" — callers should treat that as a stale
+    session_id and start a fresh session rather than showing an empty thread.
+    """
     db = get_mongo_db()
     if db is None:
-        return []
-    
+        raise MongoUnavailableError("MongoDB is unavailable — cannot fetch session messages")
+
     try:
         session = db["chat_sessions"].find_one({"_id": ObjectId(session_id), "user_id": user_id})
-        if session and "messages" in session:
-            return session["messages"]
     except Exception as e:
         print(f"[MongoDB Service] Error fetching session messages: {e}")
-    return []
+        return None
+
+    if session is None:
+        return None
+    return session.get("messages", [])
 
 
 def search_chat_messages(query_str: str, user_id: str = "1") -> list[dict]:
