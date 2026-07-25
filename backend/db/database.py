@@ -3,9 +3,13 @@ from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, declarative_base
 
+from app_paths import get_default_sqlite_url
+
 load_dotenv()
 
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./easylyf.db")
+# Packaged app me relative path (./easylyf.db) galat folder me banta hai —
+# get_default_sqlite_url() hamesha writable absolute path deta hai.
+DATABASE_URL = os.getenv("DATABASE_URL") or get_default_sqlite_url()
 
 # For SQLite, we need connect_args to allow multi-threaded access
 if DATABASE_URL.startswith("sqlite"):

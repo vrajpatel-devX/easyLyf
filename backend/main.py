@@ -70,6 +70,9 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000", "http://127.0.0.1:3000", "http://localhost:3001", "http://127.0.0.1:3001"],
+    # Desktop app apna static server kisi bhi free port par utha sakta hai —
+    # localhost ke saare ports allow karo (backend sirf 127.0.0.1 par bind hota hai).
+    allow_origin_regex=r"^http://(localhost|127\.0\.0\.1)(:\d+)?$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

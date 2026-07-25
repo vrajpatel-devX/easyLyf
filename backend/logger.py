@@ -2,12 +2,10 @@ import logging
 import sys
 import os
 
-# Create a logs directory inside backend if it doesn't exist
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-LOG_DIR = os.path.join(BASE_DIR, "logs")
+from app_paths import get_log_dir
 
-if not os.path.exists(LOG_DIR):
-    os.makedirs(LOG_DIR)
+# Dev: backend/logs/  |  Packaged app: %APPDATA%/easyLyf/logs/ (writable)
+LOG_DIR = get_log_dir()
 
 LOG_FILE = os.path.join(LOG_DIR, "app.log")
 

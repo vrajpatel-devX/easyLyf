@@ -1,0 +1,70 @@
+{
+  "name": "easylyf-desktop",
+  "version": "1.0.0",
+  "description": "easyLyf — Personal AI Operating System (Windows desktop app)",
+  "main": "main.js",
+  "author": "Vraj",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dev": "cross-env EASYLYF_DEV_URL=http://localhost:3001 electron .",
+    "dist": "electron-builder",
+    "pack": "electron-builder --dir"
+  },
+  "devDependencies": {
+    "cross-env": "^7.0.3",
+    "electron": "^34.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.vraj.easylyf",
+    "productName": "easyLyf",
+    "copyright": "Copyright © 2026 Vraj",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "static-server.js",
+      "build/icon.ico"
+    ],
+    "extraResources": [
+      {
+        "from": "../frontend/out",
+        "to": "out"
+      },
+      {
+        "from": "../backend/dist/easylyf-backend",
+        "to": "backend"
+      },
+      {
+        "from": "../backend/.env",
+        "to": "backend/.env"
+      }
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "easyLyf",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico"
+    }
+  }
+}
