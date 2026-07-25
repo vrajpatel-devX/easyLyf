@@ -2,6 +2,7 @@
 
 import { apiFetch } from "@/lib/api";
 import { useState, useEffect, useCallback } from "react";
+import { useCachedFetch } from "@/lib/useCachedFetch";
 import CalendarSidebar from "./CalendarSidebar";
 import CalendarMain from "./CalendarMain";
 import CalendarModals from "./CalendarModals";
@@ -32,8 +33,6 @@ export interface Category {
 }
 
 export default function CalendarPage() {
-  const [events, setEvents] = useState<CalendarEvent[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
   const [currentDate, setCurrentDate] = useState(new Date());
   const [view, setView] = useState<"Month" | "Week" | "Day">("Month");
   const [showModal, setShowModal] = useState(false);
@@ -50,51 +49,39 @@ export default function CalendarPage() {
     category_id: undefined as number | undefined,
   });
 
-  const fetchEvents = useCallback(async () => {
-    try {
-      const res = await apiFetch(`${API_BASE}/api/calendar/events`);
-      if (res.ok) {
-        const data = await res.json();
-        setEvents(data);
-      }
-    } catch (err) {
-      console.error("Failed to fetch events:", err);
-    }
+  const fetchEventsRaw = useCallback(async (): Promise<CalendarEvent[]> => {
+    const res = await apiFetch(`${API_BASE}/api/calendar/events`);
+    if (!res.ok) throw new Error("Failed to fetch events");
+    return res.json();
   }, []);
 
-  const fetchCategories = useCallback(async () => {
-    try {
-      const res = await apiFetch(`${API_BASE}/api/categories/with-counts?module=calendar`);
-      if (res.ok) {
-        const data = await res.json();
-        setCategories(data);
-        return data;
-      }
-    } catch (err) {
-      console.error("Failed to fetch categories:", err);
-    }
+  const fetchCategoriesRaw = useCallback(async (): Promise<Category[]> => {
+    const res = await apiFetch(`${API_BASE}/api/categories/with-counts?module=calendar`);
+    if (!res.ok) throw new Error("Failed to fetch categories");
+    return res.json();
   }, []);
+
+  const { data: events = [], revalidate: fetchEvents } = useCachedFetch<CalendarEvent[]>("calendar-events", fetchEventsRaw);
+  const { data: categories = [], revalidate: fetchCategories } = useCachedFetch<Category[]>("calendar-categories", fetchCategoriesRaw);
 
   useEffect(() => {
-    const ensureCasualCategory = async (currentCats: Category[]) => {
-      if (currentCats.length === 0) {
-        try {
+    const ensureCasualCategory = async () => {
+      try {
+        const cats = await fetchCategoriesRaw();
+        if (cats.length === 0) {
           await apiFetch(`${API_BASE}/api/categories/`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ name: "Casual", color: "#3b82f6", module: "calendar" })
           });
           fetchCategories();
-        } catch (err) {
-          console.error("Failed to ensure Casual category:", err);
         }
+      } catch (err) {
+        console.error("Failed to ensure Casual category:", err);
       }
     };
 
-    fetchEvents();
-    fetchCategories().then((cats: any) => {
-      if (cats) ensureCasualCategory(cats);
-    });
+    ensureCasualCategory();
 
     // Auto-refresh every 5 seconds to catch AI changes
     const interval = setInterval(() => {
@@ -103,7 +90,7 @@ export default function CalendarPage() {
     }, 5000);
 
     return () => clearInterval(interval);
-  }, [fetchEvents, fetchCategories]);
+  }, [fetchCategoriesRaw, fetchEvents, fetchCategories]);
 
   const handlePrevMonth = () => {
     const d = new Date(currentDate);

@@ -1,7 +1,8 @@
 "use client";
 
 import { apiFetch } from "@/lib/api";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
+import { useCachedFetch } from "@/lib/useCachedFetch";
 import "./reminders.css";
 import "./reminders-mobile.css";
 
@@ -17,7 +18,6 @@ interface Reminder {
 }
 
 export default function RemindersPage() {
-  const [reminders, setReminders] = useState<Reminder[]>([]);
   const [filter, setFilter] = useState<"all" | "pending" | "sent">("all");
   const [showModal, setShowModal] = useState(false);
   const [isRepeatDropdownOpen, setIsRepeatDropdownOpen] = useState(false);
@@ -45,46 +45,41 @@ export default function RemindersPage() {
     { label: "S", value: 6 }
   ];
 
-  const fetchReminders = useCallback(async () => {
-    try {
-      const res = await apiFetch(`${API_BASE}/api/reminders/`);
-      if (res.ok) {
-        const data = await res.json();
-        setReminders(data);
-      }
-    } catch (err) {
-      console.error("Failed to fetch reminders:", err);
-    }
+  const fetchRemindersRaw = useCallback(async (): Promise<Reminder[]> => {
+    const res = await apiFetch(`${API_BASE}/api/reminders/`);
+    if (!res.ok) throw new Error("Failed to fetch reminders");
+    return res.json();
   }, []);
 
-  useEffect(() => {
-    fetchReminders();
-  }, [fetchReminders]);
+  const { data: reminders = [], revalidate: fetchReminders } = useCachedFetch<Reminder[]>("reminders", fetchRemindersRaw);
 
-  const handleCreateReminder = async () => {
+  const handleCreateReminder = () => {
     if (!newReminder.title.trim() || !newReminder.reminder_time) return;
-    try {
-      const payload = {
-        title: newReminder.title,
-        description: newReminder.description,
-        reminder_time: newReminder.reminder_time,
-        is_recurring: newReminder.repeat !== "None",
-        recurrence_rule: newReminder.repeat === "Custom" ? JSON.stringify(newReminder.custom_days) : newReminder.repeat,
-      };
 
-      const res = await apiFetch(`${API_BASE}/api/reminders/`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      if (res.ok) {
-        setNewReminder({ title: "", description: "", reminder_time: "", repeat: "None", custom_days: [] });
-        setShowModal(false);
+    const payload = {
+      title: newReminder.title,
+      description: newReminder.description,
+      reminder_time: newReminder.reminder_time,
+      is_recurring: newReminder.repeat !== "None",
+      recurrence_rule: newReminder.repeat === "Custom" ? JSON.stringify(newReminder.custom_days) : newReminder.repeat,
+    };
+
+    setNewReminder({ title: "", description: "", reminder_time: "", repeat: "None", custom_days: [] });
+    setShowModal(false);
+
+    apiFetch(`${API_BASE}/api/reminders/`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    })
+      .then((res) => {
+        if (!res.ok) throw new Error("Failed to create reminder");
         fetchReminders();
-      }
-    } catch (err) {
-      console.error("Failed to create reminder:", err);
-    }
+      })
+      .catch((err) => {
+        console.error("Failed to create reminder:", err);
+        window.alert("Failed to create reminder. Please try again.");
+      });
   };
 
   const deleteReminder = async (id: number) => {

@@ -41,49 +41,48 @@ export default function CalendarModals({
   onEditCategories
 }: CalendarModalsProps) {
 
-  const handleCreateEvent = async () => {
+  const handleCreateEvent = () => {
     if (!newEvent.title) return;
-    
-    let categoryId = newEvent.category_id;
 
-    // If no category is selected, use or create "Casual" (Blue)
-    if (!categoryId) {
-      const casualCat = categories.find(c => c.name.toLowerCase() === "casual");
-      if (casualCat) {
-        categoryId = casualCat.id;
-      } else {
-        try {
-          const catRes = await apiFetch(`${API_BASE}/api/categories/`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name: "Casual", color: "#3b82f6", module: "calendar" })
-          });
-          if (catRes.ok) {
-            const createdCat = await catRes.json();
-            categoryId = createdCat.id;
-            if (refreshCategoriesFn) refreshCategoriesFn();
-            fetchCategories();
+    const eventData = { ...newEvent };
+    setShowModal(false);
+
+    (async () => {
+      let categoryId = eventData.category_id;
+
+      try {
+        // If no category is selected, use or create "Casual" (Blue)
+        if (!categoryId) {
+          const casualCat = categories.find(c => c.name.toLowerCase() === "casual");
+          if (casualCat) {
+            categoryId = casualCat.id;
+          } else {
+            const catRes = await apiFetch(`${API_BASE}/api/categories/`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ name: "Casual", color: "#3b82f6", module: "calendar" })
+            });
+            if (catRes.ok) {
+              const createdCat = await catRes.json();
+              categoryId = createdCat.id;
+              if (refreshCategoriesFn) refreshCategoriesFn();
+              fetchCategories();
+            }
           }
-        } catch (err) {
-          console.error("Failed to create default Casual category:", err);
         }
-      }
-    }
 
-    try {
-      await apiFetch(`${API_BASE}/api/calendar/events`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...newEvent, category_id: categoryId })
-      });
-      setShowModal(false);
-      setTimeout(() => {
+        await apiFetch(`${API_BASE}/api/calendar/events`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...eventData, category_id: categoryId })
+        });
         fetchEvents();
         fetchCategories();
-      }, 500);
-    } catch (err) {
-      console.error("Failed to create event:", err);
-    }
+      } catch (err) {
+        console.error("Failed to create event:", err);
+        window.alert("Failed to create event. Please try again.");
+      }
+    })();
   };
 
   const modalStyle = {

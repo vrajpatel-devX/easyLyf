@@ -1,7 +1,8 @@
 "use client";
 
 import { apiFetch } from "@/lib/api";
-import { useState, useEffect, CSSProperties } from "react";
+import { useState, useCallback, CSSProperties } from "react";
+import { useCachedFetch } from "@/lib/useCachedFetch";
 import NotesHeader from "./NotesHeader";
 import NotesStats from "./NotesStats";
 import NotesGrid from "./NotesGrid";
@@ -12,72 +13,55 @@ import { Note, Category } from "./types";
 import "./notes-mobile.css";
 
 export default function NotesPage() {
-  const [notes, setNotes] = useState<Note[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
   const [editingNote, setEditingNote] = useState<Note | null>(null);
   const [hiddenCategories, setHiddenCategories] = useState<string[]>([]);
   const [selectedCategory, setSelectedCategory] = useState("All");
 
-  const fetchNotes = async () => {
-    try {
-      const response = await apiFetch("http://127.0.0.1:8000/api/notes/");
-      if (response.ok) {
-        const data = await response.json();
-        setNotes(data);
-      }
-    } catch (error) {
-      console.error("Error fetching notes:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchCategories = async () => {
-    try {
-      const response = await apiFetch("http://127.0.0.1:8000/api/categories/?module=notes");
-      if (response.ok) {
-        const data = await response.json();
-        setCategories(data);
-      }
-    } catch (error) {
-      console.error("Error fetching categories:", error);
-    }
-  };
-
-  useEffect(() => {
-    fetchNotes();
-    fetchCategories();
+  const fetchNotesRaw = useCallback(async (): Promise<Note[]> => {
+    const response = await apiFetch("http://127.0.0.1:8000/api/notes/");
+    if (!response.ok) throw new Error("Failed to fetch notes");
+    return response.json();
   }, []);
 
-  const handleSaveNote = async (noteData: any) => {
-    try {
-      const url = editingNote
-        ? `http://127.0.0.1:8000/api/notes/${editingNote.id}`
-        : "http://127.0.0.1:8000/api/notes/";
+  const fetchCategoriesRaw = useCallback(async (): Promise<Category[]> => {
+    const response = await apiFetch("http://127.0.0.1:8000/api/categories/?module=notes");
+    if (!response.ok) throw new Error("Failed to fetch categories");
+    return response.json();
+  }, []);
 
-      const method = editingNote ? "PUT" : "POST";
+  const { data: notes = [], isLoading: loading, revalidate: fetchNotes } = useCachedFetch<Note[]>("notes", fetchNotesRaw);
+  const { data: categories = [], revalidate: fetchCategories } = useCachedFetch<Category[]>("notes-categories", fetchCategoriesRaw);
 
-      const response = await apiFetch(url, {
-        method: method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...noteData,
-          type: "text",
-          pinned: editingNote ? editingNote.pinned : false
-        })
-      });
+  const handleSaveNote = (noteData: any) => {
+    const url = editingNote
+      ? `http://127.0.0.1:8000/api/notes/${editingNote.id}`
+      : "http://127.0.0.1:8000/api/notes/";
 
-      if (response.ok) {
-        setIsModalOpen(false);
-        setEditingNote(null);
+    const method = editingNote ? "PUT" : "POST";
+    const payload = {
+      ...noteData,
+      type: "text",
+      pinned: editingNote ? editingNote.pinned : false
+    };
+
+    setIsModalOpen(false);
+    setEditingNote(null);
+
+    apiFetch(url, {
+      method: method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    })
+      .then((response) => {
+        if (!response.ok) throw new Error("Failed to save note");
         fetchNotes();
-      }
-    } catch (error) {
-      console.error("Error saving note:", error);
-    }
+      })
+      .catch((error) => {
+        console.error("Error saving note:", error);
+        window.alert("Failed to save note. Please try again.");
+      });
   };
 
   const handleDeleteNote = async (id: number) => {
@@ -119,9 +103,11 @@ export default function NotesPage() {
     return matchesCategory;
   });
 
+  const uniqueCategories = Array.from(new Map(categories.map(c => [c.name, c])).values());
+
   const categoriesWithCounts = [
     { name: "All", count: notes.length, color: "var(--accent-blue)" },
-    ...categories.map(cat => ({
+    ...uniqueCategories.map(cat => ({
       ...cat,
       count: notes.filter(n => n.tags?.includes(cat.name)).length
     }))

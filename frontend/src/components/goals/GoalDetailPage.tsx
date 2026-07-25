@@ -2,8 +2,9 @@
 import { apiFetch } from "@/lib/api";
 import "./mobile-view.css";
 
-import { useState, useEffect, CSSProperties } from "react";
+import { useState, useEffect, useRef, CSSProperties } from "react";
 import GoalRoadmap from "./GoalRoadmap";
+import { useOptimisticToggle } from "@/lib/useOptimisticToggle";
 
 
 interface MilestoneTask {
@@ -84,7 +85,31 @@ export default function GoalDetailPage({ goal: initialGoal, onBack, onEdit }: Go
     }
   }, [goal.id]);
 
+  const goalRef = useRef(goal);
+  useEffect(() => { goalRef.current = goal; }, [goal]);
+
+  const { toggle: toggleDebounced } = useOptimisticToggle<string>({
+    debounceMs: 500,
+    onApiCall: async (key) => {
+      const currentGoal = goalRef.current;
+      if (key.startsWith("simple-")) {
+        await apiFetch(`http://127.0.0.1:8000/api/goals/${currentGoal.id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ milestones: (currentGoal as any).milestones })
+        });
+      } else {
+        await apiFetch(`http://127.0.0.1:8000/api/goals/${currentGoal.id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ milestone_groups: currentGoal.milestoneGroups })
+        });
+      }
+    }
+  });
+
   const saveToBackend = async (newGroups: MilestoneGroup[]) => {
+    // Legacy direct save, used for adds/deletes
     try {
       await apiFetch(`http://127.0.0.1:8000/api/goals/${goal.id}`, {
         method: 'PUT',
@@ -96,23 +121,12 @@ export default function GoalDetailPage({ goal: initialGoal, onBack, onEdit }: Go
     }
   };
 
-  const saveMilestonesToBackend = async (newMilestones: any[]) => {
-    try {
-      await apiFetch(`http://127.0.0.1:8000/api/goals/${goal.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ milestones: newMilestones })
-      });
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
   const handleToggleSimpleMilestone = (idx: number) => {
     const newMilestones = [...(goal as any).milestones];
-    newMilestones[idx].completed = !newMilestones[idx].completed;
+    const currentState = newMilestones[idx].completed;
+    newMilestones[idx].completed = !currentState;
     setGoal({ ...goal, milestones: newMilestones } as any);
-    saveMilestonesToBackend(newMilestones);
+    toggleDebounced(`simple-${idx}`, currentState);
   };
 
   const handleAddSubMilestone = (groupIdx: number) => {
@@ -131,7 +145,8 @@ export default function GoalDetailPage({ goal: initialGoal, onBack, onEdit }: Go
 
   const handleToggleSubMilestone = (groupIdx: number, taskIdx: number) => {
     const newGroups = [...goal.milestoneGroups];
-    newGroups[groupIdx].tasks[taskIdx].completed = !newGroups[groupIdx].tasks[taskIdx].completed;
+    const currentState = newGroups[groupIdx].tasks[taskIdx].completed;
+    newGroups[groupIdx].tasks[taskIdx].completed = !currentState;
     
     const completedTasks = newGroups[groupIdx].tasks.filter(t => t.completed).length;
     if (completedTasks === 0) newGroups[groupIdx].status = "Upcoming";
@@ -139,7 +154,7 @@ export default function GoalDetailPage({ goal: initialGoal, onBack, onEdit }: Go
     else newGroups[groupIdx].status = "In Progress";
 
     setGoal({ ...goal, milestoneGroups: newGroups });
-    saveToBackend(newGroups);
+    toggleDebounced(`sub-${groupIdx}-${taskIdx}`, currentState);
   };
 
   const handleDeleteSubMilestone = (groupIdx: number, taskIdx: number) => {
@@ -170,7 +185,7 @@ export default function GoalDetailPage({ goal: initialGoal, onBack, onEdit }: Go
     }
     
     setGoal({ ...goal, milestoneGroups: newGroups });
-    saveToBackend(newGroups);
+    toggleDebounced(`master-${groupIdx}`, isCurrentlyCompleted);
   };
 
   const handleDeleteGoal = async () => {

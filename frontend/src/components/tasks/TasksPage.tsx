@@ -1,7 +1,9 @@
 "use client";
 
 import { apiFetch } from "@/lib/api";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
+import { useOptimisticToggle } from "@/lib/useOptimisticToggle";
+import { useCachedFetch } from "@/lib/useCachedFetch";
 import TaskCard from "./TaskCard";
 import TaskSidebar from "./TaskSidebar";
 import TaskModal from "./TaskModal";
@@ -20,60 +22,57 @@ interface Task {
 }
 
 export default function TasksPage() {
-  const [tasks, setTasks] = useState<Task[]>([]);
   const [filter, setFilter] = useState<"all" | "pending" | "completed">("all");
   const [showModal, setShowModal] = useState(false);
 
-  const fetchTasks = useCallback(async () => {
-    try {
-      const res = await apiFetch(`${API_BASE}/api/tasks/`);
-      if (res.ok) {
-        const data = await res.json();
-        setTasks(data);
-      }
-    } catch (err) {
-      console.error("Failed to fetch tasks:", err);
-    }
+  const fetchTasksRaw = useCallback(async (): Promise<Task[]> => {
+    const res = await apiFetch(`${API_BASE}/api/tasks/`);
+    if (!res.ok) throw new Error("Failed to fetch tasks");
+    return res.json();
   }, []);
 
-  useEffect(() => {
-    fetchTasks();
-  }, [fetchTasks]);
+  const { data: tasks = [], revalidate } = useCachedFetch<Task[]>("tasks", fetchTasksRaw);
 
-  const handleCreateTask = async (taskData: any) => {
-    try {
-      const res = await apiFetch(`${API_BASE}/api/tasks/`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(taskData),
+  const handleCreateTask = (taskData: any) => {
+    setShowModal(false);
+    apiFetch(`${API_BASE}/api/tasks/`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(taskData),
+    })
+      .then((res) => {
+        if (!res.ok) throw new Error("Failed to create task");
+        revalidate();
+      })
+      .catch((err) => {
+        console.error("Failed to create task:", err);
+        window.alert("Failed to create task. Please try again.");
       });
-      if (res.ok) {
-        setShowModal(false);
-        fetchTasks();
-      }
-    } catch (err) {
-      console.error("Failed to create task:", err);
-    }
   };
 
-  const toggleTaskStatus = async (task: Task) => {
-    const newStatus = task.status === "pending" ? "completed" : "pending";
-    try {
-      await apiFetch(`${API_BASE}/api/tasks/${task.id}`, {
+  const { toggle, getOptimisticState } = useOptimisticToggle<number>({
+    debounceMs: 300,
+    onApiCall: async (taskId, finalState) => {
+      const newStatus = finalState ? "completed" : "pending";
+      const res = await apiFetch(`${API_BASE}/api/tasks/${taskId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: newStatus }),
       });
-      fetchTasks();
-    } catch (err) {
-      console.error("Failed to update task:", err);
-    }
+      if (!res.ok) throw new Error("Failed to update task");
+      // Revalidate cache in background and wait for it to finish before clearing optimistic state
+      await revalidate();
+    },
+  });
+
+  const toggleTaskStatus = (task: Task) => {
+    toggle(task.id, task.status === "completed");
   };
 
   const deleteTask = async (id: number) => {
     try {
       await apiFetch(`${API_BASE}/api/tasks/${id}`, { method: "DELETE" });
-      fetchTasks();
+      revalidate();
     } catch (err) {
       console.error("Failed to delete task:", err);
     }
@@ -85,17 +84,22 @@ export default function TasksPage() {
     }
     try {
       await apiFetch(`${API_BASE}/api/tasks/`, { method: "DELETE" });
-      fetchTasks();
+      revalidate();
     } catch (err) {
       console.error("Failed to clear tasks:", err);
     }
   };
 
-  const pendingCount = tasks.filter(t => t.status === "pending").length;
-  const completedCount = tasks.filter(t => t.status === "completed").length;
-  const progressPercent = tasks.length > 0 ? Math.round((completedCount / tasks.length) * 100) : 0;
+  const displayTasks = tasks.map(t => {
+    const isCompleted = getOptimisticState(t.id, t.status === "completed");
+    return { ...t, status: isCompleted ? "completed" : "pending" };
+  });
 
-  const filteredTasks = tasks.filter(task => filter === "all" || task.status === filter);
+  const pendingCount = displayTasks.filter(t => t.status === "pending").length;
+  const completedCount = displayTasks.filter(t => t.status === "completed").length;
+  const progressPercent = displayTasks.length > 0 ? Math.round((completedCount / displayTasks.length) * 100) : 0;
+
+  const filteredTasks = displayTasks.filter(task => filter === "all" || task.status === filter);
 
   return (
     <div className="tasks-page">

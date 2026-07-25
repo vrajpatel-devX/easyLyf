@@ -2,6 +2,7 @@
 
 import { apiFetch } from "@/lib/api";
 import { useState, useEffect, useCallback, CSSProperties } from "react";
+import { useCachedFetch } from "@/lib/useCachedFetch";
 import { FinanceSummary } from "./FinanceSummary";
 import { CategoryBreakdown } from "./CategoryBreakdown";
 import { TransactionsList } from "./TransactionsList";
@@ -36,25 +37,21 @@ interface MetaItem {
   name: string;
 }
 
+const DEFAULT_SUMMARY: Summary = {
+  income: 0,
+  expense: 0,
+  balance: 0,
+  count: 0,
+  expense_by_category: [],
+  income_by_category: []
+};
+
 export default function FinancePage() {
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [summary, setSummary] = useState<Summary>({ 
-    income: 0, 
-    expense: 0, 
-    balance: 0, 
-    count: 0, 
-    expense_by_category: [],
-    income_by_category: [] 
-  });
-  const [categories, setCategories] = useState<MetaItem[]>([]);
-  const [paymentMethods, setPaymentMethods] = useState<MetaItem[]>([]);
-  
   const [filter, setFilter] = useState<"all" | "income" | "expense">("all");
   const [showModal, setShowModal] = useState(false);
   const [showMetaModal, setShowMetaModal] = useState<"category" | "payment_method" | null>(null);
-  const [loading, setLoading] = useState(true);
   const [hiddenCategories, setHiddenCategories] = useState<string[]>([]);
-  
+
   const [newTransaction, setNewTransaction] = useState({
     title: "",
     amount: 0,
@@ -67,73 +64,85 @@ export default function FinancePage() {
 
   const [newMetaName, setNewMetaName] = useState("");
 
-  const fetchData = useCallback(async () => {
-    setLoading(true);
-    try {
-      const transUrl = filter === "all" 
-        ? `${API_BASE}/api/transactions/` 
-        : `${API_BASE}/api/transactions/?type=${filter}`;
-      
-      const [transRes, summaryRes, catsRes, pmsRes] = await Promise.all([
-        apiFetch(transUrl),
-        apiFetch(`${API_BASE}/api/transactions/summary/month`),
-        apiFetch(`${API_BASE}/api/finance/meta/categories`),
-        apiFetch(`${API_BASE}/api/finance/meta/payment-methods`)
-      ]);
+  const fetchTransactionsRaw = useCallback(async (): Promise<Transaction[]> => {
+    const transUrl = filter === "all"
+      ? `${API_BASE}/api/transactions/`
+      : `${API_BASE}/api/transactions/?type=${filter}`;
+    const res = await apiFetch(transUrl);
+    if (!res.ok) throw new Error("Failed to fetch transactions");
+    return res.json();
+  }, [filter]);
 
-      if (transRes.ok) setTransactions(await transRes.json());
-      if (summaryRes.ok) setSummary(await summaryRes.json());
-      if (catsRes.ok) {
-        const cats = await catsRes.json();
-        setCategories(cats);
-        if (cats.length > 0 && !newTransaction.category) {
-          setNewTransaction(prev => ({ ...prev, category: cats[0].name }));
-        }
-      }
-      if (pmsRes.ok) {
-        const pms = await pmsRes.json();
-        setPaymentMethods(pms);
-        if (pms.length > 0 && !newTransaction.payment_method) {
-          setNewTransaction(prev => ({ ...prev, payment_method: pms[0].name }));
-        }
-      }
-    } catch (err) {
-      console.error("Failed to fetch finance data:", err);
-    } finally {
-      setLoading(false);
-    }
-  }, [filter, newTransaction.category, newTransaction.payment_method]);
+  const fetchSummaryRaw = useCallback(async (): Promise<Summary> => {
+    const res = await apiFetch(`${API_BASE}/api/transactions/summary/month`);
+    if (!res.ok) throw new Error("Failed to fetch summary");
+    return res.json();
+  }, []);
+
+  const fetchFinanceCategoriesRaw = useCallback(async (): Promise<MetaItem[]> => {
+    const res = await apiFetch(`${API_BASE}/api/finance/meta/categories`);
+    if (!res.ok) throw new Error("Failed to fetch categories");
+    return res.json();
+  }, []);
+
+  const fetchPaymentMethodsRaw = useCallback(async (): Promise<MetaItem[]> => {
+    const res = await apiFetch(`${API_BASE}/api/finance/meta/payment-methods`);
+    if (!res.ok) throw new Error("Failed to fetch payment methods");
+    return res.json();
+  }, []);
+
+  const { data: transactions = [], isLoading: loading, revalidate: revalidateTransactions } = useCachedFetch<Transaction[]>(`transactions:${filter}`, fetchTransactionsRaw);
+  const { data: summary = DEFAULT_SUMMARY, revalidate: revalidateSummary } = useCachedFetch<Summary>("finance-summary", fetchSummaryRaw);
+  const { data: categories = [], revalidate: revalidateCategories } = useCachedFetch<MetaItem[]>("finance-categories", fetchFinanceCategoriesRaw);
+  const { data: paymentMethods = [], revalidate: revalidatePaymentMethods } = useCachedFetch<MetaItem[]>("finance-payment-methods", fetchPaymentMethodsRaw);
+
+  const fetchData = useCallback(() => {
+    revalidateTransactions();
+    revalidateSummary();
+    revalidateCategories();
+    revalidatePaymentMethods();
+  }, [revalidateTransactions, revalidateSummary, revalidateCategories, revalidatePaymentMethods]);
 
   useEffect(() => {
-    fetchData();
-  }, [fetchData]);
-
-  const handleCreateTransaction = async () => {
-    if (!newTransaction.title || newTransaction.amount <= 0) return;
-    
-    try {
-      const res = await apiFetch(`${API_BASE}/api/transactions/`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(newTransaction),
-      });
-      
-      if (res.ok) {
-        setNewTransaction({
-          title: "",
-          amount: 0,
-          type: "expense",
-          category: categories[0]?.name || "",
-          payment_method: paymentMethods[0]?.name || "",
-          transaction_date: new Date().toISOString().split('T')[0],
-          notes: ""
-        });
-        setShowModal(false);
-        fetchData();
-      }
-    } catch (err) {
-      console.error("Failed to create transaction:", err);
+    if (categories.length > 0) {
+      setNewTransaction(prev => prev.category ? prev : { ...prev, category: categories[0].name });
     }
+  }, [categories]);
+
+  useEffect(() => {
+    if (paymentMethods.length > 0) {
+      setNewTransaction(prev => prev.payment_method ? prev : { ...prev, payment_method: paymentMethods[0].name });
+    }
+  }, [paymentMethods]);
+
+  const handleCreateTransaction = () => {
+    if (!newTransaction.title || newTransaction.amount <= 0) return;
+
+    const payload = newTransaction;
+    setNewTransaction({
+      title: "",
+      amount: 0,
+      type: "expense",
+      category: categories[0]?.name || "",
+      payment_method: paymentMethods[0]?.name || "",
+      transaction_date: new Date().toISOString().split('T')[0],
+      notes: ""
+    });
+    setShowModal(false);
+
+    apiFetch(`${API_BASE}/api/transactions/`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    })
+      .then((res) => {
+        if (!res.ok) throw new Error("Failed to create transaction");
+        fetchData();
+      })
+      .catch((err) => {
+        console.error("Failed to create transaction:", err);
+        window.alert("Failed to create transaction. Please try again.");
+      });
   };
 
   const deleteTransaction = async (id: number) => {

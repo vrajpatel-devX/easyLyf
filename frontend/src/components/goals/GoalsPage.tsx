@@ -2,7 +2,8 @@
 import { apiFetch } from "@/lib/api";
 import "./mobile-view.css";
 
-import { useState, useEffect, CSSProperties } from "react";
+import { useState, useCallback, CSSProperties } from "react";
+import { useCachedFetch } from "@/lib/useCachedFetch";
 import GoalCard from "./GoalCard";
 import GoalsSidebar from "./GoalsSidebar";
 import CreateGoalPage from "./CreateGoalPage";
@@ -35,60 +36,43 @@ export default function GoalsPage() {
   const [selectedGoal, setSelectedGoal] = useState<Goal | null>(null);
   const [isEditCategoriesOpen, setIsEditCategoriesOpen] = useState(false);
   const [hiddenCategories, setHiddenCategories] = useState<string[]>([]);
-  const [metaCategories, setMetaCategories] = useState<MetaCategory[]>([]);
-  const [goals, setGoals] = useState<Goal[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  const fetchGoals = async () => {
-    try {
-      const res = await apiFetch("http://127.0.0.1:8000/api/goals/");
-      if (res.ok) {
-        const data = await res.json();
-        const mapped = data.map((g: any) => ({
-           id: g.id,
-           title: g.title,
-           description: g.description,
-           category: g.category,
-           progress: g.progress,
-           dueDate: g.due_date,
-           priority: g.priority,
-           color: g.color,
-           milestones: g.milestones,
-           milestoneGroups: g.milestone_groups,
-           notes: g.notes,
-           updatedAt: g.updated_at
-        }));
-        setGoals(mapped);
-      }
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchCategories = async () => {
-    try {
-      const res = await apiFetch("http://127.0.0.1:8000/api/categories/?module=goals");
-      if (res.ok) {
-        setMetaCategories(await res.json());
-      }
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
-  useEffect(() => {
-    fetchGoals();
-    fetchCategories();
+  const fetchGoalsRaw = useCallback(async (): Promise<Goal[]> => {
+    const res = await apiFetch("http://127.0.0.1:8000/api/goals/");
+    if (!res.ok) throw new Error("Failed to fetch goals");
+    const data = await res.json();
+    return data.map((g: any) => ({
+       id: g.id,
+       title: g.title,
+       description: g.description,
+       category: g.category,
+       progress: g.progress,
+       dueDate: g.due_date,
+       priority: g.priority,
+       color: g.color,
+       milestones: g.milestones,
+       milestoneGroups: g.milestone_groups,
+       notes: g.notes,
+       updatedAt: g.updated_at
+    }));
   }, []);
+
+  const fetchCategoriesRaw = useCallback(async (): Promise<MetaCategory[]> => {
+    const res = await apiFetch("http://127.0.0.1:8000/api/categories/?module=goals");
+    if (!res.ok) throw new Error("Failed to fetch categories");
+    return res.json();
+  }, []);
+
+  const { data: goals = [], isLoading: loading, revalidate: fetchGoals } = useCachedFetch<Goal[]>("goals", fetchGoalsRaw);
+  const { data: metaCategories = [], revalidate: fetchCategories } = useCachedFetch<MetaCategory[]>("goals-categories", fetchCategoriesRaw);
 
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [selectedPriority, setSelectedPriority] = useState("All");
 
+  const uniqueMetaCategories = Array.from(new Map(metaCategories.map(c => [c.name, c])).values());
+
   const categories = [
     { name: "All", count: goals.length, color: "var(--accent-blue)" },
-    ...metaCategories.map(cat => ({
+    ...uniqueMetaCategories.map(cat => ({
       name: cat.name,
       count: goals.filter(g => g.category === cat.name).length,
       color: cat.color
@@ -102,7 +86,7 @@ export default function GoalsPage() {
     return catMatch && priMatch && visibilityMatch;
   });
 
-  const handleSaveGoal = async (data: any) => {
+  const handleSaveGoal = (data: any) => {
     const payload = {
       title: data.title,
       description: data.description || "",
@@ -115,20 +99,22 @@ export default function GoalsPage() {
       milestone_groups: data.milestoneGroups || [],
       notes: ""
     };
-    
-    try {
-      const res = await apiFetch("http://127.0.0.1:8000/api/goals/", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      });
-      if (res.ok) {
+
+    setIsCreating(false);
+
+    apiFetch("http://127.0.0.1:8000/api/goals/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    })
+      .then((res) => {
+        if (!res.ok) throw new Error("Failed to create goal");
         fetchGoals();
-        setIsCreating(false);
-      }
-    } catch (e) {
-      console.error(e);
-    }
+      })
+      .catch((e) => {
+        console.error(e);
+        window.alert("Failed to create goal. Please try again.");
+      });
   };
 
   const handleAddCategory = async (name: string, color: string = "#8b5cf6") => {

@@ -12,8 +12,8 @@ def cleanup_duplicates():
     to_delete = []
     
     for cat in categories:
-        # Create a unique key based on name and module
-        key = (cat.name.lower(), cat.module)
+        # Create a unique key based on user, name and module
+        key = (cat.user_id, cat.name.lower(), cat.module)
         if key in seen:
             to_delete.append(cat.id)
         else:

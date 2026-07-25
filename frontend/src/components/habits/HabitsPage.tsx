@@ -3,7 +3,9 @@
 import { apiFetch } from "@/lib/api";
 import "./mobile-view.css";
 
-import { useState, useEffect, CSSProperties } from "react";
+import { useState, useCallback, CSSProperties } from "react";
+import { useOptimisticToggle } from "@/lib/useOptimisticToggle";
+import { useCachedFetch } from "@/lib/useCachedFetch";
 import HabitCard from "./HabitCard";
 import HabitStats from "./HabitStats";
 import HabitSidebar from "./HabitSidebar";
@@ -29,9 +31,6 @@ export default function HabitsPage() {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
   const [hiddenCategories, setHiddenCategories] = useState<string[]>([]);
-  const [habits, setHabits] = useState<Habit[]>([]);
-  const [dbCategories, setDbCategories] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
 
   const [selectedCategory, setSelectedCategory] = useState("All");
 
@@ -65,40 +64,28 @@ export default function HabitsPage() {
     };
   };
 
-  const fetchHabits = async () => {
-    try {
-      const response = await apiFetch("http://127.0.0.1:8000/api/habits/");
-      if (response.ok) {
-        const data = await response.json();
-        setHabits(data.map(transformHabit));
-      }
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchCategories = async () => {
-    try {
-      const res = await apiFetch("http://127.0.0.1:8000/api/categories/?module=habits");
-      if (res.ok) {
-        const data = await res.json();
-        setDbCategories(data);
-      }
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
-  useEffect(() => {
-    fetchHabits();
-    fetchCategories();
+  const fetchHabitsRaw = useCallback(async (): Promise<Habit[]> => {
+    const response = await apiFetch("http://127.0.0.1:8000/api/habits/");
+    if (!response.ok) throw new Error("Failed to fetch habits");
+    const data = await response.json();
+    return data.map(transformHabit);
   }, []);
+
+  const { data: habits = [], isLoading: loading, revalidate: fetchHabits, mutate: mutateHabits } = useCachedFetch<Habit[]>("habits", fetchHabitsRaw);
+
+  const fetchCategoriesRaw = useCallback(async (): Promise<any[]> => {
+    const res = await apiFetch("http://127.0.0.1:8000/api/categories/?module=habits");
+    if (!res.ok) throw new Error("Failed to fetch categories");
+    return res.json();
+  }, []);
+
+  const { data: dbCategories = [], revalidate: fetchCategories } = useCachedFetch<any[]>("habits-categories", fetchCategoriesRaw);
+
+  const uniqueDbCategories = Array.from(new Map(dbCategories.map(c => [c.name, c])).values());
 
   const categories = [
     { name: "All", count: habits.length, color: "var(--accent-blue)" },
-    ...dbCategories.map(c => ({
+    ...uniqueDbCategories.map(c => ({
       name: c.name,
       count: habits.filter(h => h.category === c.name).length,
       color: c.color
@@ -129,66 +116,67 @@ export default function HabitsPage() {
 
   const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-  const toggleDay = async (habitId: number, dayIndex: number) => {
-    const today = new Date();
-    const currentDayIndex = today.getDay() === 0 ? 6 : today.getDay() - 1;
-    const targetDate = new Date(today);
-    targetDate.setDate(today.getDate() - (currentDayIndex - dayIndex));
-    const dateStr = new Date(targetDate.getTime() - (targetDate.getTimezoneOffset() * 60000)).toISOString().split('T')[0];
+  const { toggle, getOptimisticState } = useOptimisticToggle<string>({
+    debounceMs: 300,
+    onApiCall: async (key) => {
+      const [habitIdStr, dayIndexStr] = key.split("-");
+      const habitId = parseInt(habitIdStr, 10);
+      const dayIndex = parseInt(dayIndexStr, 10);
 
-    // Optimistic UI Update
-    setHabits(prev => prev.map(habit => {
-      if (habit.id === habitId) {
-        const newProgress = [...habit.progress];
-        newProgress[dayIndex] = !newProgress[dayIndex];
-        return { ...habit, progress: newProgress };
-      }
-      return habit;
-    }));
+      const today = new Date();
+      const currentDayIndex = today.getDay() === 0 ? 6 : today.getDay() - 1;
+      const targetDate = new Date(today);
+      targetDate.setDate(today.getDate() - (currentDayIndex - dayIndex));
+      const dateStr = new Date(targetDate.getTime() - (targetDate.getTimezoneOffset() * 60000)).toISOString().split('T')[0];
 
-    try {
-      await apiFetch(`http://127.0.0.1:8000/api/habits/${habitId}/toggle-date?date=${dateStr}`, {
+      const res = await apiFetch(`http://127.0.0.1:8000/api/habits/${habitId}/toggle-date?date=${dateStr}`, {
         method: "POST"
       });
-      fetchHabits(); // Re-fetch to synchronize streak counts correctly
-    } catch (error) {
-      console.error(error);
+      if (!res.ok) throw new Error("Failed to toggle habit date");
+      await fetchHabits(); // Wait for fetch to synchronize streak counts correctly before clearing optimistic state
     }
+  });
+
+  const toggleDay = (habitId: number, dayIndex: number) => {
+    const habit = habits.find(h => h.id === habitId);
+    if (!habit) return;
+    toggle(`${habitId}-${dayIndex}`, habit.progress[dayIndex]);
   };
 
-  const handleCreateOrUpdateHabit = async (habitData: any) => {
-    try {
-      const payload = {
-        name: habitData.name,
-        description: habitData.category,
-        color: habitData.color,
-        skip_days: habitData.skip_days || [],
-      };
+  const handleCreateOrUpdateHabit = (habitData: any) => {
+    const payload = {
+      name: habitData.name,
+      description: habitData.category,
+      color: habitData.color,
+      skip_days: habitData.skip_days || [],
+    };
 
-      const url = habitToEdit ? `http://127.0.0.1:8000/api/habits/${habitData.id}` : "http://127.0.0.1:8000/api/habits/";
-      const method = habitToEdit ? "PUT" : "POST";
+    const url = habitToEdit ? `http://127.0.0.1:8000/api/habits/${habitData.id}` : "http://127.0.0.1:8000/api/habits/";
+    const method = habitToEdit ? "PUT" : "POST";
 
-      const res = await apiFetch(url, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      });
+    setIsCreateModalOpen(false);
+    setHabitToEdit(null);
 
-      if (res.ok) {
+    apiFetch(url, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    })
+      .then((res) => {
+        if (!res.ok) throw new Error("Failed to save habit");
         fetchHabits();
-        setIsCreateModalOpen(false);
-        setHabitToEdit(null);
-      }
-    } catch (error) {
-      console.error(error);
-    }
+      })
+      .catch((error) => {
+        console.error(error);
+        window.alert("Failed to save habit. Please try again.");
+      });
   };
 
   const onDeleteHabit = async (id: number) => {
     if (window.confirm("Are you sure you want to delete this habit?")) {
       try {
         await apiFetch(`http://127.0.0.1:8000/api/habits/${id}`, { method: "DELETE" });
-        setHabits(prev => prev.filter(h => h.id !== id));
+        mutateHabits(prev => (prev ?? []).filter(h => h.id !== id));
       } catch (error) {
         console.error(error);
       }
@@ -287,7 +275,7 @@ export default function HabitsPage() {
           setHabitToEdit(null);
         }}
         onCreate={handleCreateOrUpdateHabit}
-        categories={dbCategories}
+        categories={uniqueDbCategories}
         onEditCategories={() => setIsCategoryModalOpen(true)}
         initialHabit={habitToEdit}
       />
@@ -295,7 +283,7 @@ export default function HabitsPage() {
       <HabitCategoryModal
         isOpen={isCategoryModalOpen}
         onClose={() => setIsCategoryModalOpen(false)}
-        categories={dbCategories}
+        categories={uniqueDbCategories}
         onRefresh={fetchCategories}
       />
 
@@ -344,20 +332,26 @@ export default function HabitsPage() {
               </div>
             ) : (
               <div style={styles.habitsList} className="habits-list">
-                {filteredHabits.map(habit => (
-                  <HabitCard
-                    key={habit.id}
-                    habit={habit}
-                    days={days}
-                    toggleDay={toggleDay}
-                    onView={setSelectedHabit}
-                    onEdit={(h) => {
-                      setHabitToEdit(h);
-                      setIsCreateModalOpen(true);
-                    }}
-                    onDelete={onDeleteHabit}
-                  />
-                ))}
+                {filteredHabits.map(habit => {
+                  const displayHabit = {
+                    ...habit,
+                    progress: habit.progress.map((prog, idx) => getOptimisticState(`${habit.id}-${idx}`, prog))
+                  };
+                  return (
+                    <HabitCard
+                      key={displayHabit.id}
+                      habit={displayHabit}
+                      days={days}
+                      toggleDay={toggleDay}
+                      onView={setSelectedHabit}
+                      onEdit={(h) => {
+                        setHabitToEdit(h);
+                        setIsCreateModalOpen(true);
+                      }}
+                      onDelete={onDeleteHabit}
+                    />
+                  );
+                })}
               </div>
             )}
           </div>
